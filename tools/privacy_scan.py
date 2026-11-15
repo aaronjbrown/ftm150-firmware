@@ -45,7 +45,7 @@ def default_files(root):
 def expand(root, paths):
     files = []
     for p in paths:
-        full = Path(p) if os.path.isabs(p) else root / p
+        full = (Path(p) if os.path.isabs(p) else root / p).resolve()
         if full.is_dir():
             files += sorted(str(f.relative_to(root)) if f.is_relative_to(root) else str(f)
                             for f in full.rglob('*') if f.is_file() and '.git' not in f.parts)
