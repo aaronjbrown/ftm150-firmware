@@ -123,3 +123,41 @@ def test_default_paths_resolve_from_repo_root():
     n_files = int(last.split()[0])
     expected = len([p for p in (REPO / 'annotations').glob('*/*.tsv') if p.name != 'functions.tsv'])
     assert n_files == expected > 0, last
+
+
+def test_local_label_inside_function_body_passes(tmp_path):
+    ann = annotations(tmp_path)
+    write(ann / 'main' / 'loc.tsv', [
+        ('main', 'fff90005', 'local', 'loop_top', '', 'I', 'loop head'),
+        ('main', 'fff91001', 'local', 'tail_part', '', 'I', 'second body range'),
+    ])
+    r = run('--annotations', ann)
+    assert r.returncode == 0, r.stdout
+
+
+def test_local_label_outside_any_function_fails(tmp_path):
+    ann = annotations(tmp_path)
+    write(ann / 'main' / 'loc.tsv', [('main', 'fff95000', 'local', 'nowhere', '', 'I', 'x')])
+    r = run('--annotations', ann)
+    assert r.returncode == 1
+    assert 'fff95000' in r.stdout and 'not inside a function' in r.stdout
+
+
+def test_local_label_same_name_in_two_functions_passes(tmp_path):
+    ann = annotations(tmp_path)
+    write(ann / 'main' / 'loc.tsv', [
+        ('main', 'fff80010', 'local', 'done', '', 'I', 'x'),
+        ('main', 'fff90008', 'local', 'done', '', 'I', 'y'),
+    ])
+    r = run('--annotations', ann)
+    assert r.returncode == 0, r.stdout
+
+
+def test_local_label_same_name_twice_in_one_function_fails(tmp_path):
+    ann = annotations(tmp_path)
+    write(ann / 'main' / 'loc.tsv', [
+        ('main', 'fff90004', 'local', 'done', '', 'I', 'x'),
+        ('main', 'fff90008', 'local', 'done', '', 'I', 'y'),
+    ])
+    r = run('--annotations', ann)
+    assert r.returncode == 1

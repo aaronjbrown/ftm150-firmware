@@ -1,7 +1,8 @@
-// Applies names tables (main_output/analysis/names/*.tsv, format in names/SPEC.md) to the current program:
+// Applies names tables (annotations/<prog>/*.tsv, format in annotations/SPEC.md) to the current program:
 //   func    -> rename function (+ optional C prototype), plate comment "[C|I] comment"
 //   global  -> primary label (+ optional data type, e.g. byte[128]), plate comment
 //   comment -> plate comment only
+//   local   -> label in the namespace of the function whose body contains the address (shown as func::name), plate
 // Rows whose `program` column does not match the current program (MAIN/SUB, from the program name) are skipped.
 // Names are written with SourceType.IMPORTED, so re-running updates earlier runs but never overwrites a
 // USER_DEFINED name (one typed in the GUI). Comments written by this script end in "{names/<file>}" and are
@@ -73,6 +74,7 @@ public class FTM150ApplyNames extends GhidraScript {
                 case "func": doFunc(src, a, name, type, plate, tag); break;
                 case "global": doGlobal(src, a, name, type, plate, tag); break;
                 case "comment": if (plate != null) setPlate(a, plate, tag); break;
+                case "local": doLocal(src, a, name, plate, tag); break;
                 default: problem(src, "unknown kind " + kind);
             }
         }
@@ -134,6 +136,23 @@ public class FTM150ApplyNames extends GhidraScript {
                 }
             }
         }
+        if (plate != null) setPlate(a, plate, tag);
+    }
+
+    private void doLocal(String src, Address a, String name, String plate, String tag) throws Exception {
+        Function f = currentProgram.getFunctionManager().getFunctionContaining(a);
+        if (f == null) { problem(src, "local " + name + ": " + a + " is not inside a function"); return; }
+        if (name.isEmpty()) { problem(src, "local row without a name"); return; }
+        SymbolTable st = currentProgram.getSymbolTable();
+        Symbol same = st.getSymbol(name, a, f);
+        if (same == null) {
+            for (Symbol s : st.getSymbols(name, f))
+                if (!s.getAddress().equals(a)) { problem(src, "local " + f.getName() + "::" + name + " already at " + s.getAddress()); return; }
+            same = st.createLabel(a, name, f, SourceType.IMPORTED);
+            nGlob++;
+        }
+        Symbol prim = st.getPrimarySymbol(a);
+        if (prim == null || prim.getSource() == SourceType.DEFAULT) same.setPrimary();
         if (plate != null) setPlate(a, plate, tag);
     }
 

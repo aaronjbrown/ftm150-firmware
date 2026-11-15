@@ -23,3 +23,8 @@ main	fff82370	global	g_vfo_def_band2_reg_lo	vfo_record_t	I	harvested from GUI 20
 main	fff82380	global	g_vfo_def_band2_reg_hi	vfo_record_t	I	harvested from GUI 2026-11-15
 main	fff853e6	global	g_sql_mode_word_tbl	sql_mode_word_t[12]	I	harvested from GUI 2026-11-15
 main	fff85572	global	g_name_layout_end_mask_tbl	name_layout_t[17]	I	harvested from GUI 2026-11-15
+main	fff879c4	local	add_khz_col_ofs		I	harvested from GUI 2026-11-15 (in vfo_fix_subkhz_digit)
+main	fff87a22	local	use_other_band_lut		I	harvested from GUI 2026-11-15 (in vfo_fix_subkhz_digit)
+main	fffa111a	local	entry_invalid		I	harvested from GUI 2026-11-15 (in medit_parse_rx_freq)
+main	fffa913e	local	pad_remaining_cells		I	harvested from GUI 2026-11-15 (in disp_expand_text_cells)
+main	fffa9167	local	apply_layout_end_mask		I	harvested from GUI 2026-11-15 (in disp_expand_text_cells)

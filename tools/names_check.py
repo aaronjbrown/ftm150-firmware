@@ -8,9 +8,10 @@ Function entries come from annotations/<prog>/functions.tsv (committed; header e
 If a program has no functions.tsv, they come from <bundle>/<prog>/functions.tsv when --bundle is given;
 otherwise entry validation is skipped for that program with a WARN.
 
-Reports: malformed rows, func rows that are not function entries, prototypes whose name differs,
-the same address named differently in two rows, the same name used at two addresses, names that collide with an
-existing (non-default) symbol name in the function list at another address, and remaining FUN_ counts per 4 KiB.
+Reports: malformed rows, func rows that are not function entries, local rows outside every function body,
+prototypes whose name differs, the same address named differently in two rows, the same name used at two addresses
+(local labels: twice in one function), names that collide with an existing (non-default) symbol name in the function
+list at another address, and remaining FUN_ counts per 4 KiB.
 Exit status 1 if any error was found.
 """
 import argparse
@@ -37,6 +38,30 @@ def load_functions(p):
     return funcs
 
 
+def load_bodies(p):
+    """[(start, end, entry)] of every function body range in a functions.tsv (4th column, start-end[,...])."""
+    out = []
+    with open(p, encoding='utf-8') as fh:
+        lines = fh.read().splitlines()[1:]
+    for line in lines:
+        c = line.split('\t')
+        if len(c) < 4 or not c[3].strip():
+            continue
+        entry = c[0].lower().replace('0x', '').lstrip('0') or '0'
+        for part in c[3].split(','):
+            lo, _, hi = part.strip().partition('-')
+            out.append((int(lo, 16), int(hi or lo, 16), entry))
+    return out
+
+
+def containing(bodies, addr):
+    a = int(addr, 16)
+    for lo, hi, entry in bodies:
+        if lo <= a <= hi:
+            return entry
+    return None
+
+
 def function_source(ann, bundle, prog):
     for d in (ann, bundle):
         if d:
@@ -57,8 +82,10 @@ def main():
                             if os.path.basename(f) != 'functions.tsv')
     errs = warns = 0
     bundles = {}
+    bodies = {}
     for prog in ('main', 'sub'):
         src = function_source(a.annotations, a.bundle, prog)
+        bodies[prog] = load_bodies(src) if src else []
         if src:
             bundles[prog] = load_functions(src)
         else:
@@ -67,6 +94,7 @@ def main():
             warns += 1
     byaddr = collections.defaultdict(list)
     byname = collections.defaultdict(list)
+    bylocal = collections.defaultdict(list)
     covered = collections.defaultdict(set)
     for f in files:
         fn = os.path.basename(f)
@@ -83,7 +111,8 @@ def main():
                 continue
             prog, addr, kind, name, typ, conf, _ = (x.strip() for x in c)
             addr = addr.lower().replace('0x', '').lstrip('0') or '0'
-            if prog not in ('main', 'sub') or kind not in ('func', 'global', 'comment') or conf not in ('C', 'I', ''):
+            if (prog not in ('main', 'sub') or kind not in ('func', 'global', 'comment', 'local')
+                    or conf not in ('C', 'I', '')):
                 print(f'ERROR {where}: bad program/kind/confidence {prog}/{kind}/{conf}')
                 errs += 1
                 continue
@@ -100,6 +129,19 @@ def main():
                 if typ and not re.search(r'\b' + re.escape(name) + r'\s*\(', typ):
                     print(f'ERROR {where}: prototype does not contain {name}(')
                     errs += 1
+            if kind == 'local':
+                if not name:
+                    print(f'ERROR {where}: local row without a label name')
+                    errs += 1
+                    continue
+                owner = containing(bodies[prog], addr)
+                if bodies[prog] and owner is None:
+                    print(f'ERROR {where}: local label {name} at {addr} is not inside a function body')
+                    errs += 1
+                    continue
+                byaddr[(prog, addr)].append((name, where))
+                bylocal[(prog, owner, name)].append((addr, where))
+                continue
             if name:
                 byaddr[(prog, addr)].append((name, where))
                 byname[(prog, name)].append((addr, where))
@@ -110,6 +152,10 @@ def main():
     for (prog, name), v in sorted(byname.items()):
         if len({x for x, _ in v}) > 1:
             print(f'CLASH name {prog}:{name}: ' + ', '.join(f'{x} ({w})' for x, w in v))
+            errs += 1
+    for (prog, owner, name), v in sorted(bylocal.items(), key=lambda kv: (kv[0][0], kv[0][1] or '', kv[0][2])):
+        if len({x for x, _ in v}) > 1:
+            print(f'CLASH local {prog}:{owner}::{name}: ' + ', '.join(f'{x} ({w})' for x, w in v))
             errs += 1
     for prog, b in bundles.items():
         existing = {n: x for x, n in b.items() if not DEFAULT.match(n)}

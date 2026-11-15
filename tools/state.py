@@ -148,6 +148,8 @@ def _sources(r: Row) -> tuple[str, str]:
     return name_src, sig_src
 
 
+IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
 # Names the seed scripts create themselves (as USER_DEFINED labels): a clean rebuild reproduces them.
 SEED_NAMES = re.compile(r"^(int_vect_\d{3}|exc_vect_\d{2,3}|ptr_table_[0-9A-F]{8}|reset_entry|image_reset_ptr"
                         r"|image_checksum)$")
@@ -169,8 +171,8 @@ def harvest(state, annotation_rows, program: str = "main", date: str | None = No
     """SPEC.md rows for USER_DEFINED items (GUI work) not already equal to an annotation row.
 
     Also left out: names the seed scripts or the type specs' `relabel` lines produce, and with `baseline` (the state
-    of a clean rebuild without any harvest table) everything that rebuild already reproduces. Local labels
-    (`function::label`) cannot be written as a table row; they are appended to `skipped`.
+    of a clean rebuild without any harvest table) everything that rebuild already reproduces. A function-local
+    label (`function::label`) becomes a `local` row; anything that cannot be a row is appended to `skipped`.
     """
     date = date or datetime.date.today().isoformat()
     cmt = f"harvested from GUI {date}"
@@ -203,8 +205,14 @@ def harvest(state, annotation_rows, program: str = "main", date: str | None = No
         if SEED_NAMES.match(r.name):
             continue
         if "::" in r.name:
-            if not (baseline and key_of(r) in baseline["label"]):
-                skipped.append(f"{r.address}\t{r.name}\tlocal label (no table row can express it)")
+            func, _, label = r.name.rpartition("::")
+            local_rows = by_addr.get((a_int, "local"), [])
+            if any(a.name == label for a in local_rows) or (baseline and key_of(r) in baseline["label"]):
+                continue
+            if "::" in func or not IDENT.match(label):
+                skipped.append(f"{r.address}\t{r.name}\tnested or unusual namespace")
+                continue
+            out.append("\t".join([program, r.address, "local", label, "", "I", f"{cmt} (in {func})"]))
             continue
         name_needed = not (any(a.name == r.name for a in rows) or (a_int, r.name) in relabels
                            or (baseline and key_of(r) in baseline["label"]))

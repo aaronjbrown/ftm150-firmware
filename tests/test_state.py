@@ -121,15 +121,21 @@ EXTRA = "".join(
 )
 
 
-def test_harvest_skips_seed_relabel_and_local_labels(tmp_path):
+def test_harvest_skips_seed_and_relabel_names(tmp_path):
     s = state.load_state(_write(tmp_path, "s.tsv", BASE + EXTRA))
     spec = _write(tmp_path, "main_types.spec", "relabel 00030238 g_special_rec_a g_wx_rec_a\n")
-    skipped = []
-    rows = state.harvest(s, [], "main", date="d", relabels=state.spec_relabels([spec]), skipped=skipped)
+    rows = state.harvest(s, [], "main", date="d", relabels=state.spec_relabels([spec]))
     names = [r.split("\t")[3] for r in rows]
     assert "g_gui_flag" in names
-    assert not {"int_vect_000", "exc_vect_01", "ptr_table_FFF83000", "g_wx_rec_a", "freq_bcd_cmp::loop"} & set(names)
-    assert any("freq_bcd_cmp::loop" in x for x in skipped)
+    assert not {"int_vect_000", "exc_vect_01", "ptr_table_FFF83000", "g_wx_rec_a"} & set(names)
+
+
+def test_harvest_writes_function_local_labels_as_local_rows(tmp_path):
+    s = state.load_state(_write(tmp_path, "s.tsv", BASE + EXTRA))
+    rows = state.harvest(s, [], "main", date="d")
+    assert "main\tfff86b00\tlocal\tloop\t\tI\tharvested from GUI d (in freq_bcd_cmp)" in rows
+    ann = [state.AnnRow("main", 0xFFF86B00, "local", "loop", "", "I", "x", "t:1")]
+    assert not any("\tlocal\t" in r for r in state.harvest(s, ann, "main", date="d"))
 
 
 def test_harvest_baseline_excludes_what_the_rebuild_reproduces(tmp_path):
