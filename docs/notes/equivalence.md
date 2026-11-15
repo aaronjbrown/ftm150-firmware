@@ -52,7 +52,7 @@ that data, so the end result is correct.
 
 `ghidra_scripts/FTM150DeletePlates.java <addr…>` removes only the plate comments at the listed addresses, and prints
 each one before it removes it. A `-readOnly` dry run on 2026-11-15 found exactly the 8 comments, each a single line and
-each stale. A backup was taken first: `backups/ghidra_v2_before_plate_cleanup_20261115-1438.tar.gz`. The real run, with
+each stale. The maintainer took a backup of the projects first. The real run, with
 `-process -noanalysis`, has **not** been made yet. The agent's tool permissions refused that write, so the maintainer
 has to run it or allow it. With Ghidra closed and no `.lock` files:
 

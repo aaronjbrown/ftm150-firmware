@@ -76,5 +76,5 @@ address. It was also the source of the one `halt_baddata`.
   or calls with 5+ arguments:
   - `link_protocol.md`
   - `sub_sd_writer.md`
-  - `main_backup_content.md`
-  - `CLNFTM150nn_dat_format.md`
+  - `main_backup_content.md` (in the ftm150-backup repo)
+  - `CLNFTM150nn_dat_format.md` (in the ftm150-backup repo)

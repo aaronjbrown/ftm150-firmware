@@ -62,7 +62,7 @@ Source: the MC work list (199 rows), the BE ROM image, and `work/bundle/main` de
   The hidden SOFTWARE VERSION view also prints the market as USA (0), EXP (1), JPN (2), AUS (3) or CHN (4).
 - **TOT** (fff85560): seconds 0, 300, 600, 900, 1200, 1800, 60, 120, 180. This confirms the stored order
   OFF, 5, 10, 15, 20, 30, 1, 2, 3 min.
-- **PMG** (closes the open point in settings_menu_map §2.2): `0x2C4` PMG HOLD 0-4 = **2 / 5 / 10 / 20 / 30 s**
+- **PMG** (closes the open point in settings_menu_map.md §2.2, in the ftm150-backup repo): `0x2C4` PMG HOLD 0-4 = **2 / 5 / 10 / 20 / 30 s**
   (labels fff84fa9…). `0x2D9` PMG TIMER 0-2 = 0.5 / 1 / 2 s (fff84f85…). The hold reload is fff85556 = 50, 110,
   210, 410, 610 ticks.
 - **VOICE MEMORY**: RX MUTE shows "ON" when `vm_beep` bit 2 is **clear** and "OFF" when it is set. LANGUAGE bit 6
@@ -97,4 +97,4 @@ Source: the MC work list (199 rows), the BE ROM image, and `work/bundle/main` de
 - settings_menu_map.md calls fff85cdc a "per-item handler" table. It actually holds the link-state handlers
   (`link_st5_idle`…), and the PC-command table starts at fff85d0c.
 - Nothing here bears directly on the EEPROM layout or the MAIN↔SUB frames, apart from the backup header magic and
-  file names (already in main_backup_content.md) and the TOT and PMG value meanings above.
+  file names (already in main_backup_content.md, in the ftm150-backup repo) and the TOT and PMG value meanings above.

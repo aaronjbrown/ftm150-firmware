@@ -208,7 +208,7 @@ swap, trivial) now, and leave the DSP/RXv3/DFPU set to a later spec unless a tar
 ## 6. Follow-ups this unblocks (out of scope)
 
 - Regenerate the text bundle with the fixed extension, and re-check claims in
-  `link_protocol.md`, `sub_sd_writer.md`, `main_backup_content.md` and `CLNFTM150nn_dat_format.md` that rest on
+  `link_protocol.md`, `sub_sd_writer.md`, `main_backup_content.md` and `CLNFTM150nn_dat_format.md` (both in the ftm150-backup repo) that rest on
   register-register compares, masks or sizes (#1), on boolean results (#2), or on 5+-argument calls (#3).
 - Re-import MAIN under the BE language, then simplify `FTM150SeedEntries`.
 - Update the workspace README §8 (the fork-change table, and the "BE can't be expressed" note).

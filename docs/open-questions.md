@@ -196,7 +196,7 @@ Label: `main`
   refuses start addresses `0x400`–`0x47F` (**C**), but the 2-byte poke `0xF1` (`MAIN fffad4e8`) has no address check and can write the identity block (**I**, static reading; worth confirming on a radio). The raw peek and poke (`MAIN fffad415`, `MAIN fffad4e8`) end with
   `i2c_stop` rather than `ee_stop_finish` (**C**, `notes/settings_memory_map.md`).
 - **Approach:** go through the table one handler at a time: what it parses from the SCI1 frame, what it reads or writes,
-  what it replies. Rename the handlers in a new topic table (`annotations/main/main_pccmd.tsv`) rather than in the range
+  what it replies. Rename the handlers in a new topic table, e.g. `annotations/main/main_pccmd.tsv` (not created yet), rather than in the range
   tables.
 
 ## 14. The last five unlabelled MAIN variables

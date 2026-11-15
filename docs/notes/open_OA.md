@@ -33,7 +33,7 @@ main_rE.md also has the split wrong ("0-42 link, 43-63 VU/BT"), so I fix that to
 
 **Doc edits**
 
-- `settings_menu_map.md`
+- `settings_menu_map.md` (in the ftm150-backup repo)
   - old: ``| `0xFFF85CDC` + 4·k | Per-item handler (not traced) |``
   - new: ``| (`0xFFF85CDC` is **not** a menu table: it is entry 5 of the link-state handler table `0xFFF85CC8`, followed by the PC-command, voice-unit and BT task tables; no code uses this address) | |``
   - The "six parallel ROM tables" sentence stays correct once this row is removed: two name tables plus 0xFFF85DDC,

@@ -61,7 +61,7 @@ TI LMX2571. **INFERRED**.
 
 ## Correction (review, 2026-11-14)
 
-The statement that restoring a backup from another radio would carry over its RF alignment is wrong. `fffadf1d` (restore) never writes EE `0x0400`–`0x047F` in any mode (CLNFTM150nn_dat_format.md §10, **C**), and the PC poke refuses that range too. The byte roles in `g_ee_block2` listed above still stand.
+The statement that restoring a backup from another radio would carry over its RF alignment is wrong. `fffadf1d` (restore) never writes EE `0x0400`–`0x047F` in any mode (CLNFTM150nn_dat_format.md §10, in the ftm150-backup repo, **C**), and the PC poke refuses that range too. The byte roles in `g_ee_block2` listed above still stand.
 
 
 ## Band-limit tables: `g_band_upper_freq_lut` (fff82390) and `g_band_lower_freq_lut` (fff823ff)

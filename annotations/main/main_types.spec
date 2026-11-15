@@ -484,7 +484,7 @@ struct wx_chan_t 4  ROM WX channel entry (fff85b90, 10 entries 162.550-163.275 M
   0x00 chan_mode_flags_t mode C  copied to record +1
   0x01 bcd_freq_t        freq C
 
-struct bk_header_t 128  Backup / clone header block (main_backup_content.md section 3; clone copy at 0x37C30)
+struct bk_header_t 128  Backup / clone header block (main_backup_content.md section 3, in the ftm150-backup repo; clone copy at 0x37C30)
   0x00 char[7]    magic        C  "AH086$\0" (ROM fff83c7e)
   0x07 byte       pad_7        C  0
   0x08 byte       market_code  C  EE 0x47F, must equal ROM fff807fd

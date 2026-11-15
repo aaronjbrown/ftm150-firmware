@@ -165,7 +165,7 @@ SUB FUN_ffe6b412 (SD task, state 4)
   -> FUN_ffe69ad9 / FUN_ffe69f51 (no-ops for this request: no 0x5A queue entry, type not 2/3)
 ($index.dat on the card is NOT rebuilt here; see section 9)
 ```
-SUB side **C**. MAIN sequencing **C** for the functions listed (see `main_backup_content.md` / `link_protocol.md`).
+SUB side **C**. MAIN sequencing **C** for the functions listed (see `main_backup_content.md` (in the ftm150-backup repo) / `link_protocol.md`).
 **CORRECTED (2nd pass):** MAIN does not send op 0x73 after a backup (review: op 0x73 comes only from MAIN's SD FORMAT handler `fffb40ca`), and SUB never rebuilds the index from the write path. See section 9.
 
 ## 4. Byte layout of `CLNFTM150nn.dat` as SUB writes it
