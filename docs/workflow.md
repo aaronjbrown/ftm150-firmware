@@ -26,7 +26,7 @@ The format is in [`annotations/SPEC.md`](../annotations/SPEC.md). Each row is
 program	address	kind	name	type	confidence	comment
 ```
 
-with `kind` = `func`, `global` or `comment`, `confidence` = `C` (seen in code or data) or `I` (inferred), and a
+with `kind` = `func`, `global`, `comment` or `local` (a label inside a function body, see SPEC.md), `confidence` = `C` (seen in code or data) or `I` (inferred), and a
 one-line comment that gives the evidence. The comment becomes the plate comment, prefixed `[C]` or `[I]` and followed by
 a tag naming the table. Lines starting with `#` are comments.
 
@@ -60,7 +60,7 @@ unit it overlaps, including one that starts before the address, so always run th
 
 | Program | Types (in order) | Names (in order) |
 |---|---|---|
-| MAIN | `main_types`, `main_vMA`, `main_vMB`, `main_vMC`, `main_merge` | `main_core`, `main_eeprom`, `main_settings`, `main_backup`, `main_state_flags`, `main_ui_flags`, `main_timers_popup`, `main_band_evt`, `main_structs`, then `main_r?`, `main_v??`, `main_o??`, `main_gui_*` |
+| MAIN | `main_types`, `main_vMA`, `main_vMB`, `main_vMC`, `main_merge`, `main_gui_types` | `main_core`, `main_eeprom`, `main_settings`, `main_backup`, `main_state_flags`, `main_ui_flags`, `main_timers_popup`, `main_band_evt`, `main_structs`, then `main_r?`, `main_v??`, `main_o??`, `main_gui_*` |
 | SUB | `sub_vSB`, `sub_vSC`, `sub_vSD`, `sub_vSE`, `sub_merge` | `sub_sd`, then `sub_rS?`, `sub_v??`, `sub_o??`, `sub_gui_*` |
 
 Before both comes `functions.tsv` (`FTM150ApplyFunctions.java`): `FTM150ApplyNames.java` renames functions but never
@@ -68,7 +68,8 @@ creates them, so the function entries and bodies must exist first.
 
 **Types before names**, because names rows use type names (`vfo_record_t`, `ee_state_block_t`, the flag enums) in their
 prototypes and global types. Applied the other way round, those types could not be resolved. Among the specs, the
-`*_merge.spec` files come last: they hold the coordinator's retypes and fixes on top of the variable fragments.
+`*_merge.spec` files come after the variable fragments: they hold the coordinator's retypes and fixes on top of them.
+For MAIN, `main_gui_types.spec` comes last: it holds the types made in the Ghidra GUI that no other spec lists.
 
 Two tables must not name the same address differently: the checker (§4) reports such clashes, and they are settled
 before applying (§7). The fixed order keeps runs reproducible.
@@ -101,8 +102,9 @@ python3 -I tools/rebuild.py --apply-to ~/my-ghidra-projects ftm150_main --progra
 **`tools/names_check.py`** (CI runs it on every PR). Usage:
 `python3 -I tools/names_check.py [--annotations DIR] [--bundle DIR] [TSV …]`. By default it checks every
 `annotations/*/*.tsv` except `functions.tsv`. It reports malformed rows, `func` rows whose address is not a function
-entry in `annotations/<prog>/functions.tsv` (or in a bundle given with `--bundle`), the same address with two names,
-the same name at two addresses, and clashes between tables. Exit 1 on errors.
+entry in `annotations/<prog>/functions.tsv` (or in a bundle given with `--bundle`), `local` rows whose address is not
+inside a function body there, the same address with two names, the same name at two addresses (for `local` labels:
+the same name twice in one function; the same label in different functions is fine), and clashes between tables. Exit 1 on errors.
 
 **`FTM150CheckTypes.java`** (the `check` step, read-only) checks every typed `global` row against the project: missing
 data, a different type, or a row that falls inside another item. The reference projects report every typed row
