@@ -1,0 +1,4 @@
+# Exemptions for tools/privacy_scan.py: glob<TAB>rule (rule * = all rules). Globs match repo-relative paths.
+tools/privacy_scan.py	home-path
+tests/test_privacy_scan.py	*
+docs/design/**	home-path
