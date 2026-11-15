@@ -1,0 +1,158 @@
+program	address	kind	name	type	confidence	comment
+# Topic sub_rS6: SUB range ffe88000-ffe8f000. LCD layout 0x27/0x2a field painters, their dirty predicates, and C runtime (init/printf/float). See findings/sub_rS6.md.
+sub	ffe881ba	func	disp_s27_top_mode_icon	void disp_s27_top_mode_icon(void)	C	Screen 0x27 (stacked dual band) top row: mode icon at (0x3e,2) from g[afc8]&0x78: 0x40 memory (sub-type afce: M-ALL/M-AIR/M-VHF/M-UHF/OTHER/PMG/PMS/M-GRP), 0x20 HOME, 0x10 WX CH, 0x08 VFO; icons rendered from ROM ffe3d480.. ; band swapped by g[e33a]
+sub	ffe8836b	func	disp_s27_bot_mode_icon	void disp_s27_bot_mode_icon(void)	C	Screen 0x27 bottom row (y=0x1c) twin of disp_s27_top_mode_icon (other band: afc9/afe1)
+sub	ffe8851c	func	disp_s27_top_freq_alt	void disp_s27_top_freq_alt(void)	I	Screen 0x27 top: when afc8 bit2 clear, clear (0x61,2,93x23) and draw 8-char string b022 (frequency) with ffe72f64 font 4 (font 3 if afc8 bit1)
+sub	ffe885c4	func	disp_s27_bot_freq_alt	void disp_s27_bot_freq_alt(void)	I	Screen 0x27 bottom twin of disp_s27_top_freq_alt (b02e/afc9, y=0x1d)
+sub	ffe8866f	func	disp_s27_top_modulation_icon	void disp_s27_top_modulation_icon(void)	C	Screen 0x27 top: afca&7 -> 1 FM icon / 2 AM icon (ffe3d1ec/ffe3d1f8, rendered) at (0,0xf), else blank
+sub	ffe886f9	func	disp_s27_bot_modulation_icon	void disp_s27_bot_modulation_icon(void)	C	Screen 0x27 bottom twin (afcb, y=0x29)
+sub	ffe88783	func	disp_s27_top_sql_bar	void disp_s27_top_sql_bar(void)	I	Screen 0x27 top: bar at (0x20,2) width from ROM table ffe2d1c7[afcf*2] (0..32 -> 0..29px); shown while afcc bit0 (SQL label) set -> squelch level bar
+sub	ffe88819	func	disp_s27_bot_sql_bar	void disp_s27_bot_sql_bar(void)	I	Screen 0x27 bottom twin (afd0, y=0x1c)
+sub	ffe888b0	func	disp_s27_top_smeter	void disp_s27_top_smeter(void)	I	Screen 0x27 top: 10-segment meter at x=0x20+3n from afd1 (0..10, thresholds ROM ffe3d5b0 stride 16), segment shape style afcc bits2-3; S-meter
+sub	ffe88ad8	func	disp_s27_bot_smeter	void disp_s27_bot_smeter(void)	I	Screen 0x27 bottom twin (afd2/afcd, y=0x1c)
+sub	ffe88d00	func	disp_s27_top_vol_bar	void disp_s27_top_vol_bar(void)	I	Screen 0x27 top: bar afd3 (0..127 scaled to 29px) at x=0x20; tall when afcc bit1 (VOL label) else thin; volume bar (matches S4 meter_draw_vol_bar_a)
+sub	ffe88de1	func	disp_s27_bot_vol_bar	void disp_s27_bot_vol_bar(void)	I	Screen 0x27 bottom twin (afd4/afcd)
+sub	ffe88ec3	func	disp_s27_top_chnum	void disp_s27_top_chnum(void)	I	Screen 0x27 top: 3-char string afd5 at (0x44,0xf) via ffe72f64 font 0; memory channel number
+sub	ffe88f2d	func	disp_s27_bot_chnum	void disp_s27_bot_chnum(void)	I	Screen 0x27 bottom twin (afd8)
+sub	ffe88f97	func	disp_s27_top_name_text	void disp_s27_top_name_text(void)	C	Screen 0x27 top: when afc8 bit2 set, draw 8-char alpha tag afe2 at (0x61,2) (font 4, or 3 if afc8 bit1)
+sub	ffe89047	func	disp_s27_bot_name_text	void disp_s27_bot_name_text(void)	C	Screen 0x27 bottom twin (tag b002/afc9)
+sub	ffe890fa	func	disp_s27_top_rxmode_icon	void disp_s27_top_rxmode_icon(void)	I	Screen 0x27 top: afcc&0x60 selects icon at (0,2): 0 'S', 0x20 'S-DX', 0x40 'ASP', 0x60 inverted 'AUTO-A'-like (ROM ffe3d21c..58, rendered); receive-sensitivity/mode indicator
+sub	ffe891b5	func	disp_s27_bot_rxmode_icon	void disp_s27_bot_rxmode_icon(void)	I	Screen 0x27 bottom twin (afcd)
+sub	ffe89270	func	disp_s27_top_volsql_icon	void disp_s27_top_volsql_icon(void)	C	Screen 0x27 top: afcc bit0 -> 'SQL' icon, bit1 -> 'VOL' icon (ffe3d24c/ffe3d240, rendered) at (0,2)
+sub	ffe892f8	func	disp_s27_bot_volsql_icon	void disp_s27_bot_volsql_icon(void)	C	Screen 0x27 bottom twin (afcd)
+sub	ffe89380	func	disp_s27_top_freq_digits_dirty	byte disp_s27_top_freq_digits_dirty(void)	C	Redraw predicate for ffe87da8: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe89453	func	disp_s27_bot_freq_digits_dirty	byte disp_s27_bot_freq_digits_dirty(void)	C	Redraw predicate for ffe87fab: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe89526	func	disp_s27_top_mode_icon_dirty	byte disp_s27_top_mode_icon_dirty(void)	C	Redraw predicate for ffe881ba: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe895a3	func	disp_s27_bot_mode_icon_dirty	byte disp_s27_bot_mode_icon_dirty(void)	C	Redraw predicate for ffe8836b: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe89620	func	disp_s27_top_freq_alt_dirty	byte disp_s27_top_freq_alt_dirty(void)	C	Redraw predicate for ffe8851c: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe896d9	func	disp_s27_bot_freq_alt_dirty	byte disp_s27_bot_freq_alt_dirty(void)	C	Redraw predicate for ffe885c4: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe89792	func	disp_s27_top_modulation_icon_dirty	byte disp_s27_top_modulation_icon_dirty(void)	C	Redraw predicate for ffe8866f: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe897f0	func	disp_s27_bot_modulation_icon_dirty	byte disp_s27_bot_modulation_icon_dirty(void)	C	Redraw predicate for ffe886f9: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe8984e	func	disp_s27_top_sql_bar_dirty	byte disp_s27_top_sql_bar_dirty(void)	C	Redraw predicate for ffe88783: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe898f5	func	disp_s27_bot_sql_bar_dirty	byte disp_s27_bot_sql_bar_dirty(void)	C	Redraw predicate for ffe88819: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe8999c	func	disp_s27_top_smeter_dirty	byte disp_s27_top_smeter_dirty(void)	C	Redraw predicate for ffe888b0: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe89a7f	func	disp_s27_bot_smeter_dirty	byte disp_s27_bot_smeter_dirty(void)	C	Redraw predicate for ffe88ad8: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe89b62	func	disp_s27_top_vol_bar_dirty	byte disp_s27_top_vol_bar_dirty(void)	C	Redraw predicate for ffe88d00: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe89c74	func	disp_s27_bot_vol_bar_dirty	byte disp_s27_bot_vol_bar_dirty(void)	C	Redraw predicate for ffe88de1: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe89d86	func	disp_s27_top_chnum_dirty	byte disp_s27_top_chnum_dirty(void)	C	Redraw predicate for ffe88ec3: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe89e18	func	disp_s27_bot_chnum_dirty	byte disp_s27_bot_chnum_dirty(void)	C	Redraw predicate for ffe88f2d: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe89eaa	func	disp_s27_top_name_text_dirty	byte disp_s27_top_name_text_dirty(void)	C	Redraw predicate for ffe88f97: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe89f93	func	disp_s27_bot_name_text_dirty	byte disp_s27_bot_name_text_dirty(void)	C	Redraw predicate for ffe89047: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe8a07c	func	disp_s27_top_rxmode_icon_dirty	byte disp_s27_top_rxmode_icon_dirty(void)	C	Redraw predicate for ffe890fa: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe8a180	func	disp_s27_bot_rxmode_icon_dirty	byte disp_s27_bot_rxmode_icon_dirty(void)	C	Redraw predicate for ffe891b5: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe8a284	func	disp_s27_top_volsql_icon_dirty	byte disp_s27_top_volsql_icon_dirty(void)	C	Redraw predicate for ffe89270: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe8a34f	func	disp_s27_bot_volsql_icon_dirty	byte disp_s27_bot_volsql_icon_dirty(void)	C	Redraw predicate for ffe892f8: true if full-redraw flag g[ad2c] or the matching change bits in the dirty block b180..b1f2 (mirror of display state afc8..) are set; band chosen by g[e33a]
+sub	ffe8a41a	func	disp_s2a_draw_screen	void disp_s2a_draw_screen(void)	C	Screen F1/0x2A renderer (ffe720a4 when b09e==0xF1, b09f==0x2A): side-by-side dual band (band A x=0, band B x=0x61); clears on full redraw g[ad2c] and calls 36 element painters
+sub	ffe8a4a8	func	disp_s2a_draw_freq_a	void disp_s2a_draw_freq_a(void)	C	Screen 0x2A band A frequency: 6 big digits from b022 (glyph ptr tables 0x5ba5c/0x5ba34) + sub-kHz pair from b028/b029 (25/33/50/66/75 bitmaps ffe3d2a0..d2d0), compact form at (0x1d,9) when afc8 bit2
+sub	ffe8a86f	func	disp_s2a_draw_freq_b	void disp_s2a_draw_freq_b(void)	C	Screen 0x2A band B twin of disp_s2a_draw_freq_a (b02e/b034/b035, x=0x61)
+sub	ffe8ac37	func	disp_s2a_draw_icon_lock	void disp_s2a_draw_icon_lock(void)	I	Screen 0x2A top row: bitmap ffe3912c at (0xaa,0) when afc4 bit6 (S-agent: key lock)
+sub	ffe8ac89	func	disp_s2a_draw_icon_sd	void disp_s2a_draw_icon_sd(void)	I	Screen 0x2A top row: 12x7 'SD' bitmap ffe39090 at (0xb1,0) when afc5 bit6
+sub	ffe8acdb	func	disp_s2a_draw_icon_bt	void disp_s2a_draw_icon_bt(void)	C	Screen 0x2A top row: Bluetooth rune bitmap ffe3900c at (0x49,0) when afc5 bit5
+sub	ffe8ad2d	func	disp_s2a_draw_icon_afc5_b3	void disp_s2a_draw_icon_afc5_b3(void)	I	Screen 0x2A top row: inverse 'V' bitmap ffe39048 at (0x41,0) when afc5 bit3 (likely VOX)
+sub	ffe8ad7f	func	disp_s2a_draw_icon_afc4_b5	void disp_s2a_draw_icon_afc4_b5(void)	I	Screen 0x2A top row: inverse 'M' bitmap ffe3d318 at (0x57,0) when afc4 bit5
+sub	ffe8add1	func	disp_s2a_draw_icon_afc4_b4	void disp_s2a_draw_icon_afc4_b4(void)	I	Screen 0x2A top row: bitmap ffe39030 at (0xa2,0) when afc4 bit4
+sub	ffe8ae23	func	disp_s2a_draw_icon_afc4_b3	void disp_s2a_draw_icon_afc4_b3(void)	I	Screen 0x2A top row: bitmap ffe39054 at (0x4f,0) when afc4 bit3
+sub	ffe8ae75	func	disp_s2a_draw_status_banner	void disp_s2a_draw_status_banner(void)	C	Screen 0x2A banner at (0,0) by b03a: 1 ffe3d330, 2 ffe3d33c, 3 ffe3d348, 4 ffe3d324 (33x7 text bitmaps)
+sub	ffe8af0a	func	disp_s2a_draw_mode_icon_a	void disp_s2a_draw_mode_icon_a(void)	C	Screen 0x2A band A channel-mode tag from afc8 bits3-6 (VFO/HOME/WX CH/memory groups via afce), bitmaps ffe3d480..d4f8
+sub	ffe8b096	func	disp_s2a_draw_mode_icon_b	void disp_s2a_draw_mode_icon_b(void)	C	Band B twin of disp_s2a_draw_mode_icon_a (afc9/afe1)
+sub	ffe8b222	func	disp_s2a_draw_volsql_icon_a	void disp_s2a_draw_volsql_icon_a(void)	C	Screen 0x2A band A 'SQL'/'VOL' label from afcc bit0/bit1 (ffe3d24c/ffe3d240)
+sub	ffe8b291	func	disp_s2a_draw_volsql_icon_b	void disp_s2a_draw_volsql_icon_b(void)	C	Band B twin (afcd)
+sub	ffe8b300	func	disp_s2a_draw_freq_alt_a	void disp_s2a_draw_freq_alt_a(void)	C	Screen 0x2A band A frequency as 8-char font string b022 (font 4/3 at (0,0x12), or font 2 at (0x1d,9) in name mode afc8 bit2)
+sub	ffe8b3ee	func	disp_s2a_draw_freq_alt_b	void disp_s2a_draw_freq_alt_b(void)	C	Band B twin (b02e/afc9, x=0x7c/0x61)
+sub	ffe8b4df	func	disp_s2a_draw_mod_icon_a	void disp_s2a_draw_mod_icon_a(void)	C	Screen 0x2A band A modulation tag afca bits0-2: FM ffe3d204 / AM ffe3d210
+sub	ffe8b54a	func	disp_s2a_draw_mod_icon_b	void disp_s2a_draw_mod_icon_b(void)	C	Band B twin (afcb)
+sub	ffe8b5b5	func	disp_s2a_draw_shift_icon_a	void disp_s2a_draw_shift_icon_a(void)	C	Screen 0x2A band A repeater shift icon at (0x23,0) from afca bits5-6 (0x20 ffe38ff4 '-', 0x40 ffe38fe8 '+', 0x60 ffe39000 split)
+sub	ffe8b63a	func	disp_s2a_draw_shift_icon_b	void disp_s2a_draw_shift_icon_b(void)	C	Band B twin (afcb)
+sub	ffe8b6bf	func	disp_s2a_draw_sql_bar_a	void disp_s2a_draw_sql_bar_a(void)	C	Screen 0x2A band A squelch-level bar at (0x20,0x2b), width table ffe2d209[afcf*2]
+sub	ffe8b737	func	disp_s2a_draw_sql_bar_b	void disp_s2a_draw_sql_bar_b(void)	C	Band B twin (afd0, x=0x81)
+sub	ffe8b7af	func	disp_s2a_draw_smeter_a	void disp_s2a_draw_smeter_a(void)	C	Screen 0x2A band A 10-segment S-meter at (0x20,0x2b) from afd1, thresholds ROM ffe3d650, style afcc bits2-3
+sub	ffe8b9b2	func	disp_s2a_draw_smeter_b	void disp_s2a_draw_smeter_b(void)	C	Band B twin (afd2/afcd, x=0x81)
+sub	ffe8bbb5	func	disp_s2a_draw_vol_bar_a	void disp_s2a_draw_vol_bar_a(void)	I	Screen 0x2A band A volume bar from afd3 (0..127 -> 29px) at (0x20,0x32)
+sub	ffe8bc68	func	disp_s2a_draw_vol_bar_b	void disp_s2a_draw_vol_bar_b(void)	I	Band B twin (afd4, x=0x81)
+sub	ffe8bd1b	func	disp_s2a_draw_ch_number_a	void disp_s2a_draw_ch_number_a(void)	I	Screen 0x2A band A: 3-char string afd5 at (0,9) font 0 (memory channel number)
+sub	ffe8bd68	func	disp_s2a_draw_ch_number_b	void disp_s2a_draw_ch_number_b(void)	I	Band B twin (afd8, x=0x61)
+sub	ffe8bdb6	func	disp_s2a_draw_icon_x_a	void disp_s2a_draw_icon_x_a(void)	I	Screen 0x2A band A 7x7 'X' bitmap ffe39024 at (0x56,0x15) when afdb bit5
+sub	ffe8be08	func	disp_s2a_draw_icon_x_b	void disp_s2a_draw_icon_x_b(void)	I	Band B twin (afdc bit5)
+sub	ffe8be5a	func	disp_s2a_draw_icon_afdb_b4_a	void disp_s2a_draw_icon_afdb_b4_a(void)	I	Screen 0x2A band A 7x7 bitmap ffe3906c at (0x56,0xc) when afdb bit4
+sub	ffe8beac	func	disp_s2a_draw_icon_afdb_b4_b	void disp_s2a_draw_icon_afdb_b4_b(void)	I	Band B twin (afdc bit4)
+sub	ffe8befe	func	disp_s2a_draw_sqltype_a	void disp_s2a_draw_sqltype_a(void)	C	Screen 0x2A band A tone/squelch type tag by afdd 1..10 (bitmaps ffe3879c..ffe3882c, TN/TSQ/RTN/DCS/PR/PAG/...)
+sub	ffe8c004	func	disp_s2a_draw_sqltype_b	void disp_s2a_draw_sqltype_b(void)	C	Band B twin (afdf)
+sub	ffe8c10a	func	disp_s2a_draw_name_a	void disp_s2a_draw_name_a(void)	C	Screen 0x2A band A 8-char memory name afe2 via ffe72f64 (fonts 4/3) when name mode afc8 bit2
+sub	ffe8c20c	func	disp_s2a_draw_name_b	void disp_s2a_draw_name_b(void)	C	Band B twin (b002/afc9)
+sub	ffe8c30e	func	disp_s2a_dirty_freq_a	byte disp_s2a_dirty_freq_a(void)	C	Redraw predicate for disp_s2a_draw_freq_a (ffe8a4a8): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c376	func	disp_s2a_dirty_freq_b	byte disp_s2a_dirty_freq_b(void)	C	Redraw predicate for disp_s2a_draw_freq_b (ffe8a86f): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c3de	func	disp_s2a_dirty_icon_lock	byte disp_s2a_dirty_icon_lock(void)	C	Redraw predicate for disp_s2a_draw_icon_lock (ffe8ac37): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c406	func	disp_s2a_dirty_icon_sd	byte disp_s2a_dirty_icon_sd(void)	C	Redraw predicate for disp_s2a_draw_icon_sd (ffe8ac89): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c42e	func	disp_s2a_dirty_icon_bt	byte disp_s2a_dirty_icon_bt(void)	C	Redraw predicate for disp_s2a_draw_icon_bt (ffe8acdb): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c456	func	disp_s2a_dirty_icon_afc5_b3	byte disp_s2a_dirty_icon_afc5_b3(void)	C	Redraw predicate for disp_s2a_draw_icon_afc5_b3 (ffe8ad2d): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c47e	func	disp_s2a_dirty_icon_afc4_b5	byte disp_s2a_dirty_icon_afc4_b5(void)	C	Redraw predicate for disp_s2a_draw_icon_afc4_b5 (ffe8ad7f): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c4a6	func	disp_s2a_dirty_icon_afc4_b4	byte disp_s2a_dirty_icon_afc4_b4(void)	C	Redraw predicate for disp_s2a_draw_icon_afc4_b4 (ffe8add1): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c4ce	func	disp_s2a_dirty_icon_afc4_b3	byte disp_s2a_dirty_icon_afc4_b3(void)	C	Redraw predicate for disp_s2a_draw_icon_afc4_b3 (ffe8ae23): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c4f6	func	disp_s2a_dirty_status_banner	byte disp_s2a_dirty_status_banner(void)	C	Redraw predicate for disp_s2a_draw_status_banner (ffe8ae75): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c520	func	disp_s2a_dirty_mode_icon_a	byte disp_s2a_dirty_mode_icon_a(void)	C	Redraw predicate for disp_s2a_draw_mode_icon_a (ffe8af0a): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c5a3	func	disp_s2a_dirty_mode_icon_b	byte disp_s2a_dirty_mode_icon_b(void)	C	Redraw predicate for disp_s2a_draw_mode_icon_b (ffe8b096): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c626	func	disp_s2a_dirty_volsql_icon_a	byte disp_s2a_dirty_volsql_icon_a(void)	C	Redraw predicate for disp_s2a_draw_volsql_icon_a (ffe8b222): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c689	func	disp_s2a_dirty_volsql_icon_b	byte disp_s2a_dirty_volsql_icon_b(void)	C	Redraw predicate for disp_s2a_draw_volsql_icon_b (ffe8b291): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c6ec	func	disp_s2a_dirty_freq_alt_a	byte disp_s2a_dirty_freq_alt_a(void)	C	Redraw predicate for disp_s2a_draw_freq_alt_a (ffe8b300): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c747	func	disp_s2a_dirty_freq_alt_b	byte disp_s2a_dirty_freq_alt_b(void)	C	Redraw predicate for disp_s2a_draw_freq_alt_b (ffe8b3ee): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c7a2	func	disp_s2a_dirty_mod_icon_a	byte disp_s2a_dirty_mod_icon_a(void)	C	Redraw predicate for disp_s2a_draw_mod_icon_a (ffe8b4df): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c7ce	func	disp_s2a_dirty_mod_icon_b	byte disp_s2a_dirty_mod_icon_b(void)	C	Redraw predicate for disp_s2a_draw_mod_icon_b (ffe8b54a): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c7fa	func	disp_s2a_dirty_shift_icon_a	byte disp_s2a_dirty_shift_icon_a(void)	C	Redraw predicate for disp_s2a_draw_shift_icon_a (ffe8b5b5): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c827	func	disp_s2a_dirty_shift_icon_b	byte disp_s2a_dirty_shift_icon_b(void)	C	Redraw predicate for disp_s2a_draw_shift_icon_b (ffe8b63a): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c854	func	disp_s2a_dirty_sql_bar_a	byte disp_s2a_dirty_sql_bar_a(void)	C	Redraw predicate for disp_s2a_draw_sql_bar_a (ffe8b6bf): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c8a6	func	disp_s2a_dirty_sql_bar_b	byte disp_s2a_dirty_sql_bar_b(void)	C	Redraw predicate for disp_s2a_draw_sql_bar_b (ffe8b737): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c8f8	func	disp_s2a_dirty_smeter_a	byte disp_s2a_dirty_smeter_a(void)	C	Redraw predicate for disp_s2a_draw_smeter_a (ffe8b7af): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c966	func	disp_s2a_dirty_smeter_b	byte disp_s2a_dirty_smeter_b(void)	C	Redraw predicate for disp_s2a_draw_smeter_b (ffe8b9b2): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8c9d4	func	disp_s2a_dirty_vol_bar_a	byte disp_s2a_dirty_vol_bar_a(void)	C	Redraw predicate for disp_s2a_draw_vol_bar_a (ffe8bbb5): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8ca5a	func	disp_s2a_dirty_vol_bar_b	byte disp_s2a_dirty_vol_bar_b(void)	C	Redraw predicate for disp_s2a_draw_vol_bar_b (ffe8bc68): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8cae0	func	disp_s2a_dirty_ch_number_a	byte disp_s2a_dirty_ch_number_a(void)	C	Redraw predicate for disp_s2a_draw_ch_number_a (ffe8bd1b): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8cb25	func	disp_s2a_dirty_ch_number_b	byte disp_s2a_dirty_ch_number_b(void)	C	Redraw predicate for disp_s2a_draw_ch_number_b (ffe8bd68): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8cb6a	func	disp_s2a_dirty_icon_x_a	byte disp_s2a_dirty_icon_x_a(void)	C	Redraw predicate for disp_s2a_draw_icon_x_a (ffe8bdb6): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8cb92	func	disp_s2a_dirty_icon_x_b	byte disp_s2a_dirty_icon_x_b(void)	C	Redraw predicate for disp_s2a_draw_icon_x_b (ffe8be08): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8cbba	func	disp_s2a_dirty_icon_afdb_b4_a	byte disp_s2a_dirty_icon_afdb_b4_a(void)	C	Redraw predicate for disp_s2a_draw_icon_afdb_b4_a (ffe8be5a): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8cbe2	func	disp_s2a_dirty_icon_afdb_b4_b	byte disp_s2a_dirty_icon_afdb_b4_b(void)	C	Redraw predicate for disp_s2a_draw_icon_afdb_b4_b (ffe8beac): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8cc0a	func	disp_s2a_dirty_sqltype_a	byte disp_s2a_dirty_sqltype_a(void)	C	Redraw predicate for disp_s2a_draw_sqltype_a (ffe8befe): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8cc33	func	disp_s2a_dirty_sqltype_b	byte disp_s2a_dirty_sqltype_b(void)	C	Redraw predicate for disp_s2a_draw_sqltype_b (ffe8c004): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8cc5c	func	disp_s2a_dirty_name_a	byte disp_s2a_dirty_name_a(void)	C	Redraw predicate for disp_s2a_draw_name_a (ffe8c10a): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8cccc	func	disp_s2a_dirty_name_b	byte disp_s2a_dirty_name_b(void)	C	Redraw predicate for disp_s2a_draw_name_b (ffe8c20c): true on full redraw g[ad2c] or its change bits in the b17c..b1f2 dirty map
+sub	ffe8cd3c	func	clk_tick	void clk_tick(void)	C	Software clock tick (from ffe71bbd): counts g_clk_subtick 0xe6d0 to 200 then calls clk_advance_second (200 ticks = 1 s, so 5 ms tick)
+sub	ffe8cd63	func	clk_init_default	void clk_init_default(void)	C	From main init ffe71990: sets clock to BCD {0x240601, 0} = 2024-06-01 00:00:00 via clk_set_bcd
+sub	ffe8cd74	func	clk_set_bcd_if_valid	void clk_set_bcd_if_valid(uint *bcd)	C	Calls clk_set_bcd(bcd) unless both BCD words are zero (caller ffe6667b, likely a time received over the link/BT)
+sub	ffe8cd99	func	clk_set_bcd	void clk_set_bcd(uint *bcd)	C	bcd[0]=0x00YYMMDD, bcd[1]=0x00HHMMSS (BCD) -> struct-tm-like g_clk_sec..g_clk_year at 0x5a214..0x5a228 (year+100, month-1), clears subtick, then clk_publish
+sub	ffe8cf27	func	clk_publish	void clk_publish(void)	I	Copies g_clk_sec..year (6 dwords) into the 9-dword tm buffer pointed to by *(0x20764) (tm_wday/yday/isdst zeroed); compares and rewrites if different
+sub	ffe8d0e6	func	clk_advance_second	void clk_advance_second(void)	C	Increments sec/min/hour/mday/month/year with carry (sec<60, min<60, hour<24, day wraps after 28 -> 1, month 0..11, year capped at 207); simple calendar without month lengths
+sub	ffe8d232	func	rt_sprintf_put		C	CC-RX/Dinkumware sprintf output callback passed to rt_printf_core: copies R3 bytes from R2 to R1 and returns the advanced dst pointer (register args, not visible in decomp)
+sub	ffe8d23d	func	sprintf		C	C library sprintf(buf, fmt, ...): calls rt_printf_core(rt_sprintf_put, buf, fmt, &args, 0) and NUL-terminates at buf+len; caller ffe6fd42
+sub	ffe8d2cd	func	rt_initsct		C	CC-RX _INITSCT from reset_entry: zero-fills B sections from ROM table ffe3d954..ffe3d96c (start,end pairs) and copies D->R sections from table ffe3d930..ffe3d954 (src,end,dst)
+sub	ffe8d4fe	func	rt_printf_core	int rt_printf_core(void *putfn, void *arg, byte *fmt, void *ap, byte flag)	C	Dinkumware _Printf: walks fmt, emits literal runs through putfn, parses %n$, flags ' -+#0' (strchr on ffe2f1ec), width/*, .precision, size hjltzL/v; calls rt_putfld and rt_puttxt; returns count or -1
+sub	ffe8d76f	func	free	void free(void *p)	C	C library free: validates block header (size>=8, 8-aligned) at p-8 and inserts into the address-ordered free list g_heap_freelist 0x5bb6c, coalescing neighbours
+sub	ffe8d7f2	func	rt_putfld		C	Dinkumware _Putfld: formats one printf conversion (%%, c, s, d/i/o/u/x/X via rt_litob, e/f/g/a via rt_ldtob, n, p, wide %ls via rt_putwstr)
+sub	ffe8dcbf	func	rt_va_copy	void rt_va_copy(void **dst, void *ap)	C	Stores ap into *dst (va_copy) for rt_printf_core
+sub	ffe8dcc7	func	rt_puttxt		C	Dinkumware _Puttxt: emits a formatted field (leading pad, sign/prefix, zero fill, body, trailing pad) through the put callback in the printf state (+8/+0xc); returns 0 or -1
+sub	ffe8dfac	func	strchr	char *strchr(char *s, char c)	C	C library strchr (used by rt_printf_core for the flag and size-modifier sets)
+sub	ffe8dfbf	func	rt_getmem	uint *rt_getmem(uint size)	C	malloc helper (Dinkumware _Findmem): searches free list 0x5bb6c (from rover 0x5bb68) for a block >= size, else grows heap via rt_sbrk_grow (min chunk ROM ffe3d92c) and frees the new chunk into the list
+sub	ffe8e03a	func	malloc	void *malloc(uint size)	C	C library malloc: rounds size+8 to 8, gets a block via rt_getmem, splits it, updates rover 0x5bb68, returns block+8
+sub	ffe8e09d	func	rt_ldtob		C	Dinkumware _Ldtob: converts a double for %e/%f/%g/%a (classifies via ffe8f550, scales with ffe8f3c1 and double ops ffe8ec74/ffe8eeab/ffe8f08e..), then rt_genld
+sub	ffe8e53e	func	rt_putwstr		I	printf %ls helper: converts wide chars with rt_wcrtomb into a buffer (malloc'd if > 0x40) and flushes through rt_puttxt
+sub	ffe8e61e	func	rt_litob		C	Dinkumware _Litob: 64-bit integer to text for d/i/o/u/x/X (digit strings '0123456789abcdef'/'ABCDEF' at ffe2f29b/ffe2f2ac), using rt_udiv64/rt_umod64; handles '#' octal prefix and precision
+sub	ffe8e734	func	rt_sbrk_grow	int rt_sbrk_grow(int size)	I	Heap grow wrapper: calls the low-level sbrk ffe3fcbd(size); returns size on success else 0
+sub	ffe8e74f	func	rt_genld		C	Dinkumware _Genld: lays out digits of a converted double for f/F, e/E, g/G (exponent, decimal point from locale, trailing-zero trimming)
+sub	ffe8ea12	func	rt_wctomb		I	Wide-char to multibyte core (_Wctombx): UTF-8 encoding when no locale table, else state-machine table driven; sets errno 0x5a238=0x58 (EILSEQ) on error
+sub	ffe8eb22	func	rt_wcrtomb	void rt_wcrtomb(byte *dst, uint wc, void *state)	I	wcrtomb wrapper: optional lock hooks 0x5bbb4/0x5bc4c, then rt_wctomb with locale table 0x5bb74
+sub	ffe8eb68	func	rt_mb_cur_max	byte rt_mb_cur_max(void)	I	Returns MB_CUR_MAX byte 0xe38b (after optional lock hook 0x5bb70)
+sub	ffe8ec74	func	rt_ddiv		I	Software double-precision divide (exponent e1-e2+0x3ff, shift-subtract mantissa loop); used by rt_ldtob
+sub	ffe8ed7f	func	rt_udiv64		C	Unsigned 64-bit divide (R1:R2 / R3:R4 -> quotient); used by rt_litob
+sub	ffe8ee18	func	rt_umod64		C	Unsigned 64-bit remainder (R1:R2 % R3:R4); used by rt_litob
+sub	ffe8ee9f	func	rt_sdivmod		C	Signed 32-bit divide: R1 = R1/R2, R2 = remainder (DIV/MUL/SUB)
+sub	ffe8eeab	func	rt_dadd		I	Software double-precision add/subtract (orders operands by magnitude, handles 0x7ff inf/NaN); used by rt_ldtob
+sub	e6d0	global	g_clk_subtick	byte	C	5 ms tick counter for the software clock; clk_tick wraps at 200 -> clk_advance_second
+sub	5a214	global	g_clk_sec	dword	C	Software clock seconds (0..59); first field of a struct-tm-like block sec,min,hour,mday,mon,year (clk_set_bcd/clk_advance_second)
+sub	5a218	global	g_clk_min	dword	C	Software clock minutes
+sub	5a21c	global	g_clk_hour	dword	C	Software clock hours
+sub	5a220	global	g_clk_mday	dword	C	Software clock day of month
+sub	5a224	global	g_clk_mon	dword	C	Software clock month 0..11 (BCD month - 1)
+sub	5a228	global	g_clk_year	dword	C	Software clock year - 1900 (BCD YY + 100)
+sub	5bb68	global	g_heap_rover	dword	C	malloc rover pointer into free list (malloc/rt_getmem)
+sub	5bb6c	global	g_heap_freelist	dword	C	Head of address-ordered heap free list (malloc/free)
+sub	5a238	global	g_errno	dword	I	C library errno (rt_wctomb sets 0x58 = EILSEQ)
+sub	e38b	global	g_mb_cur_max	byte	I	MB_CUR_MAX value returned by rt_mb_cur_max

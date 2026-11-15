@@ -1,0 +1,66 @@
+program	address	kind	name	type	confidence	comment
+# agent OB open items (2026-11-15): item 1 glyph gap, ffe1cafe, and the page-2 (frame B) work list; see findings/open_OB.md
+sub	ffe3c334	global	g_glyph_digit12x32_tbl	sd_glyph_t[11]	C	12x32 digit set, unreferenced: [0] plain '0', [1..10] slashed '0'..'9' (same 11-entry pattern as the 12x17/12x23/24x28 sets); ends at g_font_6x7_glyphs FFE3C3B8
+sub	ffe1cafe	global	g_lcd_level_cmd_tbl	byte[10]	C	LCD controller data byte per dimmer level 0..9 {00,8C,96,A0,AA,B4,BE,C8,D2,DC}: disp_update_backlight_level sends [g_disp_p1.backlight clamped 0..9] via disp_lcd_cmd; disp_lcd_reset sends [e1ce] after cmd 0x81 (bus 0x2000000)
+sub	b0a7	global	g_disp_p2_s25_level2	byte	C	F1/0x25 level column 2 value 0..10 (clamped), with peak b0ac; disp_s25_draw_level_columns -> disp_draw_level_column(2,..)
+sub	b0a9	global	g_disp_p2_s25_level4	byte	C	F1/0x25 level column 4 value 0..10, peak b0ae; disp_s25_draw_level_columns (count b0a1 = 4 or 5)
+sub	b0ae	global	g_disp_p2_s25_peak4	byte	C	F1/0x25 level column 4 peak 0..10 (dithered frame up to it); union: F3/1 SET button 4 MEMORY flags (bit4 = no label, disp_set_draw_btn_memory); scope_draw_bars ref is pointer arithmetic
+sub	b0af	global	g_disp_p2_s25_peak5	byte	C	F1/0x25 level column 5 peak 0..10; union: F3/1 SET button 5 CONFIG flags (bit4 = no label, disp_set_draw_btn_config); disp_draw_level_column clamps to 10
+sub	b268	global	g_disp_chg_p2_s25_b0b0	byte	C	Change mask of page-2 b0b0..b0b4 (5 bytes); watched by disp_s25_dirty_level_columns, but no F1/0x25 drawer reads b0b0..b0b4
+sub	b0b0	global	g_disp_p2_set_btn6_flags	byte	C	F3/1 SET grid button 6 AUDIO flags: bit4 set = label not drawn (disp_set_draw_btn_audio); selection is b0aa==6
+sub	b0b4	global	g_disp_p2_set_btn10_flags	byte	C	F3/1 SET grid button 10 SD CARD flags: bit4 set = label not drawn (disp_set_draw_btn_sdcard)
+sub	b0b5	global	g_disp_p2_set_btn11_flags	byte	C	F3/1 SET grid button 11 OPTION flags: bit4 set = label not drawn (disp_set_draw_btn_option)
+sub	b0b6	global	g_disp_p2_set_btn12_flags	byte	C	F3/1 SET grid button 12 RESET/CLONE flags: bit4 set = label not drawn (disp_set_draw_btn_reset_clone)
+sub	b0b3	global	g_disp_p2_s24_line2	byte	C	F1/0x24 text line 2, 11 chars at (99,0x12) (disp_s24_draw_text_line2); union: F3/1 SET button 9 DATA flags bit4 (disp_set_draw_btn_data)
+sub	b0be	global	g_disp_p2_s24_line3	byte	C	F1/0x24 text line 3, 11 chars (disp_s24_draw_text_line3); union: scope 13-bar heights b0be[13] for width mode 3 (scope_draw_bars)
+sub	b0c9	global	g_disp_p2_s24_line4	byte	C	F1/0x24 text line 4, 11 chars (disp_s24_draw_text_line4)
+sub	b0d4	global	g_disp_p2_s24_line5	byte	C	F1/0x24 text line 5, 11 chars (disp_s24_draw_text_line5)
+sub	b26b	global	g_disp_chg_p2_s24_line2	byte	C	Change mask of g_disp_p2_s24_line2, 11 bytes (disp_s24_dirty_text_line2)
+sub	b276	global	g_disp_chg_p2_s24_line3	byte	C	Change mask of g_disp_p2_s24_line3, 11 bytes (disp_s24_dirty_text_line3)
+sub	b281	global	g_disp_chg_p2_s24_line4	byte	C	Change mask of g_disp_p2_s24_line4, 11 bytes (disp_s24_dirty_text_line4)
+sub	b28c	global	g_disp_chg_p2_s24_line5	byte	C	Change mask of g_disp_p2_s24_line5, 11 bytes (disp_s24_dirty_text_line5)
+sub	b0bf	global	g_disp_p2_s29_row0_value	byte	C	F1/0x29 row 0 value, 14 chars at x=0x48 (disp_s29_draw_row0); row = b0b7 + 0x16*n {flags bit6 hide, label[7], value[14]}; scope_draw_bars ref is pointer arithmetic
+sub	b0cd	global	g_disp_p2_s29_row1_flags	byte	C	F1/0x29 row 1 flags: bit6 = hide text (disp_s29_draw_row1); inverted when b0ab==1
+sub	b0ce	global	g_disp_p2_s29_row1_label	byte	C	F1/0x29 row 1 label, 7 chars at x=5 (disp_s29_draw_row1)
+sub	b0d5	global	g_disp_p2_s29_row1_value	byte	C	F1/0x29 row 1 value, 14 chars at x=0x48 (disp_s29_draw_row1)
+sub	b0eb	global	g_disp_p2_s29_row2_value	byte	C	F1/0x29 row 2 value, 14 chars (disp_s29_draw_row2); row 2 flags = b0e3, label = b0e4; m04 ref is the folded label[6] of key 1
+sub	b0fa	global	g_disp_p2_s29_row3_label	byte	C	F1/0x29 row 3 label, 7 chars (disp_s29_draw_row3); row 3 flags = b0f9
+sub	b285	global	g_disp_chg_p2_s29_row1	byte	C	Change mask of F1/0x29 row 1 (b0cd), 22 bytes (disp_s29_dirty_row1)
+sub	b2b1	global	g_disp_chg_p2_s29_row3	byte	C	Change mask of F1/0x29 row 3 (b0f9), 22 bytes (disp_s29_dirty_row3)
+sub	b0c7	global	g_disp_p2_memlist_row0_mark	byte	C	F1/0x23 mem list row 0 mark (row +0x1B): 1 = channel-number cell drawn inverted (disp_memlist_draw_row0 -> disp_memlist_draw_row)
+sub	b0ea	global	g_disp_p2_memlist_row1_mark	byte	C	F1/0x23 mem list row 1 mark (row b0cf +0x1B), 1 = ch-number cell inverted (disp_memlist_draw_row1)
+sub	b0f2	global	g_disp_p2_memlist_row2	byte	C	F1/0x23 mem list row 2 record (0x23 B: ch[3] or 000 = HOM, MHz[3], kHz[5], tag[8] at +0x13, mark +0x1B); union: F3/0x0C SD-info line 1 label, 11 chars (disp_sdinfo_draw_free)
+sub	b10d	global	g_disp_p2_memlist_row2_mark	byte	C	F1/0x23 mem list row 2 mark (b0f2+0x1B) (disp_memlist_draw_row2); union: F3/0x04 soft key 5 label, 7 chars (disp_m04_draw_key5)
+sub	b130	global	g_disp_p2_memlist_row3_mark	byte	C	F1/0x23 mem list row 3 mark (row b115 +0x1B) (disp_memlist_draw_row3)
+sub	b287	global	g_disp_chg_p2_memlist_row1	byte	C	Change mask of mem list row 1 (b0cf), 0x1C bytes (disp_memlist_row1_dirty, disp_memlist_popup_dirty)
+sub	b2aa	global	g_disp_chg_p2_memlist_row2	byte	C	Change mask of mem list row 2 (b0f2), 0x1C bytes (disp_memlist_row2_dirty, disp_memlist_popup_dirty)
+sub	b2cd	global	g_disp_chg_p2_memlist_row3	byte	C	Change mask of mem list row 3 (b115), 0x1C bytes (disp_memlist_row3_dirty, disp_memlist_popup_dirty)
+sub	b0db	global	g_disp_p2_rows_text	byte	C	b0da+1: text after the row flag byte for the 0x0A/0x13/0x16/0x17-stride layouts (m04 key 0 label, lay08/13 row 0 text, m10/BT line 0, SD-info label base, indexed b0db+stride*n); lay02/0b: 2nd index char ('dd' = text-only row)
+sub	b0dc	global	g_disp_p2_row35_flags	byte	C	F3/2,7,0xB list row flags, indexed b0dc[row*0x23]: bit4 = text not centred, bit5 = '>' submenu marker, bit6 = row hidden (disp_lay02/lay0b_row_text/_numbered, disp_lay07_row0)
+sub	b0fd	global	g_disp_p2_row35_1_idx	char[2]	C	F3/2,7,0xB list row 1 index, 2 chars ('dd' = text-only row) (disp_lay02_row1, disp_lay0b_row1, disp_lay07_row1)
+sub	b0ff	global	g_disp_p2_row35_1_flags	byte	C	F3/7 list row 1 flags bit5 '>' marker, bit6 hidden (disp_lay07_row1); = b0dc[1*0x23] for lay02/0b; m04 ref is the folded label[6] of key 3
+sub	b100	global	g_disp_p2_row35_1_text	byte	C	F3/7 list row 1 text, 18 chars (disp_lay07_row1); union: F3/0xA and F3/0x11 line 2 flags (bit6 hide; disp_m10_draw_line2, disp_btlist_row2)
+sub	b120	global	g_disp_p2_row35_2_idx	byte	C	F3/2,7,0xB list row 2 index, 2 chars b120/b121 (disp_lay02_row2, disp_lay0b_row2, disp_lay07_row2); union: F3/0x04 soft key 7 flags
+sub	b122	global	g_disp_p2_row35_2_flags	byte	C	F3/7 list row 2 flags: bit5 '>' marker, bit6 hidden (disp_lay07_row2)
+sub	b123	global	g_disp_p2_row35_2_text	byte	C	F3/7 list row 2 text, 18 chars (disp_lay07_row2)
+sub	b0f0	global	g_disp_p2_row22_1_flags	byte	C	F3/8 and F3/0x13 list row 1 flags (row = b0da + 0x16*n): bit3 = full 21-char text row else label+value, bit5 marker, bit6 hidden (disp_lay08_row1, disp_lay13_row1)
+sub	b106	global	g_disp_p2_row22_2_flags	byte	C	F3/8 and F3/0x13 list row 2 flags, bit3 full-text row (disp_lay08_row2, disp_lay13_row2)
+sub	b0ed	global	g_disp_p2_row19_1_flags	byte	C	F3/0xA text line 1 / F3/0x11 BT list row 1 flags (row = b0da + 0x13*n): bit6 = blank (disp_m10_draw_line1, disp_btlist_row1)
+sub	b0ee	global	g_disp_p2_row19_1_text	byte	C	F3/0xA line 1 / F3/0x11 BT row 1 text, 18 chars (disp_m10_draw_line1, disp_btlist_row1); union: F3/0x04 soft key 2 flags
+sub	b101	global	g_disp_p2_row19_2_text	byte	C	F3/0xA line 2 / F3/0x11 BT row 2 text, 18 chars (disp_m10_draw_line2, disp_btlist_row2); union: F1/0x29 row 3 value, 14 chars (disp_s29_draw_row3)
+sub	b0f1	global	g_disp_p2_sdinfo_line1_flags	byte	C	F3/0x0C SD-info line 1 (free MB) flags (line = b0da + 0x17*n): bit6 = blank (disp_sdinfo_draw_free); label at b0f2
+sub	b108	global	g_disp_p2_sdinfo_line2_flags	byte	C	F3/0x0C SD-info line 2 (total MB) flags, bit6 = blank (disp_sdinfo_draw_total)
+sub	b109	global	g_disp_p2_sdinfo_line2_label	byte	C	F3/0x0C SD-info line 2 label, 11 chars (disp_sdinfo_draw_total); m04 ref is the folded label[6] of key 4
+sub	b0e4	global	g_disp_p2_m04_key1_flags	byte	C	F3/0x04 soft key 1 flags (key = b0da + 0x0A*n {flags, label[7]}): bit4 = label left-aligned, bit6 = blank key (disp_m04_draw_key1); union: F1/0x29 row 2 label (disp_s29_draw_row2)
+sub	b0e5	global	g_disp_p2_m04_key1_label	byte	C	F3/0x04 soft key 1 label, up to 7 chars, centred unless flag bit4 (disp_m04_draw_key1)
+sub	b0ef	global	g_disp_p2_m04_key2_label	byte	C	F3/0x04 soft key 2 label, up to 7 chars (disp_m04_draw_key2); flags at b0ee
+sub	b0f8	global	g_disp_p2_m04_key3_flags	byte	C	F3/0x04 soft key 3 flags: bit4 left-aligned, bit6 blank (disp_m04_draw_key3)
+sub	b0f9	global	g_disp_p2_m04_key3_label	byte	C	F3/0x04 soft key 3 label, up to 7 chars (disp_m04_draw_key3); union: F1/0x29 row 3 flags bit6 hide (disp_s29_draw_row3)
+sub	b102	global	g_disp_p2_m04_key4_flags	byte	C	F3/0x04 soft key 4 flags: bit4 left-aligned, bit6 blank (disp_m04_draw_key4)
+sub	b103	global	g_disp_p2_m04_key4_label	byte	C	F3/0x04 soft key 4 label, up to 7 chars (disp_m04_draw_key4); the ucs2_upcase ref is an immediate, not this byte
+sub	b10c	global	g_disp_p2_m04_key5_flags	byte	C	F3/0x04 soft key 5 flags: bit4 left-aligned, bit6 blank (disp_m04_draw_key5); label b10d
+sub	b116	global	g_disp_p2_m04_key6_flags	byte	C	F3/0x04 soft key 6 flags: bit4 left-aligned, bit6 blank (disp_m04_draw_key6)
+sub	b117	global	g_disp_p2_m04_key6_label	byte	C	F3/0x04 soft key 6 label, up to 7 chars (disp_m04_draw_key6)
+sub	b121	global	g_disp_p2_m04_key7_label	byte	C	F3/0x04 soft key 7 label, up to 7 chars (disp_m04_draw_key7); union: 2nd index char of F3/2,0xB list row 2
+sub	b12a	global	g_disp_p2_m04_key8_flags	byte	C	F3/0x04 soft key 8 flags: bit4 left-aligned, bit6 blank (disp_m04_draw_key8)
+sub	b12b	global	g_disp_p2_m04_key8_label	byte	C	F3/0x04 soft key 8 label, up to 7 chars (disp_m04_draw_key8)

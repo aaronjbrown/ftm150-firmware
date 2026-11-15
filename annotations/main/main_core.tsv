@@ -1,0 +1,525 @@
+program	address	kind	name	type	confidence	comment
+# main_core: startup, scheduler, ISRs/vector tables, delay/beep helpers, SYSTEM/ICU/TPU/DA/S12AD/PORT/MPC registers
+main	fffba4a9	func	isr_brk_wait	void isr_brk_wait(void)	C	BRK/INT#0: WAIT then RTE; reached by the BRK after main() returns at fff80037 (CC-RX Excep_BRK style)
+main	fffba4ad	func	isr_unused_v016	void isr_unused_v016(void)	C	INTB vector 16 default handler: single RTE. Source per RX65N-family numbering (I): BSC BUSERR
+main	fffba4af	func	isr_unused_v018	void isr_unused_v018(void)	C	INTB vector 18 default handler: single RTE. Source per RX65N-family numbering (I): RAM RAMERR
+main	fffba4b1	func	isr_unused_v021	void isr_unused_v021(void)	C	INTB vector 21 default handler: single RTE. Source per RX65N-family numbering (I): FCU FIFERR
+main	fffba4b3	func	isr_unused_v023	void isr_unused_v023(void)	C	INTB vector 23 default handler: single RTE. Source per RX65N-family numbering (I): FCU FRDYI
+main	fffba4b5	func	isr_unused_v026	void isr_unused_v026(void)	C	INTB vector 26 default handler: single RTE. Source per RX65N-family numbering (I): ICU SWINT2
+main	fffba4b7	func	isr_unused_v027	void isr_unused_v027(void)	C	INTB vector 27 default handler: single RTE. Source per RX65N-family numbering (I): ICU SWINT
+main	fffba4b9	func	isr_unused_v028	void isr_unused_v028(void)	C	INTB vector 28 default handler: single RTE. Source per RX65N-family numbering (I): CMT0 CMI0
+main	fffba4bb	func	isr_unused_v029	void isr_unused_v029(void)	C	INTB vector 29 default handler: single RTE. Source per RX65N-family numbering (I): CMT1 CMI1
+main	fffba4bd	func	isr_unused_v030	void isr_unused_v030(void)	C	INTB vector 30 default handler: single RTE. Source per RX65N-family numbering (I): CMT2/CMTW0
+main	fffba4bf	func	isr_unused_v031	void isr_unused_v031(void)	C	INTB vector 31 default handler: single RTE. Source per RX65N-family numbering (I): CMT3/CMTW1
+main	fffba4c1	func	isr_unused_v034	void isr_unused_v034(void)	C	INTB vector 34 default handler: single RTE. Source per RX65N-family numbering (I): USB0 D0FIFO0
+main	fffba4c3	func	isr_unused_v035	void isr_unused_v035(void)	C	INTB vector 35 default handler: single RTE. Source per RX65N-family numbering (I): USB0 D1FIFO0
+main	fffba4c5	func	isr_unused_v038	void isr_unused_v038(void)	C	INTB vector 38 default handler: single RTE. Source per RX65N-family numbering (I): RSPI0 SPRI0
+main	fffba4c7	func	isr_unused_v039	void isr_unused_v039(void)	C	INTB vector 39 default handler: single RTE. Source per RX65N-family numbering (I): RSPI0 SPTI0
+main	fffba4c9	func	isr_unused_v040	void isr_unused_v040(void)	C	INTB vector 40 default handler: single RTE. Source per RX65N-family numbering (I): RSPI1 SPRI1
+main	fffba4cb	func	isr_unused_v041	void isr_unused_v041(void)	C	INTB vector 41 default handler: single RTE. Source per RX65N-family numbering (I): RSPI1 SPTI1
+main	fffba4cd	func	isr_unused_v042	void isr_unused_v042(void)	C	INTB vector 42 default handler: single RTE. Source per RX65N-family numbering (I): QSPI SPRI
+main	fffba4cf	func	isr_unused_v043	void isr_unused_v043(void)	C	INTB vector 43 default handler: single RTE. Source per RX65N-family numbering (I): QSPI SPTI
+main	fffba4d1	func	isr_unused_v044	void isr_unused_v044(void)	C	INTB vector 44 default handler: single RTE. Source per RX65N-family numbering (I): SDHI SBFAI
+main	fffba4d3	func	isr_unused_v045	void isr_unused_v045(void)	C	INTB vector 45 default handler: single RTE. Source per RX65N-family numbering (I): MMCIF MBFAI
+main	fffba4d5	func	isr_unused_v052	void isr_unused_v052(void)	C	INTB vector 52 default handler: single RTE. Source per RX65N-family numbering (I): RIIC0 RXI0
+main	fffba4d7	func	isr_unused_v053	void isr_unused_v053(void)	C	INTB vector 53 default handler: single RTE. Source per RX65N-family numbering (I): RIIC0 TXI0
+main	fffba4d9	func	isr_unused_v054	void isr_unused_v054(void)	C	INTB vector 54 default handler: single RTE. Source per RX65N-family numbering (I): RIIC2 RXI2
+main	fffba4db	func	isr_unused_v055	void isr_unused_v055(void)	C	INTB vector 55 default handler: single RTE. Source per RX65N-family numbering (I): RIIC2 TXI2
+main	fffba4dd	func	isr_unused_v058	void isr_unused_v058(void)	C	INTB vector 58 default handler: single RTE. Source per RX65N-family numbering (I): SCI0 RXI0
+main	fffba4df	func	isr_unused_v059	void isr_unused_v059(void)	C	INTB vector 59 default handler: single RTE. Source per RX65N-family numbering (I): SCI0 TXI0
+main	fffba4e1	func	isr_unused_v062	void isr_unused_v062(void)	C	INTB vector 62 default handler: single RTE. Source per RX65N-family numbering (I): SCI2 RXI2
+main	fffba4e3	func	isr_unused_v063	void isr_unused_v063(void)	C	INTB vector 63 default handler: single RTE. Source per RX65N-family numbering (I): SCI2 TXI2
+main	fffba4e5	func	isr_unused_v064	void isr_unused_v064(void)	C	INTB vector 64 default handler: single RTE. Source per RX65N-family numbering (I): ICU IRQ0
+main	fffba4e7	func	isr_unused_v065	void isr_unused_v065(void)	C	INTB vector 65 default handler: single RTE. Source per RX65N-family numbering (I): ICU IRQ1
+main	fffba4e9	func	isr_unused_v066	void isr_unused_v066(void)	C	INTB vector 66 default handler: single RTE. Source per RX65N-family numbering (I): ICU IRQ2
+main	fffba4eb	func	isr_unused_v067	void isr_unused_v067(void)	C	INTB vector 67 default handler: single RTE. Source per RX65N-family numbering (I): ICU IRQ3
+main	fffba4ed	func	isr_unused_v068	void isr_unused_v068(void)	C	INTB vector 68 default handler: single RTE. Source per RX65N-family numbering (I): ICU IRQ4
+main	fffb6336	func	isr_irq5_edge	void isr_irq5_edge(void)	C	vec 69 = IRQ5 (IR069 0x87045/IRQCR5 0x87505 set in fff8daf7/fffb4d97): latches TPU0.TCNT (0x88116, PCLK/64 free-run) and passes it to fffb6368/fffb63be (edge-period history 0x30518/0x30538) depending on [0x39796].3
+main	fffba4ef	func	isr_unused_v070	void isr_unused_v070(void)	C	INTB vector 70 default handler: single RTE. Source per RX65N-family numbering (I): ICU IRQ6
+main	fffb6304	func	isr_irq7_edge	void isr_irq7_edge(void)	C	vec 71 = IRQ7 (IR071 0x87047, IRQCR7 0x87507): same body as isr_irq5_edge (TPU0.TCNT timestamp -> fffb6368/fffb63be)
+main	fffba4f1	func	isr_unused_v072	void isr_unused_v072(void)	C	INTB vector 72 default handler: single RTE. Source per RX65N-family numbering (I): ICU IRQ8
+main	fffba4f3	func	isr_unused_v073	void isr_unused_v073(void)	C	INTB vector 73 default handler: single RTE. Source per RX65N-family numbering (I): ICU IRQ9
+main	fffb62a0	func	isr_irq10_edge	void isr_irq10_edge(void)	C	vec 74 = IRQ10 (IR074 0x8704A, IRQCR10 0x8750A): TPU0.TCNT timestamp; branch order swapped vs IRQ5/7 (fffb6368 if [0x39796].3)
+main	fffba4f5	func	isr_unused_v075	void isr_unused_v075(void)	C	INTB vector 75 default handler: single RTE. Source per RX65N-family numbering (I): ICU IRQ11
+main	fffba4f7	func	isr_unused_v076	void isr_unused_v076(void)	C	INTB vector 76 default handler: single RTE. Source per RX65N-family numbering (I): ICU IRQ12
+main	fffb62d2	func	isr_irq13_edge	void isr_irq13_edge(void)	C	vec 77 = IRQ13 (IR077 0x8704D, IRQCR13 0x8750D): TPU0.TCNT timestamp; same body as isr_irq10_edge
+#dup-resolved main	fff8fd7a	func	isr_irq14_power_down	void isr_irq14_power_down(void)	I	vec 78 = IRQ14 (IRQCR14=4 falling edge, IPR=15, enabled by fff90618): sets [0x39797].3, calls pwr_off_or_reset/port_disable_peripheral_pins and EEPROM save fff981e3 -> power-fail/power-key shutdown
+main	fffba4f9	func	isr_unused_v079	void isr_unused_v079(void)	C	INTB vector 79 default handler: single RTE. Source per RX65N-family numbering (I): ICU IRQ15
+main	fffba4fb	func	isr_unused_v080	void isr_unused_v080(void)	C	INTB vector 80 default handler: single RTE. Source per RX65N-family numbering (I): SCI3 RXI3
+main	fffba4fd	func	isr_unused_v081	void isr_unused_v081(void)	C	INTB vector 81 default handler: single RTE. Source per RX65N-family numbering (I): SCI3 TXI3
+main	fffba4ff	func	isr_unused_v082	void isr_unused_v082(void)	C	INTB vector 82 default handler: single RTE. Source per RX65N-family numbering (I): SCI4 RXI4
+main	fffba501	func	isr_unused_v083	void isr_unused_v083(void)	C	INTB vector 83 default handler: single RTE. Source per RX65N-family numbering (I): SCI4 TXI4
+main	fffba503	func	isr_unused_v084	void isr_unused_v084(void)	C	INTB vector 84 default handler: single RTE. Source per RX65N-family numbering (I): SCI5 RXI5
+main	fffba505	func	isr_unused_v085	void isr_unused_v085(void)	C	INTB vector 85 default handler: single RTE. Source per RX65N-family numbering (I): SCI5 TXI5
+main	fffa6ed5	func	isr_sci6_rxi	void isr_sci6_rxi(void)	C	vec 86 = SCI6 RXI6: reads SCI6 SSR/RDR (0x8A0C4/0x8A0C5), assembles a 0xD2-byte frame into 0x37158 (index 0x374fd), sets [0x39798].5 when complete || also: sci6_rxi_isr (main_backup.tsv): Vector 86 (RXI6): bit7 byte = sync -> [0x393E3], idx 1; bytes 1-3 added mod 0x80, rest stored in 0x37158; at 0xD2 bytes sets [0x397AF] bit0 (frame ready)
+main	fffa6e84	func	isr_sci6_txi	void isr_sci6_txi(void)	C	vec 87 = SCI6 TXI6: sends 0x3707C[0x374fc] to SCI6 TDR 0x8A0C3 until 0xDC bytes, then clears SCR.TIE || also: sci6_txi_isr (main_backup.tsv): Vector 87 (TXI6): sends bytes 1..0xDB of 0x3707C (index [0x374FC]), clears SCR.TIE at end
+main	fffba507	func	isr_unused_v088	void isr_unused_v088(void)	C	INTB vector 88 default handler: single RTE. Source per RX65N-family numbering (I): LVD1
+main	fffba509	func	isr_unused_v089	void isr_unused_v089(void)	C	INTB vector 89 default handler: single RTE. Source per RX65N-family numbering (I): LVD2
+main	fffba50b	func	isr_unused_v090	void isr_unused_v090(void)	C	INTB vector 90 default handler: single RTE. Source per RX65N-family numbering (I): USB0 USBR0
+main	fffba50d	func	isr_unused_v092	void isr_unused_v092(void)	C	INTB vector 92 default handler: single RTE. Source per RX65N-family numbering (I): RTC ALM
+main	fffba50f	func	isr_unused_v093	void isr_unused_v093(void)	C	INTB vector 93 default handler: single RTE. Source per RX65N-family numbering (I): RTC PRD
+main	fffba511	func	isr_unused_v094	void isr_unused_v094(void)	C	INTB vector 94 default handler: single RTE. Source per RX65N-family numbering (I): reserved/unknown
+main	fffba513	func	isr_unused_v095	void isr_unused_v095(void)	C	INTB vector 95 default handler: single RTE. Source per RX65N-family numbering (I): IWDT IWUNI
+main	fffba515	func	isr_unused_v096	void isr_unused_v096(void)	C	INTB vector 96 default handler: single RTE. Source per RX65N-family numbering (I): WDT WUNI
+main	fffba517	func	isr_unused_v097	void isr_unused_v097(void)	C	INTB vector 97 default handler: single RTE. Source per RX65N-family numbering (I): PDC PCDFI
+main	fffba519	func	isr_unused_v098	void isr_unused_v098(void)	C	INTB vector 98 default handler: single RTE. Source per RX65N-family numbering (I): SCI7 RXI7
+main	fffba51b	func	isr_unused_v099	void isr_unused_v099(void)	C	INTB vector 99 default handler: single RTE. Source per RX65N-family numbering (I): SCI7 TXI7
+main	fffba51d	func	isr_unused_v100	void isr_unused_v100(void)	C	INTB vector 100 default handler: single RTE. Source per RX65N-family numbering (I): SCI8 RXI8
+main	fffba51f	func	isr_unused_v101	void isr_unused_v101(void)	C	INTB vector 101 default handler: single RTE. Source per RX65N-family numbering (I): SCI8 TXI8
+main	fffba521	func	isr_unused_v102	void isr_unused_v102(void)	C	INTB vector 102 default handler: single RTE. Source per RX65N-family numbering (I): SCI9 RXI9
+main	fffba523	func	isr_unused_v103	void isr_unused_v103(void)	C	INTB vector 103 default handler: single RTE. Source per RX65N-family numbering (I): SCI9 TXI9
+main	fffba525	func	isr_unused_v104	void isr_unused_v104(void)	C	INTB vector 104 default handler: single RTE. Source per RX65N-family numbering (I): SCI10 RXI10
+main	fffba527	func	isr_unused_v105	void isr_unused_v105(void)	C	INTB vector 105 default handler: single RTE. Source per RX65N-family numbering (I): SCI10 TXI10
+main	fffba529	func	isr_unused_v106	void isr_unused_v106(void)	C	INTB vector 106 default handler: single RTE. Source per RX65N-family numbering (I): GROUPBE0
+main	fffba52b	func	isr_unused_v107	void isr_unused_v107(void)	C	INTB vector 107 default handler: single RTE. Source per RX65N-family numbering (I): GROUPBL2
+main	fffba52d	func	isr_unused_v108	void isr_unused_v108(void)	C	INTB vector 108 default handler: single RTE. Source per RX65N-family numbering (I): RSPI2 SPRI2
+main	fffba52f	func	isr_unused_v109	void isr_unused_v109(void)	C	INTB vector 109 default handler: single RTE. Source per RX65N-family numbering (I): RSPI2 SPTI2
+#dup-resolved main	fffba468	func	isr_icu_groupbl0	void isr_icu_groupbl0(void)	C	vec 110 = GROUPBL0: tests ICU.GRPBL0 (0x87630) bit3 (SCI1 ERI1 -> fffacbef) and bit13 (SCI6 ERI6 -> isr_sci6_eri)
+main	fffba531	func	isr_unused_v111	void isr_unused_v111(void)	C	INTB vector 111 default handler: single RTE. Source per RX65N-family numbering (I): GROUPBL1
+main	fffba533	func	isr_unused_v112	void isr_unused_v112(void)	C	INTB vector 112 default handler: single RTE. Source per RX65N-family numbering (I): GROUPAL0
+main	fffba535	func	isr_unused_v113	void isr_unused_v113(void)	C	INTB vector 113 default handler: single RTE. Source per RX65N-family numbering (I): GROUPAL1
+main	fffba537	func	isr_unused_v114	void isr_unused_v114(void)	C	INTB vector 114 default handler: single RTE. Source per RX65N-family numbering (I): SCI11 RXI11
+main	fffba539	func	isr_unused_v115	void isr_unused_v115(void)	C	INTB vector 115 default handler: single RTE. Source per RX65N-family numbering (I): SCI11 TXI11
+main	fffba53b	func	isr_unused_v116	void isr_unused_v116(void)	C	INTB vector 116 default handler: single RTE. Source per RX65N-family numbering (I): SCI12 RXI12
+main	fffba53d	func	isr_unused_v117	void isr_unused_v117(void)	C	INTB vector 117 default handler: single RTE. Source per RX65N-family numbering (I): SCI12 TXI12
+main	fffba53f	func	isr_unused_v120	void isr_unused_v120(void)	C	INTB vector 120 default handler: single RTE. Source per RX65N-family numbering (I): DMAC DMAC0I
+main	fffba541	func	isr_unused_v121	void isr_unused_v121(void)	C	INTB vector 121 default handler: single RTE. Source per RX65N-family numbering (I): DMAC DMAC1I
+main	fffba543	func	isr_unused_v122	void isr_unused_v122(void)	C	INTB vector 122 default handler: single RTE. Source per RX65N-family numbering (I): DMAC DMAC2I
+main	fffba545	func	isr_unused_v123	void isr_unused_v123(void)	C	INTB vector 123 default handler: single RTE. Source per RX65N-family numbering (I): DMAC DMAC3I
+main	fffba547	func	isr_unused_v124	void isr_unused_v124(void)	C	INTB vector 124 default handler: single RTE. Source per RX65N-family numbering (I): DMAC DMAC74I
+main	fffba549	func	isr_unused_v125	void isr_unused_v125(void)	C	INTB vector 125 default handler: single RTE. Source per RX65N-family numbering (I): OST OSTDI
+main	fffba54b	func	isr_unused_v126	void isr_unused_v126(void)	C	INTB vector 126 default handler: single RTE. Source per RX65N-family numbering (I): EXDMAC EXDMAC0I
+main	fffba54d	func	isr_unused_v127	void isr_unused_v127(void)	C	INTB vector 127 default handler: single RTE. Source per RX65N-family numbering (I): EXDMAC EXDMAC1I
+main	fffb5640	func	isr_tpu3_tgi3a	void isr_tpu3_tgi3a(void)	C	vec 128 (PERIB, SLIBXR128=0x1C=TPU3 TGI3A): clears TPU3.TSR.TGFA; 16.67 kHz DDS tone synth: phase accum 0x30124+=0x30120 -> sine table fff826af -> DA.DADR1 (beep) / DADR0 (tone), then 4-phase sub-tasks
+main	fff90f8f	func	isr_tpu2_tgi2a	void isr_tpu2_tgi2a(void)	C	vec 129 (SLIBXR129=0x18=TPU2 TGI2A, 2 kHz): decrements band tick counters 0x30571/0x30581, on zero reloads from 0x39562/0x39563 and sets g_sys_flags bit3/bit2 for main_loop band tasks
+main	fff916c6	func	isr_tpu1_tgi1a	void isr_tpu1_tgi1a(void)	C	vec 130 (SLIBXR130=0x14=TPU1 TGI1A, 80 Hz/12.5 ms): clears TSR1.TGFA, runs snd_beep_tick then (interrupts re-enabled) tick_soft_timers
+main	fffba54f	func	isr_unused_v132	void isr_unused_v132(void)	C	INTB vector 132 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR132)
+main	fffba551	func	isr_unused_v133	void isr_unused_v133(void)	C	INTB vector 133 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR133)
+main	fffba553	func	isr_unused_v134	void isr_unused_v134(void)	C	INTB vector 134 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR134)
+main	fffba555	func	isr_unused_v135	void isr_unused_v135(void)	C	INTB vector 135 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR135)
+main	fffba557	func	isr_unused_v136	void isr_unused_v136(void)	C	INTB vector 136 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR136)
+main	fffba559	func	isr_unused_v137	void isr_unused_v137(void)	C	INTB vector 137 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR137)
+main	fffba55b	func	isr_unused_v138	void isr_unused_v138(void)	C	INTB vector 138 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR138)
+main	fffba55d	func	isr_unused_v139	void isr_unused_v139(void)	C	INTB vector 139 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR139)
+main	fffba55f	func	isr_unused_v140	void isr_unused_v140(void)	C	INTB vector 140 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR140)
+main	fffba561	func	isr_unused_v141	void isr_unused_v141(void)	C	INTB vector 141 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR141)
+main	fffba563	func	isr_unused_v142	void isr_unused_v142(void)	C	INTB vector 142 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR142)
+main	fffba565	func	isr_unused_v143	void isr_unused_v143(void)	C	INTB vector 143 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR143)
+main	fffba567	func	isr_unused_v144	void isr_unused_v144(void)	C	INTB vector 144 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR144)
+main	fffba569	func	isr_unused_v145	void isr_unused_v145(void)	C	INTB vector 145 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR145)
+main	fffba56b	func	isr_unused_v146	void isr_unused_v146(void)	C	INTB vector 146 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR146)
+main	fffba56d	func	isr_unused_v147	void isr_unused_v147(void)	C	INTB vector 147 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR147)
+main	fffba56f	func	isr_unused_v148	void isr_unused_v148(void)	C	INTB vector 148 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR148)
+main	fffba571	func	isr_unused_v149	void isr_unused_v149(void)	C	INTB vector 149 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR149)
+main	fffba573	func	isr_unused_v150	void isr_unused_v150(void)	C	INTB vector 150 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR150)
+main	fffba575	func	isr_unused_v151	void isr_unused_v151(void)	C	INTB vector 151 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR151)
+main	fffba577	func	isr_unused_v152	void isr_unused_v152(void)	C	INTB vector 152 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR152)
+main	fffba579	func	isr_unused_v153	void isr_unused_v153(void)	C	INTB vector 153 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR153)
+main	fffba57b	func	isr_unused_v154	void isr_unused_v154(void)	C	INTB vector 154 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR154)
+main	fffba57d	func	isr_unused_v155	void isr_unused_v155(void)	C	INTB vector 155 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR155)
+main	fffba57f	func	isr_unused_v156	void isr_unused_v156(void)	C	INTB vector 156 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR156)
+main	fffba581	func	isr_unused_v157	void isr_unused_v157(void)	C	INTB vector 157 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR157)
+main	fffba583	func	isr_unused_v158	void isr_unused_v158(void)	C	INTB vector 158 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR158)
+main	fffba585	func	isr_unused_v159	void isr_unused_v159(void)	C	INTB vector 159 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR159)
+main	fffba587	func	isr_unused_v160	void isr_unused_v160(void)	C	INTB vector 160 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR160)
+main	fffba589	func	isr_unused_v161	void isr_unused_v161(void)	C	INTB vector 161 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR161)
+main	fffba58b	func	isr_unused_v162	void isr_unused_v162(void)	C	INTB vector 162 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR162)
+main	fffba58d	func	isr_unused_v163	void isr_unused_v163(void)	C	INTB vector 163 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR163)
+main	fffba58f	func	isr_unused_v164	void isr_unused_v164(void)	C	INTB vector 164 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR164)
+main	fffba591	func	isr_unused_v165	void isr_unused_v165(void)	C	INTB vector 165 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR165)
+main	fffba593	func	isr_unused_v166	void isr_unused_v166(void)	C	INTB vector 166 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR166)
+main	fffba595	func	isr_unused_v167	void isr_unused_v167(void)	C	INTB vector 167 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR167)
+main	fffba597	func	isr_unused_v168	void isr_unused_v168(void)	C	INTB vector 168 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR168)
+main	fffba599	func	isr_unused_v169	void isr_unused_v169(void)	C	INTB vector 169 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR169)
+main	fffba59b	func	isr_unused_v170	void isr_unused_v170(void)	C	INTB vector 170 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR170)
+main	fffba59d	func	isr_unused_v171	void isr_unused_v171(void)	C	INTB vector 171 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR171)
+main	fffba59f	func	isr_unused_v172	void isr_unused_v172(void)	C	INTB vector 172 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR172)
+main	fffba5a1	func	isr_unused_v173	void isr_unused_v173(void)	C	INTB vector 173 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR173)
+main	fffba5a3	func	isr_unused_v174	void isr_unused_v174(void)	C	INTB vector 174 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR174)
+main	fffba5a5	func	isr_unused_v175	void isr_unused_v175(void)	C	INTB vector 175 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR175)
+main	fffba5a7	func	isr_unused_v176	void isr_unused_v176(void)	C	INTB vector 176 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR176)
+main	fffba5a9	func	isr_unused_v177	void isr_unused_v177(void)	C	INTB vector 177 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR177)
+main	fffba5ab	func	isr_unused_v178	void isr_unused_v178(void)	C	INTB vector 178 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR178)
+main	fffba5ad	func	isr_unused_v179	void isr_unused_v179(void)	C	INTB vector 179 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR179)
+main	fffba5af	func	isr_unused_v180	void isr_unused_v180(void)	C	INTB vector 180 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR180)
+main	fffba5b1	func	isr_unused_v181	void isr_unused_v181(void)	C	INTB vector 181 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR181)
+main	fffba5b3	func	isr_unused_v182	void isr_unused_v182(void)	C	INTB vector 182 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR182)
+main	fffba5b5	func	isr_unused_v183	void isr_unused_v183(void)	C	INTB vector 183 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR183)
+main	fffba5b7	func	isr_unused_v184	void isr_unused_v184(void)	C	INTB vector 184 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR184)
+main	fffba5b9	func	isr_unused_v185	void isr_unused_v185(void)	C	INTB vector 185 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR185)
+main	fffba5bb	func	isr_unused_v186	void isr_unused_v186(void)	C	INTB vector 186 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR186)
+main	fffba5bd	func	isr_unused_v187	void isr_unused_v187(void)	C	INTB vector 187 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR187)
+main	fffba5bf	func	isr_unused_v188	void isr_unused_v188(void)	C	INTB vector 188 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR188)
+main	fffba5c1	func	isr_unused_v189	void isr_unused_v189(void)	C	INTB vector 189 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR189)
+main	fffba5c3	func	isr_unused_v190	void isr_unused_v190(void)	C	INTB vector 190 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR190)
+main	fffba5c5	func	isr_unused_v191	void isr_unused_v191(void)	C	INTB vector 191 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR191)
+main	fffba5c7	func	isr_unused_v192	void isr_unused_v192(void)	C	INTB vector 192 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR192)
+main	fffba5c9	func	isr_unused_v193	void isr_unused_v193(void)	C	INTB vector 193 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR193)
+main	fffba5cb	func	isr_unused_v194	void isr_unused_v194(void)	C	INTB vector 194 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR194)
+main	fffba5cd	func	isr_unused_v195	void isr_unused_v195(void)	C	INTB vector 195 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR195)
+main	fffba5cf	func	isr_unused_v196	void isr_unused_v196(void)	C	INTB vector 196 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR196)
+main	fffba5d1	func	isr_unused_v197	void isr_unused_v197(void)	C	INTB vector 197 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR197)
+main	fffba5d3	func	isr_unused_v198	void isr_unused_v198(void)	C	INTB vector 198 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR198)
+main	fffba5d5	func	isr_unused_v199	void isr_unused_v199(void)	C	INTB vector 199 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR199)
+main	fffba5d7	func	isr_unused_v200	void isr_unused_v200(void)	C	INTB vector 200 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR200)
+main	fffba5d9	func	isr_unused_v201	void isr_unused_v201(void)	C	INTB vector 201 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR201)
+main	fffba5db	func	isr_unused_v202	void isr_unused_v202(void)	C	INTB vector 202 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR202)
+main	fffba5dd	func	isr_unused_v203	void isr_unused_v203(void)	C	INTB vector 203 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR203)
+main	fffba5df	func	isr_unused_v204	void isr_unused_v204(void)	C	INTB vector 204 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR204)
+main	fffba5e1	func	isr_unused_v205	void isr_unused_v205(void)	C	INTB vector 205 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR205)
+main	fffba5e3	func	isr_unused_v206	void isr_unused_v206(void)	C	INTB vector 206 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR206)
+main	fffba5e5	func	isr_unused_v207	void isr_unused_v207(void)	C	INTB vector 207 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR207)
+main	fffba5e7	func	isr_unused_v208	void isr_unused_v208(void)	C	INTB vector 208 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR208)
+main	fffba5e9	func	isr_unused_v209	void isr_unused_v209(void)	C	INTB vector 209 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR209)
+main	fffba5eb	func	isr_unused_v210	void isr_unused_v210(void)	C	INTB vector 210 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR210)
+main	fffba5ed	func	isr_unused_v211	void isr_unused_v211(void)	C	INTB vector 211 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR211)
+main	fffba5ef	func	isr_unused_v212	void isr_unused_v212(void)	C	INTB vector 212 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR212)
+main	fffba5f1	func	isr_unused_v213	void isr_unused_v213(void)	C	INTB vector 213 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR213)
+main	fffba5f3	func	isr_unused_v214	void isr_unused_v214(void)	C	INTB vector 214 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR214)
+main	fffba5f5	func	isr_unused_v215	void isr_unused_v215(void)	C	INTB vector 215 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR215)
+main	fffba5f7	func	isr_unused_v216	void isr_unused_v216(void)	C	INTB vector 216 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR216)
+main	fffba5f9	func	isr_unused_v217	void isr_unused_v217(void)	C	INTB vector 217 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR217)
+main	fffba5fb	func	isr_unused_v218	void isr_unused_v218(void)	C	INTB vector 218 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR218)
+main	fffba5fd	func	isr_unused_v219	void isr_unused_v219(void)	C	INTB vector 219 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR219)
+main	fffba5ff	func	isr_unused_v220	void isr_unused_v220(void)	C	INTB vector 220 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR220)
+main	fffba601	func	isr_unused_v221	void isr_unused_v221(void)	C	INTB vector 221 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR221)
+main	fffba603	func	isr_unused_v222	void isr_unused_v222(void)	C	INTB vector 222 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR222)
+main	fffba605	func	isr_unused_v223	void isr_unused_v223(void)	C	INTB vector 223 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR223)
+main	fffba607	func	isr_unused_v224	void isr_unused_v224(void)	C	INTB vector 224 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR224)
+main	fffba609	func	isr_unused_v225	void isr_unused_v225(void)	C	INTB vector 225 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR225)
+main	fffba60b	func	isr_unused_v226	void isr_unused_v226(void)	C	INTB vector 226 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR226)
+main	fffba60d	func	isr_unused_v227	void isr_unused_v227(void)	C	INTB vector 227 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR227)
+main	fffba60f	func	isr_unused_v228	void isr_unused_v228(void)	C	INTB vector 228 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR228)
+main	fffba611	func	isr_unused_v229	void isr_unused_v229(void)	C	INTB vector 229 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR229)
+main	fffba613	func	isr_unused_v230	void isr_unused_v230(void)	C	INTB vector 230 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR230)
+main	fffba615	func	isr_unused_v231	void isr_unused_v231(void)	C	INTB vector 231 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR231)
+main	fffba617	func	isr_unused_v232	void isr_unused_v232(void)	C	INTB vector 232 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR232)
+main	fffba619	func	isr_unused_v233	void isr_unused_v233(void)	C	INTB vector 233 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR233)
+main	fffba61b	func	isr_unused_v234	void isr_unused_v234(void)	C	INTB vector 234 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR234)
+main	fffba61d	func	isr_unused_v235	void isr_unused_v235(void)	C	INTB vector 235 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR235)
+main	fffba61f	func	isr_unused_v236	void isr_unused_v236(void)	C	INTB vector 236 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR236)
+main	fffba621	func	isr_unused_v237	void isr_unused_v237(void)	C	INTB vector 237 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR237)
+main	fffba623	func	isr_unused_v238	void isr_unused_v238(void)	C	INTB vector 238 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR238)
+main	fffba625	func	isr_unused_v239	void isr_unused_v239(void)	C	INTB vector 239 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR239)
+main	fffba627	func	isr_unused_v240	void isr_unused_v240(void)	C	INTB vector 240 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR240)
+main	fffba629	func	isr_unused_v241	void isr_unused_v241(void)	C	INTB vector 241 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR241)
+main	fffba62b	func	isr_unused_v242	void isr_unused_v242(void)	C	INTB vector 242 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR242)
+main	fffba62d	func	isr_unused_v243	void isr_unused_v243(void)	C	INTB vector 243 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR243)
+main	fffba62f	func	isr_unused_v244	void isr_unused_v244(void)	C	INTB vector 244 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR244)
+main	fffba631	func	isr_unused_v245	void isr_unused_v245(void)	C	INTB vector 245 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR245)
+main	fffba633	func	isr_unused_v246	void isr_unused_v246(void)	C	INTB vector 246 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR246)
+main	fffba635	func	isr_unused_v247	void isr_unused_v247(void)	C	INTB vector 247 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR247)
+main	fffba637	func	isr_unused_v248	void isr_unused_v248(void)	C	INTB vector 248 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR248)
+main	fffba639	func	isr_unused_v249	void isr_unused_v249(void)	C	INTB vector 249 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR249)
+main	fffba63b	func	isr_unused_v250	void isr_unused_v250(void)	C	INTB vector 250 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR250)
+main	fffba63d	func	isr_unused_v251	void isr_unused_v251(void)	C	INTB vector 251 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR251)
+main	fffba63f	func	isr_unused_v252	void isr_unused_v252(void)	C	INTB vector 252 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR252)
+main	fffba641	func	isr_unused_v253	void isr_unused_v253(void)	C	INTB vector 253 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR253)
+main	fffba643	func	isr_unused_v254	void isr_unused_v254(void)	C	INTB vector 254 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR254)
+main	fffba645	func	isr_unused_v255	void isr_unused_v255(void)	C	INTB vector 255 default handler: single RTE. Source per RX65N-family numbering (I): PERIB/PERIA selectable (SLIBR255)
+main	fffa6fed	func	isr_sci6_eri	void isr_sci6_eri(void)	C	SCI6 ERI6 (GROUPBL0 bit13, called from isr_icu_groupbl0): clears SSR error flags 0x8A0C4 if SCR.RE, sets rx index 0x374fd=0xD2 (abort frame) || also: sci6_eri_handler (main_backup.tsv): SCI6 receive error (via GROUPBL0 bit13, fffba468): clears SSR error bits, forces RX index to 0xD2 (drop frame)
+main	fffba49d	func	exc_privileged_instr	void exc_privileged_instr(void)	C	EXTB entry 20 (privileged instruction exception): RTE
+main	fffba49f	func	exc_access	void exc_access(void)	C	EXTB entry 21 (access exception): RTE
+main	fffba4a1	func	exc_undefined_instr	void exc_undefined_instr(void)	C	EXTB entry 23 (undefined instruction exception): RTE
+main	fffba4a3	func	exc_floating_point	void exc_floating_point(void)	C	EXTB entry 25 (floating-point exception): RTE
+main	fffba4a5	func	isr_nmi	void isr_nmi(void)	C	EXTB entry 30 (NMI): BRA to self (hang)
+main	fffba4a7	func	exc_unused	void exc_unused(void)	C	EXTB entries 0-19,22,24,26-29 (reserved/option slots): RTE
+main	fff80000	func	reset_entry	void reset_entry(void)	C	EXTB[31] reset: USP=0x1410 ISP=0x4410 EXTB=FFFF9F78 INTB=FFF86318 FPSW=0x100, startup_init_sections, PSW=0x10000 (I=1), main(), BRK
+main	fffba41e	func	startup_init_sections	void startup_init_sections(void)	C	CC-RX _INITSCT: BSS clear from BTBL fff86300 (start,end pairs, SSTR.B) then ROM->RAM copy from DTBL fff862dc (src,src_end,dst triples, SMOVF)
+main	fff8fda9	func	main	void main(void)	C	Boot: wait MDMONR?(0x80000).0, clk_init, sys_enable_modules, ram_clear_globals, port_init, adc_init, supply check adc1_read(8), EEPROM load, DPSBKR0 boot reason, SCI/TPU init, link handshake, then sys_init_and_run (never returns) || also: sys_boot_main (main_settings.tsv): Called from reset_entry. Clocks/ports init, DPSBKR0 0x8C2A0 boot reason, reads EE 0x80 resume block (fff9803e), full settings load (fff983f8), magic check (fff99146), power-on key combos, then fff90069
+main	fff90069	func	sys_init_and_run	void sys_init_and_run(void)	C	Post-boot init: dac_init, IRQ masks, TPU1/2/3 TGIA interrupts (IER10 bits0-2, TIER=0x41), band tasks (sched_set_band*_task(5)), state machines to 0, then main_loop (or main_loop_clone_mode) || also: sys_post_boot_init (main_settings.tsv): Second boot stage: timers, stamp check [0x393D3] vs ROM fff807fc, enables power-fail IRQ (fff90618), checks model stamp [0x393D4] vs fff807fd
+main	fff9027f	func	main_loop	void main_loop(void)	C	Cooperative super-loop (never returns): fff92b96 events, fff91a59, fffad7fb, fffa189d, (*g_task_main_fn)(), band tasks when g_sys_flags bit3/bit2 set by isr_tpu2_tgi2a, (*g_task_sub_fn)(), fff95297, fffa68ca, fffabf24 (link task)
+#dup-resolved main	fff902c7	func	main_loop_clone_mode	void main_loop_clone_mode(void)	I	Alternate super-loop entered when [0x397cc].4 (set by fff90555 link handshake): same as main_loop but calls fffaccd5 instead of the main/sub/link state machines
+main	fff9034d	func	main_loop_poll_once	void main_loop_poll_once(void)	C	One pass of main_loop body (no fff91a59/fffa189d); used by busy-wait code to keep tasks running
+main	fff9030e	func	main_loop_poll_once_b	void main_loop_poll_once_b(void)	C	Variant of main_loop_poll_once calling fffa693d instead of fffa68ca
+main	fff90e4c	func	ram_clear_globals	void ram_clear_globals(void)	C	Zeroes RAM 0x30000..0x3FFFF (all application globals live outside the C BSS, which is only 0x4..0x40B)
+main	fff963be	func	clk_init	void clk_init(void)	C	PRCR=A503, HOCOPCR=1, OPCCR=0, clk_stop_subclock, clk_start_main_osc, clk_start_pll (x12), SCKCR=0x22C22222 (all /4 -> 48 MHz), SCKCR2=0x11, SCKCR3=0x400 (PLL), ROMWT=0
+main	fff964c3	func	clk_stop_subclock	void clk_stop_subclock(void)	C	RTC.RCR4.RCKSEL=0, RTC.RCR3.RTCEN=0, SOSCCR=1 (sub-clock stopped), wait OSCOVFSR.SOOVF=0
+main	fff96460	func	clk_start_main_osc	void clk_start_main_osc(void)	C	MOFCR=0x20 (8-16 MHz drive), MOSCWTCR=0x53, MOSCCR=0, wait OSCOVFSR.MOOVF
+main	fff964a2	func	clk_start_pll	void clk_start_pll(void)	C	PLLCR=0x1700 (STC=x12, /1, main osc), PLLCR2=0, wait OSCOVFSR.PLOVF
+main	fff90bcd	func	sys_enable_modules	void sys_enable_modules(void)	C	PRCR unlock; clears MSTPCRA bits 13,9,17,16,19 (DA/TPU/S12AD1/S12AD... ) and MSTPCRB bits 30 (SCI1) and 25 (SCI6)
+main	fff90ce8	func	tpu_init	void tpu_init(void)	C	TPU0 free-run PCLK/64; TPU1 TGRA=37499 PCLK/16 (80 Hz); TPU2 TGRA=1499 PCLK/16 (2 kHz); TPU3 TGRA=2879 PCLK (16.67 kHz); TPU4 9999; TPU5 39999; start TPU0-3; SLIBXR128..131 = TPU3/2/1/5 TGIA, IPR 8/9/6/7
+main	fff96392	func	dac_init	void dac_init(void)	C	DA: DADPR=0, DAADSCR=0, DADR0=DADR1=0x800 (mid-scale), DACR=0xDF (both outputs on)
+main	fff96317	func	adc_init	void adc_init(void)	C	S12AD/S12AD1: ADCSR=0, ADCER=2/4, sampling-state registers 0x16
+main	fff96290	func	adc1_read	ushort adc1_read(ushort ch_mask)	C	S12AD1 single scan: ADANSA0=mask, ADCSR.ADST=1, wait, return ADDRn for mask 1..0x40 (else ADDR7). main uses mask 8 for supply voltage (<0x39 off, >0xF2 shutdown)
+main	fff961db	func	adc0_read	ushort adc0_read(ushort ch_mask)	C	S12AD unit 0 single scan, same scheme as adc1_read (ADDR0..7 at 0x89020)
+main	fff965a1	func	delay_nops	void delay_nops(void)	C	17 NOPs + RTS
+main	fff96582	func	delay_short	void delay_short(void)	C	calls delay_nops 10 times
+main	fff9654a	func	delay_loop	void delay_loop(ushort n)	C	busy loop n iterations (stack counter)
+main	fff96562	func	delay_long	void delay_long(ushort n)	C	n x delay_loop(0x2580)
+#dup-resolved main	fff966c4	func	stub_nop	void stub_nop(void)	C	4 NOPs + RTS; empty placeholder called from 16 places
+main	fff969b8	func	bin_to_bcd	byte bin_to_bcd(uint v)	C	returns (v/10)<<4 | v%10
+main	fff96ae8	func	band_select_ofs	void band_select_ofs(void)	C	g_band_ofs(0x30188)=0 if g_sys_flags(0x393cc).5 set else 0x10; low byte 0x3018B then indexes per-band arrays (125 callers) || also: band_ofs_from_sel (main_settings.tsv): g_band_ofs (0x3018B) = 0 if 0x393CC.5 (band A selected) else 0x10
+main	fff96713	func	band_get_cur_rec_ptr	void band_get_cur_rec_ptr(void)	I	Leaves in vreg 0x30180 a pointer to the current band record (0x30238/48, 0x30278/88, 0x30298/a8, 0x302c8/d8) chosen by mode bytes 0x39812/0x39822 etc. || also: chan_get_current_rec (main_settings.tsv): Points [0x30180] at the selected band's current 16-byte record: VFO slot, Home 0x30298/0x302A8, memory 0x302C8/0x302D8, PMS/WX buffers
+main	fff90695	func	pwr_off_or_reset	void pwr_off_or_reset(void)	C	If PC0 (0x8C04C.0) high: DPSBKR0=2 and software reset (SWRR=0xA501); else fff9073a + pwr_deep_standby || also: pwr_reset_or_standby (main_settings.tsv): If supply sense PIDRC 0x8C04C.0=1: DPSBKR0=2 + software reset (SWRR 0x800C2=0xA501); else enter deep standby (fff9073a, fff9077f)
+main	fff906cd	func	pwr_shutdown	void pwr_shutdown(void)	C	Waits for power key (P33 = PIDR3.3, IRQ3 pin) release while PC0 high, then fff9073a + pwr_deep_standby (called on over-voltage and on shutdown)
+main	fff9072f	func	pwr_enter_standby	void pwr_enter_standby(void)	C	fff90807, fff9073a, pwr_deep_standby
+#dup-resolved main	fff9077f	func	pwr_deep_standby	void pwr_deep_standby(void)	C	SBYCR.SSBY=1, DPSBYCR=0x83, DPSIEGR0/DPSIER0 bit3 (DIRQ3 = power key P33) wake source, masks IRQ5/7/10/13, DPSBKR0=1, WAIT
+#dup-resolved main	fff90e73	func	pwr_shutdown_sequence	void pwr_shutdown_sequence(void)	I	Orderly power-off: runs state machines until done, EEPROM save fff981e3, sets [0x397c0].3, pwr_shutdown
+main	fff90963	func	port_init	void port_init(void)	C	Writes PODR/PDR for all ports, PMR and MPC PFS (P03/P05/P15/P17/P26/P30/P32/P33/P41-47/P55/PC0/PC6/PD4/PE2/PE5) under PWPR
+#dup-resolved main	fff9081c	func	port_disable_peripheral_pins	void port_disable_peripheral_pins(void)	I	PMR2/3/D=0, PFS of P03,P05,P26,P30,P32,PC0,PD4 cleared and P33PFS=0x40 (IRQ3 power key) under PWPR, port outputs to safe level; used before power-off and in isr_irq14_power_down
+#dup-resolved main	fff90618	func	irq14_enable	void irq14_enable(void)	C	IRQCR14=4 (falling edge), IPR078=15, IR078=0, IER09.6=1
+main	fff918d7	func	tick_soft_timers	void tick_soft_timers(void)	C	12.5 ms tick from isr_tpu1_tgi1a: decrements soft timers 0x30570/80/8b/9b, 0x39511/12/49/3b, key timer 0x39afe, sets 0x3979a.5 / 0x3979d.4/.5 every other tick
+main	fff916eb	func	snd_beep_tick	void snd_beep_tick(void)	C	Beep sequencer dispatch on g_beep_state(0x39436): bit0 -> snd_beep_seq_step, bits 3/2/4/1 -> other sound sequences
+main	fff917d7	func	snd_beep_seq_step	void snd_beep_seq_step(void)	C	Steps beep sequence 0x3877b: bits6..4 = duration index into fff8246e (x12.5 ms), bit7 = tone on with pitch index low nibble (snd_tone_on), 0xFF = end/repeat
+main	fff91471	func	snd_beep_play	void snd_beep_play(byte id)	C	Starts beep pattern id (1..0x35): copies the 0xFF-terminated sequence from g_beep_seq_ptrs[id-1] (fff85bf4 + 4*id - 4) into 0x3877b, sets g_beep_state=1. The decompiler folds the -4 and shows g_vfo_default_ptr_tbl[id + 4]; that is the same address, not the VFO table
+main	fff9146b	func	snd_beep_00	void snd_beep_00(void)	C	snd_beep_play(0)
+main	fff9143b	func	snd_beep_01	void snd_beep_01(void)	C	snd_beep_play(1) (77 callers)
+main	fff91453	func	snd_beep_02	void snd_beep_02(void)	C	snd_beep_play(2) (84 callers)
+main	fff91441	func	snd_beep_04	void snd_beep_04(void)	C	snd_beep_play(4)
+main	fff91459	func	snd_beep_05	void snd_beep_05(void)	C	snd_beep_play(5)
+main	fff91465	func	snd_beep_06	void snd_beep_06(void)	C	snd_beep_play(6)
+main	fff9145f	func	snd_beep_07	void snd_beep_07(void)	C	snd_beep_play(7)
+main	fff9144d	func	snd_beep_0d	void snd_beep_0d(void)	C	snd_beep_play(0xd) (67 callers)
+main	fff91435	func	snd_beep_0e	void snd_beep_0e(void)	C	snd_beep_play(0xe)
+main	fff91412	func	snd_beep_2e	void snd_beep_2e(void)	C	snd_beep_play(0x2e)
+main	fff9142e	func	snd_beep_30	void snd_beep_30(void)	C	snd_beep_play(0x30)
+main	fff91427	func	snd_beep_32	void snd_beep_32(void)	C	snd_beep_play(0x32)
+main	fff91149	func	snd_beep_stop	void snd_beep_stop(void)	C	snd_tone_off, g_beep_state=0, clears beep flags
+main	fff91052	func	snd_tone_on	void snd_tone_on(byte pitch)	C	DDS increment = pitch_hz(fff85594[pitch]) * 0x3EF (2^24/16667) into 0x30120/0x30124, DADR1=0x800, g_beep_state|=0x40
+main	fff9109e	func	snd_tone_off	void snd_tone_off(void)	C	g_beep_state &= 0x9F, DADR1=0x800 (mid-scale)
+main	fffafdd4	func	sched_set_main_state	void sched_set_main_state(byte st)	C	g_task_main_state(0x3956a)=st; g_task_main_fn(0x300fc)=table fff85dc8[st]
+main	fffafdfd	func	sched_set_main_handler	void sched_set_main_handler(void *fn)	C	g_task_main_fn(0x300fc)=fn
+main	fffafd9d	func	sched_set_sub_state	void sched_set_sub_state(byte st)	C	g_task_sub_state(0x39572)=st; g_task_sub_fn(0x30100)=table fff85d88[st]
+main	fffafdc6	func	sched_set_sub_handler	void sched_set_sub_handler(void *fn)	C	g_task_sub_fn(0x30100)=fn
+main	fffabf9b	func	sched_set_link_state	void sched_set_link_state(byte st)	C	g_task_link_state(0x395c1)=st; g_task_link_fn(0x300e4)=table fff85cc8[st] (run by fffabf24) || also: link_sm_set_state (main_backup.tsv): [0x395C1]=state; handler [0x300E4]=table 0xFFF85CC8[state] (0-2 reset,3,4 wait SUB,5 idle,6/7 nop/abort,8/9 nop,10 after write,11 after read)
+main	fffabfc4	func	sched_set_link_handler	void sched_set_link_handler(void *fn)	C	g_task_link_fn(0x300e4)=fn || also: link_sm_set_handler (main_backup.tsv): Sets the link job handler pointer [0x300E4] without changing the state number
+main	fff8fcf4	func	sched_set_band0_task	void sched_set_band0_task(byte st)	C	0x3056a=st; g_task_band0_fn(0x30164)=table fff858fc[st]; run when isr_tpu2_tgi2a sets g_sys_flags.3
+main	fff8fd29	func	sched_set_band1_task	void sched_set_band1_task(byte st)	C	0x3057a=st; g_task_band1_fn(0x30168)=table fff85914[st]; run on g_sys_flags.2
+main	fff89c2b	func	sched_set_band0_period	void sched_set_band0_period(byte ticks)	C	0x30571=0x39562=ticks (x0.5 ms), clears g_sys_flags.3
+main	fff89c42	func	sched_set_band1_period	void sched_set_band1_period(byte ticks)	C	0x30581=0x39563=ticks (x0.5 ms), clears g_sys_flags.2
+main	30188	global	g_band_ofs	vreg32_t	C	band array offset 0 or 0x10 written by band_select_ofs; code indexes with low byte 0x3018B
+main	393cc	global	g_sys_flags	sys_flags_t	I	core flag byte: .5 current band, .3/.2 band task due (isr_tpu2_tgi2a), .4 redraw request, .0/.1 boot reason (DPSBKR0)
+main	300fc	global	g_task_main_fn	dword	C	main state-machine handler pointer, called each main_loop pass
+main	30100	global	g_task_sub_fn	dword	C	second state-machine handler pointer, called each main_loop pass
+#dup-resolved main	300e4	global	g_task_link_fn	dword	C	link state-machine handler pointer called from fffabf24
+main	30164	global	g_task_band0_fn	dword	C	band-0 periodic task pointer
+main	30168	global	g_task_band1_fn	dword	C	band-1 periodic task pointer
+main	3956a	global	g_task_main_state	byte	C	index into fff85dc8 set by sched_set_main_state
+main	39572	global	g_task_sub_state	byte	C	index into fff85d88 set by sched_set_sub_state
+#dup-resolved main	395c1	global	g_task_link_state	byte	C	index into fff85cc8 set by sched_set_link_state
+main	3056a	global	g_task_band0_state		C	index into fff858fc
+main	3057a	global	g_task_band1_state		C	index into fff85914
+main	30571	global	g_band0_tick_cnt		C	down-counter in isr_tpu2_tgi2a
+main	30581	global	g_band1_tick_cnt		C	down-counter in isr_tpu2_tgi2a
+main	39562	global	g_band0_tick_reload	byte	C	reload for g_band0_tick_cnt
+main	39563	global	g_band1_tick_reload	byte	C	reload for g_band1_tick_cnt
+main	39436	global	g_beep_state	byte	C	beep/tone flags: .0 sequence active, .6 tone on (DADR1), .5 tone2, .7 started
+main	3877b	global	g_beep_seq	byte[32]	C	current 0xFF-terminated beep sequence
+main	39437	global	g_beep_seq_pos	byte	C	index into g_beep_seq
+main	39438	global	g_beep_step_timer	byte	C	12.5 ms ticks left in current step
+main	39439	global	g_beep_repeat	byte	C	repeat count (bit7 = forever)
+main	30120	global	g_beep_dds_inc	dword	C	DDS phase increment (Hz*0x3EF)
+main	30124	global	g_beep_dds_phase	dword	C	DDS phase accumulator; bits 23..16 index sine table
+main	fff826af	global	g_sine_table	byte[256]	C	unsigned sine, 128 offset; used by isr_tpu3_tgi3a and fffb4d97
+main	fff85594	global	g_beep_pitch_hz	word[16]	C	beep pitches in Hz (1324,349,392,440,523,587,659,784,880,987,494,689,1056,1578,1188,1404)
+main	fff8246e	global	g_beep_dur_table	byte[8]	C	step durations in 12.5 ms ticks: 4,8,16,32,40,56,120,72
+main	fff85bf4	global	g_beep_seq_ptrs	undefined *	C	pointers to beep sequences, 53 entries ids 1-0x35 (snd_beep_play reads fff85bf4 + 4*id - 4); fff85bf0 is g_vfo_default_ptr_tbl[4]
+main	fff85dc8	global	g_task_main_tbl		C	handler table for sched_set_main_state
+main	fff85d88	global	g_task_sub_tbl		C	handler table for sched_set_sub_state
+main	fff858fc	global	g_task_band0_tbl	pointer	I	handler table for sched_set_band0_task: 6 pointer entries fff858fc..fff85910 (GUI label ptr_table_FFF858FC kept). [0] rx_busy, [1] rx_poll, [5] empty task
+main	fff85914	global	g_task_band1_tbl	pointer	I	handler table for sched_set_band1_task: 6 pointer entries fff85914..fff85928
+main	fff862dc	global	g_dtbl	dword[9]	C	CC-RX DTBL, 9 words fff862dc..fff862fc as (src,src_end,dst) triples: fff86718..fff8671c -> 0x40C (4 bytes); 2 empty entries
+main	fff86300	global	g_btbl	dword[6]	C	CC-RX BTBL: (start,end) pairs: 0x4..0x40C cleared; 2 empty entries
+main	fff858c8	global	g_section_addr_tbl	undefined *	I	linker __sectop/__secend constants, 13 undefined* entries fff858c8..fff858f8 (fff858e4 left undefined): fff80100, fff853e6, fff858c8, fffba648 x4, 0x410, fff862dc, fff86300, fff86318 x3
+main	fff86318	global	int_vect_000	pointer	C	INTB relocatable vector table: 256 pointer entries int_vect_000..int_vect_255 (fff86318..fff86714)
+main	ffff9f78	global	exc_vect_00	pointer	C	EXTB exception table: 31 pointer entries exc_vect_00..exc_vect_30 (ffff9f78..ffff9ff0); then image_reset_ptr, image_checksum
+main	ffff9ff4	global	image_reset_ptr	pointer	C	Last word of the exception table area: reset entry fff80000 (reset_entry)
+main	ffff9ff8	global	image_checksum	dword	C	Image checksum word 0x30A264B5 (not a vector); the image ends at ffff9ffb
+main	80010	global	SYSTEM_MSTPCRA	dword	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	80014	global	SYSTEM_MSTPCRB	dword	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8000c	global	SYSTEM_SBYCR	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	80020	global	SYSTEM_SCKCR	dword	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	80024	global	SYSTEM_SCKCR2	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	80026	global	SYSTEM_SCKCR3	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	80028	global	SYSTEM_PLLCR	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8002a	global	SYSTEM_PLLCR2	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	80032	global	SYSTEM_MOSCCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	80033	global	SYSTEM_SOSCCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8003c	global	SYSTEM_OSCOVFSR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	800a0	global	SYSTEM_OPCCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	800a2	global	SYSTEM_MOSCWTCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	800c2	global	SYSTEM_SWRR	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	803fe	global	SYSTEM_PRCR	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8101c	global	SYSTEM_ROMWT	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c293	global	SYSTEM_MOFCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c294	global	SYSTEM_HOCOPCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c280	global	SYSTEM_DPSBYCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c282	global	SYSTEM_DPSIER0	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c286	global	SYSTEM_DPSIFR0	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c28a	global	SYSTEM_DPSIEGR0	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c2a0	global	SYSTEM_DPSBKR0	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c426	global	RTC_RCR3	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c428	global	RTC_RCR4	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87630	global	ICU_GRPBL0	dword	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87670	global	ICU_GENBL0	dword	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88040	global	DA_DADR0	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88042	global	DA_DADR1	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88044	global	DA_DACR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88045	global	DA_DADPR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88046	global	DA_DAADSCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88100	global	TPUA_TSTR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	89000	global	S12AD_ADCSR	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	89004	global	S12AD_ADANSA0	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8900e	global	S12AD_ADCER	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	89100	global	S12AD1_ADCSR	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	89104	global	S12AD1_ADANSA0	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8910e	global	S12AD1_ADCER	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	89020	global	S12AD_ADDR0	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	89120	global	S12AD1_ADDR0	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	89022	global	S12AD_ADDR1	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	89122	global	S12AD1_ADDR1	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	89024	global	S12AD_ADDR2	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	89124	global	S12AD1_ADDR2	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	89026	global	S12AD_ADDR3	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	89126	global	S12AD1_ADDR3	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	89028	global	S12AD_ADDR4	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	89128	global	S12AD1_ADDR4	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8902a	global	S12AD_ADDR5	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8912a	global	S12AD1_ADDR5	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8902c	global	S12AD_ADDR6	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8912c	global	S12AD1_ADDR6	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8902e	global	S12AD_ADDR7	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8912e	global	S12AD1_ADDR7	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	890e1	global	S12AD_ADSSTR1	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	890e2	global	S12AD_ADSSTR2	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	890e3	global	S12AD_ADSSTR3	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	890e4	global	S12AD_ADSSTR4	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	890e5	global	S12AD_ADSSTR5	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	890e6	global	S12AD_ADSSTR6	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	890e7	global	S12AD_ADSSTR7	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	891e0	global	S12AD1_ADSSTR0	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	891e3	global	S12AD1_ADSSTR3	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88110	global	TPU0_TCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88116	global	TPU0_TCNT	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88120	global	TPU1_TCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88124	global	TPU1_TIER	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88125	global	TPU1_TSR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88126	global	TPU1_TCNT	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88128	global	TPU1_TGRA	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88130	global	TPU2_TCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88134	global	TPU2_TIER	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88135	global	TPU2_TSR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88136	global	TPU2_TCNT	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88138	global	TPU2_TGRA	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88140	global	TPU3_TCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88144	global	TPU3_TIER	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88145	global	TPU3_TSR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88146	global	TPU3_TCNT	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88148	global	TPU3_TGRA	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88150	global	TPU4_TCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88156	global	TPU4_TCNT	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88158	global	TPU4_TGRA	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88160	global	TPU5_TCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88164	global	TPU5_TIER	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88165	global	TPU5_TSR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88166	global	TPU5_TCNT	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	88168	global	TPU5_TGRA	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8703c	global	ICU_IR060	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8703d	global	ICU_IR061	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87045	global	ICU_IR069	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87047	global	ICU_IR071	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8704a	global	ICU_IR074	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8704d	global	ICU_IR077	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8704e	global	ICU_IR078	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87056	global	ICU_IR086	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87057	global	ICU_IR087	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87080	global	ICU_IR128	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87081	global	ICU_IR129	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87082	global	ICU_IR130	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87083	global	ICU_IR131	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8733c	global	ICU_IPR060	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8733d	global	ICU_IPR061	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87345	global	ICU_IPR069	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87347	global	ICU_IPR071	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8734a	global	ICU_IPR074	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8734d	global	ICU_IPR077	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8734e	global	ICU_IPR078	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87356	global	ICU_IPR086	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87357	global	ICU_IPR087	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8736e	global	ICU_IPR110	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87380	global	ICU_IPR128	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87381	global	ICU_IPR129	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87382	global	ICU_IPR130	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87383	global	ICU_IPR131	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87207	global	ICU_IER07	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87208	global	ICU_IER08	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87209	global	ICU_IER09	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8720a	global	ICU_IER0A	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8720d	global	ICU_IER0D	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87210	global	ICU_IER10	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87505	global	ICU_IRQCR5	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87507	global	ICU_IRQCR7	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8750a	global	ICU_IRQCR10	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8750d	global	ICU_IRQCR13	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8750e	global	ICU_IRQCR14	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87780	global	ICU_SLIBXR128	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87781	global	ICU_SLIBXR129	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87782	global	ICU_SLIBXR130	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87783	global	ICU_SLIBXR131	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c000	global	PORT0_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c001	global	PORT1_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c002	global	PORT2_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c003	global	PORT3_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c004	global	PORT4_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c005	global	PORT5_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c006	global	PORT6_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c007	global	PORT7_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c008	global	PORT8_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c009	global	PORT9_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c00a	global	PORTA_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c00b	global	PORTB_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c00d	global	PORTD_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c00e	global	PORTE_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c00f	global	PORTF_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c010	global	PORTG_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c012	global	PORTJ_PDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c020	global	PORT0_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c021	global	PORT1_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c022	global	PORT2_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c023	global	PORT3_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c024	global	PORT4_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c025	global	PORT5_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c026	global	PORT6_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c028	global	PORT8_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c029	global	PORT9_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c02a	global	PORTA_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c02b	global	PORTB_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c02d	global	PORTD_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c02e	global	PORTE_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c02f	global	PORTF_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c032	global	PORTJ_PODR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c040	global	PORT0_PIDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c041	global	PORT1_PIDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c042	global	PORT2_PIDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c043	global	PORT3_PIDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c046	global	PORT6_PIDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c047	global	PORT7_PIDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c048	global	PORT8_PIDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c04a	global	PORTA_PIDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c04b	global	PORTB_PIDR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c062	global	PORT2_PMR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c063	global	PORT3_PMR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c06d	global	PORTD_PMR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c143	global	MPC_P03PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c145	global	MPC_P05PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c14d	global	MPC_P15PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c14f	global	MPC_P17PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c156	global	MPC_P26PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c158	global	MPC_P30PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c15a	global	MPC_P32PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c15b	global	MPC_P33PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c161	global	MPC_P41PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c162	global	MPC_P42PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c163	global	MPC_P43PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c164	global	MPC_P44PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c165	global	MPC_P45PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c166	global	MPC_P46PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c167	global	MPC_P47PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c16d	global	MPC_P55PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c1a0	global	MPC_PC0PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c1a6	global	MPC_PC6PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c1ac	global	MPC_PD4PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c1b2	global	MPC_PE2PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c1b5	global	MPC_PE5PFS	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c11f	global	MPC_PWPR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code

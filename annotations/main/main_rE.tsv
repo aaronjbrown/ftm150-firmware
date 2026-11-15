@@ -1,0 +1,273 @@
+program	address	kind	name	type	confidence	comment
+main	fffaed17	func	isr_tpu5_vu_tx_bit		C	INTB vec 131 (TPU5 TGI5A, 1.2 kHz): bit-banged UART to voice unit on P21 (PORT2_PODR.1): start bit, 8 data bits LSB-first from [0x39575], stop bit; next byte from 0x381AA[idx 0x39573] until len 0x39576, then TPU5_TIER off
+main	fffaedd7	func	vu_tx_start		C	Starts voice-unit TX of 0x381AA[0..len 0x39576): resets bit/byte counters 0x39573/74, loads first byte, P21 high, enables TPU5 TGIA + IER10.3 (vec 131)
+main	fffaee26	func	fvs_key_track_next		I	FVS key: if voice-unit state < 3 and FREE mode (0x3984D.0=0) cycles selected track 0x39577 through 0..[0x3982E] (track count), beep
+main	fffaee79	func	fvs_play_start		I	FVS PLAY (key and item 53 via fffb4778): if a recording exists (count 0x3982E, or LAST-mode flag 0x3982F.5) queues play cmd via fvs_queue_play
+main	fffaeeb3	func	fvs_rec_start		I	FVS REC (item 51 via fffb46fd): allowed in LAST mode, or FREE mode when not full (0x3982F.6=0) and count < 8; queues record cmd (fvs_queue_rec)
+main	fffaeeec	func	fvs_clear		I	FVS CLEAR (item 55 / key): 1st press arms confirm (0x397A4.6, prompt 0x3955E=0x3F); 2nd press clears count 0x3982E (FREE) or flag 0x3982F.5 (LAST), queues clear cmd 0x0C
+main	fffaef54	func	fvs_clear_all		C	sched_set_sub_state(9): voice unit clears both FREE (0x83 0x0C) and LAST (0x84 0x0C) memories; called from menu_factory_reset
+main	fffaef5a	func	fvs_stop		I	FVS STOP (item 54 / key): in voice-unit states 3..6 (play/rec) sets stop request 0x397A7.6, beep
+main	fffaef84	func	vg_announce_key		I	VOICE GUIDE (item 56 / key): if voice unit present (sub state != 0) and ANNOUNCE [0x39800] (EE 0xAE) != 0, announces current channel (vg_announce)
+main	fffaefa2	func	vu_queue_volume		C	Queues voice-unit cmd 0x85 <VOLUME [0x397FB] = EE 0xA9> (0x3820A..C), sets pending 0x397A7.7|6; called by VOICE MEMORY item fffb457e
+main	fffaefca	func	fvs_queue_clear		C	Queues cmd 0x83 (FREE) / 0x84 (LAST, 0x3984D.0) with arg 0x0C = clear
+main	fffaefef	func	fvs_queue_rec		C	Queues cmd 0x83/0x84 with arg 0 = record
+main	fffaf014	func	fvs_queue_play		C	Queues cmd 0x83 arg track[0x39577]+2 (FREE) or 0x84 arg 2 (LAST)
+main	fffaf04e	func	vg_speak_entry_digit		I	If voice unit not recording, queues speech cmd 0x81 with one digit word for [0x393D8]-1 (keypad digit just entered), 0xFF end; callers fff9c7e8/fff9fd81/fffa3536
+main	fffaf0a7	func	vg_speak_dtmf_digit		I	Like vg_speak_entry_digit but values >= 10 map to word [0x393D8]+0x1D (DTMF A-D,*,#); called from DTMF editor fffb320b/fffb32bb when ANNOUNCE=AUTO(2)
+main	fffaf10e	func	vg_announce_flagged		I	Sets 0x393CD.0 (skip band prefix word) and calls vg_announce; caller fffa343b
+main	fffaf11a	func	vg_announce		I	Clears 0x393CD.0 and calls vg_build_announcement (prefix + channel/frequency)
+main	fffaf126	func	vg_build_announcement		I	Builds 0x81 speech word list at 0x3820B: optional band word 0x28/0x29 + 0x4C, then per mode: memory (vg_add_memory_ch), WX, scan, home, or frequency; terminates with vg_send
+main	fffaf224	func	vg_add_memory_ch		I	Speech words for memory mode: word 0x45/0x46/0x47 (memory/PMS kinds), channel number via vg_add_number_3digit or PMS L/U index (words 0x26/0x27), or PMG index; then frequency
+main	fffaf3c4	func	vg_add_number_3digit		I	Adds words for channel number (0x30180+1) as hundreds, tens, units (bin_to_bcd fff9696d) then frequency
+main	fffaf445	func	vg_add_pms_index		I	Adds word for (0x30180)>>1 (PMS pair number variant, 0x393CD.1 set) then frequency
+main	fffaf468	func	vg_add_home_word		I	Adds word 0x44 (probably HOME) then frequency and send
+main	fffaf485	func	vg_add_scan_words		I	Taken when 0x39834.4 set (scan/search state): words 0x45 or 0x48 (or 0x3E 0x3F if WX), then 0x4C 0x1B, send
+main	fffaf4f9	func	vg_add_wx_channel		I	WX mode (g_band_flags1.3): words 0x3E 0x3F 0x4C + channel number [0x39817]+1 (1-10), send
+main	fffaf566	func	vg_add_word_21_45		I	Adds words 0x21, 0x45 then send (memory-mode special case, 0x30503.6)
+main	fffaf58c	func	vg_send		C	Terminates speech list 0x3820B[n]=0xFF and sets voice-unit pending flags 0x397A7 |= 0xC0
+main	fffaf5ab	func	vg_add_frequency		C	Adds words for the BCD frequency in the band record 0x304F9..0x304FB (digits, leading-zero suppression, word 10 = point, sub-kHz digits from ROM fff81b3b table)
+main	fffaf713	func	vg_digit_to_word		C	Digit to speech word index in vreg 0x3017C: n-1, with 0 -> 9
+main	fffaf72a	func	vg_put_word		C	Stores word [0x3017C] at 0x3820B[0x30184]; adds 0x50 when LANGUAGE bit 0x3983D.6 (EE 0xEB.6) is set (Japanese word bank)
+main	fffaf74a	func	vu_st0_init		C	Voice-unit task state 0 (ROM fff85d88[0]): when unit line 0x397AA.5 is active, sets up P21/TPU5, sends 81 4C FF +sum, then waits (vu_st0_wait_tx)
+main	fffaf7be	func	vu_st0_wait_tx		C	Waits for TPU5 TX end, then vu_st0_wait_busy
+main	fffaf7d2	func	vu_st0_wait_busy		C	Waits for unit busy line 0x397AA.5, then vu_st0_send_volume
+main	fffaf7e7	func	vu_st0_send_volume		C	After busy ends sends 85 <volume 0x397FB> <sum>, then vu_st0_finish
+main	fffaf824	func	vu_st0_finish		C	Waits TX end, track sel 0x39577 = count 0x3982E, sched_set_sub_state(1)
+main	fffaf842	func	vu_st1_idle		C	Voice-unit state 1: when cmd pending (0x397A7.7) dispatches cmd byte 0x3820A (0x80..0x85) through ROM table fff85db0
+main	fffaf898	func	vu_cmd80_speak_flagged		C	Cmd 0x80: becomes 0x81, sets 0x397A4.3, then vu_cmd81_speak
+main	fffaf8ad	func	vu_cmd81_speak		C	Cmd 0x81 (speech list): clears pending, sched_set_sub_state(2)
+main	fffaf8c3	func	vu_cmd82_nop		C	Cmd 0x82: only clears pending flag 0x397A7.7
+main	fffaf8cc	func	vu_cmd83_free		C	Cmd 0x83 (FREE memory): arg 0 -> state 5 (record), 0x0C -> state 7 (clear), 2..10 -> state 3 (play)
+main	fffaf901	func	vu_cmd85_send		C	Cmd 0x85: sends 3-byte frame [cmd,arg,sum] then vu_wait_tx_to_idle
+main	fffaf93e	func	vu_wait_tx_to_idle		C	Waits TPU5 TX end, sched_set_sub_state(1)
+main	fffaf94d	func	vu_cmd84_last		C	Cmd 0x84 (LAST 30 s memory): arg 0 -> state 6 (record), 0x0C -> state 8 (clear), 2 -> state 4 (play)
+main	fffaf981	func	vu_goto_st7		C	sched_set_sub_state(7)
+main	fffaf987	func	vu_goto_st8		C	sched_set_sub_state(8)
+main	fffaf98d	func	vu_st2_send_speech		C	Voice-unit state 2: copies 0x3820A.. up to 0xFF into TX buffer 0x381AA with trailing sum8, starts TX, then vu_speech_wait_tx
+main	fffafa02	func	vu_speech_wait_tx		C	Waits TPU5 TX end -> vu_speech_wait_busy
+main	fffafa16	func	vu_speech_wait_busy		C	Stop request (0x397A7.6) -> vu_speech_send_stop; busy line set -> vu_speech_wait_done
+main	fffafa33	func	vu_speech_wait_done		C	Busy line released -> vu_speech_end; stop request -> vu_speech_send_stop
+main	fffafa49	func	vu_speech_send_stop		C	Sends 82 82 (stop speech, sum) then vu_stop_wait_tx
+main	fffafa72	func	vu_stop_wait_tx		C	Waits TX end -> vu_stop_wait_idle
+main	fffafa86	func	vu_stop_wait_idle		C	Waits busy line release -> vu_speech_end
+main	fffafa94	func	vu_speech_end		C	Clears 0x397A4.3, sched_set_sub_state(1)
+main	fffafaa2	func	vu_st3_6_send_track_cmd		C	Voice-unit states 3-6 (play/record): sends [cmd 0x3820A, arg 0x3820B, sum] then vu_track_wait_tx
+main	fffafadd	func	vu_track_wait_tx		C	Waits TX end -> vu_track_wait_busy
+main	fffafaf1	func	vu_track_wait_busy		C	Stop request -> vu_track_send_stop; busy set -> vu_track_wait_done
+main	fffafb0e	func	vu_track_wait_done		C	Busy released (unit ended by itself) -> vu_track_ended; stop request -> vu_track_send_stop
+main	fffafb24	func	vu_track_send_stop		C	Sends stop: cmd 0x83 (odd state) / 0x84 (even), arg 1 when recording (states 5/6) else 0x0B, sum; then vu_track_stop_wait_tx
+main	fffafb75	func	vu_track_stop_wait_tx		C	Waits TX end -> vu_track_stop_wait_idle
+main	fffafb89	func	vu_track_stop_wait_idle		C	Waits busy release; state 5 -> fvs_track_added, state 6 -> sets LAST-has-recording 0x3982F.5, then vu_track_finish
+main	fffafbb4	func	vu_track_ended		I	Unit ended on its own: beep; in state 5 (FREE record) sets memory-full flag 0x3982F.6 and fvs_track_added
+main	fffafbdd	func	fvs_track_added		C	Track count 0x3982E += 1 (EE 0xDC), selected track 0x39577 = count, marks state dirty (g_sys_flags.7)
+main	fffafbfd	func	vu_track_finish		C	sched_set_sub_state(1)
+main	fffafc1e	func	vu_st7_8_send_clear		C	Voice-unit states 7/8: sends clear cmd [0x83|0x84, 0x0C, sum] then vu_clear_wait_tx
+main	fffafc59	func	vu_clear_wait_tx		C	Waits TX end -> vu_clear_wait_busy
+main	fffafc6d	func	vu_clear_wait_busy		C	Waits busy line -> vu_clear_wait_done
+main	fffafc82	func	vu_clear_wait_done		C	Busy released: state 7 zeroes track count 0x3982E/0x39577, state 8 clears 0x3982F.5; marks dirty, sched_set_sub_state(1)
+main	fffafcbe	func	vu_st9_clear_all		C	Voice-unit state 9 (factory reset): sends 83 0C 8F, then waits and sends 84 0C 90
+main	fffafcf2	func	vu_clrall_wait_tx1		C	Waits TX end of 83 0C
+main	fffafd06	func	vu_clrall_wait_busy1		C	Waits busy line
+main	fffafd1b	func	vu_clrall_wait_done1		C	Waits busy release -> vu_clrall_send_last
+main	fffafd30	func	vu_clrall_send_last		C	Sends 84 0C 90 (clear LAST memory)
+main	fffafd64	func	vu_clrall_wait_tx2		C	Waits TX end
+main	fffafd78	func	vu_clrall_wait_busy2		C	Waits busy line
+main	fffafd8d	func	vu_clrall_wait_done2		C	Waits busy release, sched_set_sub_state(1)
+main	fffafe0b	func	bt_st0_boot		C	Main task state 0 (ROM fff85dc8[0]): timer 0x3956D=4, then bt_st0_wait
+main	fffafe1e	func	bt_st0_wait		I	After timer: if SUB frame byte 0x0F bit5 set -> state 1 (clearing BT-enable 0x3984B.1 if set); else 0x397BB|=0xC0, timer 0x39553, bt_st0_wait2
+main	fffafe67	func	bt_st0_wait2		I	After timer 0x39553: clears 0x397BB.6; BT enabled (0x3984B.1) -> state 2 else state 1
+main	fffafe85	func	bt_goto_off		C	sched_set_main_state(1)
+main	fffafe8b	func	bt_goto_idle		C	sched_set_main_state(2)
+main	fffafe91	func	bt_st1_off		I	Main task state 1: clears BT event 0x39571; when Bluetooth enable 0x3984B.1 (EE 0xF9.1) is set -> state 2
+main	fffafeb0	func	bt_st2_idle		I	Main task state 2: BT disabled -> state 1; SUB status 0x3956B=3 -> connected (bt_connected); requests 0x3956F bit0 connect, bit2 clear-list, bit3 pairing; event bit1 -> bt_on_event_dev
+main	fffaff1a	func	bt_connect_wait		I	Waiting for connect: event bit1 -> bt_on_event_dev, bit2 -> bt_on_disconnect_evt; status 3 -> bt_connected; request dropped -> bt_connect_wait2
+main	fffaff5e	func	bt_connect_wait2		I	Status 2 keep waiting; 3 -> 8-tick hold (bt_connect_hold); else bt_back_to_idle
+main	fffaff82	func	bt_connect_hold		I	After timer 0x3956C -> bt_connected; events handled as in bt_connect_wait
+main	fffaffb5	func	bt_clear_list_start		I	Request bit2: timer 0x3956C=0x14, then bt_clear_list_wait
+main	fffaffc8	func	bt_clear_list_wait		I	Timeout -> error beep; event bit4 (list cleared by SUB) -> bt_dev_list_clear, resets BT menu screen (0x3941F=0x19), beep
+main	fffb003b	func	bt_on_event_dev		I	Event bit1 with device record 0x3816A: if address valid (bt_addr_is_invalid==0) stores device via bt_dev_list_insert and goes connected
+main	fffb0058	func	bt_connected		I	Enter connected: fffabc5b, clears request 0x3956F, exits Bluetooth menu if open (item 0x31), status display timer 0x39512=0x50, sched_set_main_state(3)
+main	fffb0090	func	bt_back_to_idle		C	Redraw, clears 0x3956F, sched_set_main_state(2)
+main	fffb00a3	func	bt_on_disconnect_evt		I	In Bluetooth menu (item 0x31, level>=4): error beep, 0x397AD.1 message for 8 ticks (bt_msg_wait); else idle
+main	fffb00e5	func	bt_msg_wait		I	Timer end: clears 0x397AD.1/0x3979C.2, sched_set_main_state(2)
+main	fffb0104	func	bt_pairing_start		I	Request bit3: timer 0x3956C=0x78, marks list entries present (0x381A2[i]=1), sched_set_main_state(4)
+main	fffb0154	func	bt_st3_connected		I	Main task state 3: BT disabled -> off; status 1 -> disconnected; events bit2/bit6/bit1; request bit2 clear list, bit1 -> 0x28-tick hold (bt_disc_hold)
+main	fffb01e2	func	bt_disc_hold		I	Waits timer 0x3956C while status 3; otherwise bt_disconnected
+main	fffb021f	func	bt_clear_list_start2		I	Connected-state list clear: timer 0x3956C=100 -> bt_clear_list_wait2
+main	fffb0236	func	bt_clear_list_wait2		I	Event bit4 -> bt_dev_list_clear, beep, reset BT menu cursor; timeout -> back to state 3
+main	fffb029d	func	bt_disconnected		I	fffabc61, redraw, clears request, sched_set_main_state(2)
+main	fffb02bc	func	bt_reconnect_flag		I	Sets 0x3956E.0 and re-enters state 3
+main	fffb02c8	func	bt_goto_connected		C	sched_set_main_state(3)
+main	fffb02ce	func	bt_goto_off2		C	Clears 0x3956F/0x39571, sched_set_main_state(1)
+main	fffb02e5	func	bt_st4_pairing		I	Main task state 4 (pairing, timer 0x78): on event bits 1/3 stores the new device (0x3816A) into the list, copies it to 0x38186, then connected or bt_pairing_more; timeout -> bt_pairing_timeout
+main	fffb03c9	func	bt_pairing_more		I	Further pairing events after first device; same store logic as bt_st4_pairing
+main	fffb0497	func	bt_pairing_timeout		I	Error beep, message 0x397AD.2 for 8 ticks, then bt_pairing_end_wait
+main	fffb04c5	func	bt_pairing_end_wait		I	Timer end and SUB status != 4: clears message flags, sched_set_main_state(2)
+main	fffb04f2	func	bt_pairing_cancel		I	Request cleared: redraw, clears 0x3956F, then bt_pairing_cancel_wait
+main	fffb050d	func	bt_pairing_cancel_wait		I	Waits until SUB status 0x3956B != 4, sched_set_main_state(2)
+main	fffb0523	func	bt_addr_is_invalid	uchar bt_addr_is_invalid(void)	C	Returns 1 if any of the 12 chars at 0x3817A (BT address of event record 0x3816A+0x10) is not 0-9/A-F, else 0
+main	fffb056e	func	bt_dev_list_insert		I	Moves the device of event record (address 0x3817A) to the top of the 8x0x1C paired list 0x303C8 (shifting the others down, dropping a duplicate entry); name kept unless 0x397BF.3
+main	fffb06df	func	bt_dev_list_clear		C	Fills paired-device list 0x303C8..0x304A7 (0xE0 bytes) with 0xFF
+main	fffb0884	func	menu_on_key		I	Set-mode key handler, key code in vreg 0x30180: 0x1A back, 0x2A/0x2E exit, 0x2D, 0x3F FVS clear, 0x43 softkey delete, 0x1E enter, 0x11/0x12 up/down; DTMF-editor keys when screen 0x1A and item 31
+main	fffb09bc	func	menu_on_key_long		I	Set-mode long-press handler: 0x1E -> menu_key_long_enter, 0x1A -> menu_key_long_back, digits in DTMF MEMORY store, 0x11/0x12 -> tone_search_start
+main	fffb0a42	func	menu_key_long_back		I	Level 2 long BACK: starts soft-key assignment of the current item, assigns it, or deletes the soft-key slot depending on 0x397CF
+main	fffb0ab3	func	menu_quick_change_item		I	Calls the change handler of item [vreg 0x3017C] directly (from key handlers outside set mode); refused (error beep) when 0x304F8.3
+main	fffb0aee	func	menu_open_item		I	Opens set-mode item [vreg 0x3017C] at level 2 (MIC PROGRAM KEY shows slot 2; BAND SKIP screen type 5), then menu_key_enter
+main	fffb0b6e	func	menu_enter_setmode		I	Enters set mode: special-cases memory/scan states (items 0x17/0x27), else resumes at saved category [0x39810] via menu_enter_category
+main	fffb0c92	func	menu_beep_refuse		C	Error beep (fff9144d) and redraw
+main	fffb0c9f	func	menu_open_memory_list		C	menu_jump_to_item(3, 15) = category 3, item MEMORY LIST; caller fffa0aff
+main	fffb0cb0	func	menu_jump_to_item	void menu_jump_to_item(byte cat, byte item)	C	Opens item in category cat (stores item as the category's last item 0x3006C[cat], EE 0x2EC+cat), or in soft-key mode selects the slot holding item
+main	fffb0d1a	func	menu_enter_softkey_mode		I	Enters soft-key screen (0x397CF=0x80) at slot [0x39811] (EE 0xBF) or the slot holding item 0x17/0x27
+main	fffb0e01	func	menu_softkey_open_item		I	Shows soft-key item [0x39405]: screen type from ROM fff829af[item*5] (forced to 2/3/5), beep, redraw
+main	fffb0e5b	func	softkey_assign_begin		I	Starts assigning item [0x39404] to a soft key (0x397CF=0xC0, slot cursor 1)
+main	fffb0e9e	func	softkey_find_item	uchar softkey_find_item(char item, byte *slot)	C	Searches the 9-slot soft-key list 0x30020 (EE 0x2A0) for item; *slot = index; returns 0 if found, 1 if not
+main	fffb0f44	func	menu_key_back		I	BACK key in set mode: goes up one level (restores screen type ROM fff829af/fff82aef, sub cursor stack 0x39422), aux hook on back, exits at level 1
+main	fffb1187	func	menu_exit_beep		C	Unless a BT request is active (0x3956F&0xF), menu_exit and beep
+main	fffb11a8	func	menu_exit		C	Leaves set mode: g_menu_level=0, clears menu flags, redraw; stops tone search if active (0x397B5.6/7)
+main	fffb11f1	func	menu_key_up		I	UP key (0x11) in set mode: direction up (0x3979F.3=0) -> menu_step; during tone search -> tone_search_key_up
+main	fffb1208	func	menu_key_down		I	DOWN key (0x12): direction down (0x3979F.3=1) -> menu_step; during tone search -> tone_search_key_down
+main	fffb121f	func	menu_step		I	Key step: sets repeat timer 0x3950D=10, flag 0x397CF.2, calls menu_on_dial, up/down click beep
+main	fffb1261	func	menu_on_dial_entry		I	Dial handler for set mode (ROM table fff85b5c): normally menu_on_dial; with g_sys_flags.5 -> menu_on_dial_alt
+main	fffb12ca	func	menu_key_long_enter		I	Long ENTER: DTMF MEMORY editor (screen 0x1A, item 31) -> dtmf_edit_store; HOME CH (item 14) -> menu_home_ch_edit
+main	fffb1346	func	menu_key_enter		I	ENTER in set mode: goes one level down using screen-type ROM fff829af[item*5+level] (0xFF = call change handler, 0xFE Bluetooth list, 0xFD, 0xFC backup list); runs aux hook on enter
+main	fffb15b1	func	menu_enter_category	void menu_enter_category(byte cat)	C	Opens category cat at its remembered item 0x3006C[cat] (EE 0x2EC+cat), range from ROM fff83c95 (first,last per category); level 2
+main	fffb16da	func	menu_category_step		I	Level 1 dial: moves category [0x39810] (EE 0xBE) up/down 0..11, skipping disabled ones
+main	fffb1c49	func	menu_on_dial_alt		I	Alternate dial: at level 2 jumps to next/previous category; RPT SHIFT FREQ -> 1 MHz step (menu_rpt_shift_freq_step_mhz); tone search -> change handler
+main	fffb1d96	func	menu_aux_on_back		C	Sets 0x397CF.1 (returning) and menu_dispatch_aux
+main	fffb1da2	func	menu_aux_on_enter		C	Clears 0x397CF.1 and menu_dispatch_aux
+main	fffb1dc9	func	menu_keypad_change		I	Item 0 KEYPAD change handler (fff85ddc[0]): opens direct frequency entry fff9c3e9
+main	fffb2b3b	func	menu_rpt_shift_freq_step_mhz		I	RPT SHIFT FREQ coarse step: BCD shift (record +12..13) +/- 1 MHz unit (0..99), then menu_commit_channel
+main	fffb258c	func	menu_home_ch_edit		I	Long ENTER on HOME CH: exits menu, loads home record into g_memop_rec/name (0x3881B..), opens memory-op mode 0x393F2=4 (name/edit)
+main	fffb1dce	func	menu_keypad_aux_nop		C	Item 0 aux hook (ROM fff85edc[0], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb1dcf	func	menu_lcd_dimmer_change		C	Item 1 change handler (ROM fff85ddc[1]): LCD DIMMER 0x3000F (EE 0x28F): dial 3/5/6 (MAX/MID/OFF), default 6
+main	fffb1e1a	func	menu_lcd_dimmer_aux_nop		C	Item 1 aux hook (ROM fff85edc[1], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb1e1b	func	menu_lcd_contrast_change		C	Item 2 change handler (ROM fff85ddc[2]): LCD CONTRAST [0x3980D] (EE 0xBB) 1-9, default 5
+main	fffb1e57	func	menu_lcd_contrast_aux_nop		C	Item 2 aux hook (ROM fff85edc[2], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb1e58	func	menu_band_scope_change		I	Item 3 change handler (ROM fff85ddc[3]): BAND SCOPE: toggles 0x39837/0x39847 bit5 (EE 0xE5/0xF5.5)
+main	fffb1f41	func	menu_band_scope_aux_nop		C	Item 3 aux hook (ROM fff85edc[3], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb1f87	func	menu_smeter_symbol_aux_nop		C	Item 4 aux hook (ROM fff85edc[4], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb1f88	func	menu_backlight_color_change		C	Item 5 change handler (ROM fff85ddc[5]): BACKLIGHT COLOR (EE 0xBC) 0 WHITE/1 AMBER
+main	fffb1fbb	func	menu_backlight_color_aux_nop		C	Item 5 aux hook (ROM fff85edc[5], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2183	func	menu_tx_power_aux_nop		C	Item 6 aux hook (ROM fff85edc[6], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb21c1	func	menu_mic_gain_aux_nop		C	Item 7 aux hook (ROM fff85edc[7], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb21c2	func	menu_vox_change		C	Item 8 change handler (ROM fff85ddc[8]): VOX sub-items: VOX (EE 0xB6) / DELAY (0xB7) / MIC (0xB3.7)
+main	fffb22bd	func	menu_vox_aux_nop		C	Item 8 aux hook (ROM fff85edc[8], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb22be	func	menu_auto_dialer_change		C	Item 9 change handler (ROM fff85ddc[9]): AUTO DIALER EE 0xF9.2
+main	fffb22ea	func	menu_auto_dialer_aux_nop		C	Item 9 aux hook (ROM fff85edc[9], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb22eb	func	menu_tot_change		C	Item 10 change handler (ROM fff85ddc[10]): TOT (EE 0xAA), dial order OFF,1,2,3,5..30 min
+main	fffb2379	func	menu_tot_aux_nop		C	Item 10 aux hook (ROM fff85edc[10], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb237a	func	menu_fm_bandwidth_change		C	Item 11 change handler (ROM fff85ddc[11]): FM BANDWIDTH record +1 bit5 (NARROW); refused for AM
+main	fffb23c7	func	menu_fm_bandwidth_aux_nop		C	Item 11 aux hook (ROM fff85edc[11], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb23c8	func	menu_rx_mode_change		C	Item 12 change handler (ROM fff85ddc[12]): RX MODE: VFO AUTO flag EE 0xE3/0xF3.4 and record +1 bit4 (AM)
+main	fffb24d1	func	menu_rx_mode_aux_nop		C	Item 12 aux hook (ROM fff85edc[12], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb24d2	func	menu_sub_band_change		I	Item 13 change handler (ROM fff85ddc[13]): SUB BAND on/off (fff9de8c/fff9deda, EE 0xF9/0xFA.3) and SUBBAND MUTE (EE 0xE9 bits0-1)
+main	fffb2576	func	menu_sub_band_aux_nop		C	Item 13 aux hook (ROM fff85edc[13], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2577	func	menu_home_ch_change		C	Item 14 change handler (ROM fff85ddc[14]): HOME CH action: fffa2e43 (home recall), exits menu
+main	fffb258b	func	menu_home_ch_aux_nop		C	Item 14 aux hook (ROM fff85edc[14], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2620	func	menu_memory_list_change		C	Item 15 change handler (ROM fff85ddc[15]): MEMORY LIST action: fff9eb8d (opens memory list), exits menu
+main	fffb2628	func	menu_memory_list_aux_nop		C	Item 15 aux hook (ROM fff85edc[15], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2629	func	menu_memory_list_mode_change		C	Item 16 change handler (ROM fff85ddc[16]): MEMORY LIST MODE toggle EE 0xF8.6
+main	fffb2656	func	menu_memory_list_mode_aux_nop		C	Item 16 aux hook (ROM fff85edc[16], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb27c8	func	menu_pmg_aux_nop		C	Item 17 aux hook (ROM fff85edc[17], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb27c9	func	menu_beep_change		C	Item 18 change handler (ROM fff85ddc[18]): BEEP 3 levels: EE 0xEB.3 + 0xFB.4
+main	fffb2805	func	menu_beep_aux_nop		C	Item 18 aux hook (ROM fff85edc[18], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2806	func	menu_band_skip_change		C	Item 19 change handler (ROM fff85ddc[19]): BAND SKIP per-band bitmask EE 0xEC/0xFC (sub-items AIR/VHF/UHF/OTHER); last band cannot be removed
+main	fffb2a06	func	menu_band_skip_aux_nop		C	Item 19 aux hook (ROM fff85edc[19], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2a07	func	menu_rpt_ars_change		C	Item 20 change handler (ROM fff85ddc[20]): RPT ARS EE 0xE4/0xF4 bit2
+main	fffb2a4e	func	menu_rpt_ars_aux_nop		C	Item 20 aux hook (ROM fff85edc[20], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2a4f	func	menu_rpt_shift_change		C	Item 21 change handler (ROM fff85ddc[21]): RPT SHIFT record +1 bits0-2
+main	fffb2abe	func	menu_rpt_shift_aux_nop		C	Item 21 aux hook (ROM fff85edc[21], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2abf	func	menu_rpt_shift_freq_change		C	Item 22 change handler (ROM fff85ddc[22]): RPT SHIFT FREQ record +12..13 BCD, 50 kHz step, max 99.95
+main	fffb2b95	func	menu_rpt_shift_freq_aux_nop		C	Item 22 aux hook (ROM fff85edc[22], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2b96	func	menu_rpt_reverse_change		C	Item 23 change handler (ROM fff85ddc[23]): RPT REVERSE: toggles record +1 bit3 when a shift is set, exits menu
+main	fffb2c0a	func	menu_rpt_reverse_aux_nop		C	Item 23 aux hook (ROM fff85edc[23], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2c0b	func	menu_mic_program_key_change		C	Item 24 change handler (ROM fff85ddc[24]): MIC PROGRAM KEY P1-P4 function codes 0x3005F..62 (EE 0x2DF-0x2E2), codes 0xDC-0xE8
+main	fffb2d45	func	menu_mic_program_key_aux_nop		C	Item 24 aux hook (ROM fff85edc[24], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2d46	func	menu_step_change		C	Item 25 change handler (ROM fff85ddc[25]): STEP record +5 low nibble; VFO AUTO flag EE 0xE3/0xF3.3; allowed steps ROM fff83cb9/fff83cf0
+main	fffb2e6c	func	menu_step_aux_nop		C	Item 25 aux hook (ROM fff85edc[25], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2e6d	func	menu_clock_type_change		C	Item 26 change handler (ROM fff85ddc[26]): CLOCK TYPE record +10 bit7
+main	fffb2e9d	func	menu_clock_type_aux_nop		C	Item 26 aux hook (ROM fff85edc[26], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2ef3	func	menu_apo_aux_nop		C	Item 27 aux hook (ROM fff85edc[27], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2ef4	func	menu_rear_sp_out_change		C	Item 28 change handler (ROM fff85ddc[28]): REAR SP OUT 0-10, written to EE 0xEE and 0xFE
+main	fffb2f40	func	menu_rear_sp_out_aux_nop		C	Item 28 aux hook (ROM fff85edc[28], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2f41	func	menu_front_sp_mute_change		C	Item 29 change handler (ROM fff85ddc[29]): FRONT SP MUTE EE 0xE8.6
+main	fffb2f68	func	menu_front_sp_mute_aux_nop		C	Item 29 aux hook (ROM fff85edc[29], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2f9b	func	menu_dtmf_change		C	Item 30 change handler (ROM fff85ddc[30]): DTMF: selects DTMF memory slot 0-8 per band (EE 0xC7/0xD7), skipping empty slots
+main	fffb302b	func	menu_dtmf_on_enter		I	Item 30 (ROM fff85edc[30]). DTMF item aux hook: if DTMF enabled (0x3984B.2) and not editing, sets 0x397A1.7 and display timer 0x39516=100
+main	fffb305a	func	menu_dtmf_memory_change		C	Item 31 change handler (ROM fff85ddc[31]): DTMF MEMORY: level 3 selects slot, level 4 edits digits (fff9e4bb)
+main	fffb312a	func	menu_dtmf_memory_on_enter		C	Item 31 (ROM fff85edc[31]). DTMF MEMORY aux hook: level 3 positions list cursor at the band's slot and loads the list (ee_read_dtmf_list3); level 4 copies the slot digits (0x3881B) to editor 0x386ED (0xCA = empty), editor mode 'Z'
+main	fffb34ce	func	menu_sql_type_change		C	Item 32 change handler (ROM fff85ddc[32]): SQL TYPE record +5 high nibble (types 7-9 need SQL EXPANSION, 10 JR FREQ by region)
+main	fffb3631	func	menu_sql_type_aux_nop		C	Item 32 aux hook (ROM fff85edc[32], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb3688	func	menu_tone_sql_freq_change		C	Item 33 change handler (ROM fff85ddc[33]): TONE SQL FREQ: CTCSS record +9 bits0-5 / DCS +10 bits0-6
+main	fffb38ac	func	menu_tone_sql_freq_on_enter		I	Item 33 (ROM fff85edc[33]). TONE SQL FREQ aux hook: if band SQL type uses a tone (0x30506 bits 0x40/0x20/0x800) sets 0x3979F.0 (tone search allowed)
+main	fffb3985	func	menu_sql_expansion_change		C	Item 34 change handler (ROM fff85ddc[34]): SQL EXPANSION EE 0xE3+0xF3 bit0
+main	fffb39a1	func	menu_sql_expansion_aux_nop		C	Item 34 aux hook (ROM fff85edc[34], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb39a2	func	menu_pager_code_change		C	Item 35 change handler (ROM fff85ddc[35]): PAGER CODE RX1/RX2/TX1/TX2 0x30052..55 (EE 0x2D2-0x2D5), pair must differ
+main	fffb3ad1	func	menu_pager_code_aux_nop		C	Item 35 aux hook (ROM fff85edc[35], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb3ad2	func	menu_pr_frequency_change		C	Item 36 change handler (ROM fff85ddc[36]): PR FREQUENCY record +11 bits0-4
+main	fffb3b64	func	menu_pr_frequency_aux_nop		C	Item 36 aux hook (ROM fff85edc[36], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb3b65	func	menu_bell_ringer_change		C	Item 37 change handler (ROM fff85ddc[37]): BELL RINGER per band 0x3000E/0x3001E (EE 0x28E/0x29E) 0-5
+main	fffb3bad	func	menu_bell_ringer_aux_nop		C	Item 37 aux hook (ROM fff85edc[37], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb3bae	func	menu_wx_alert_change		C	Item 38 change handler (ROM fff85ddc[38]): WX ALERT EE 0xE2+0xF2 bit6
+main	fffb3bdf	func	menu_wx_alert_aux_nop		C	Item 38 aux hook (ROM fff85edc[38], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb3be0	func	menu_scan_change		C	Item 39 change handler (ROM fff85ddc[39]): SCAN action: fff8e277 (start scan), exits menu
+main	fffb3bf0	func	menu_scan_aux_nop		C	Item 39 aux hook (ROM fff85edc[39], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb3bf1	func	menu_dual_rx_mode_change		I	Item 40 change handler (ROM fff85ddc[40]): DUAL RECEIVE MODE: starts/stops dual watch (fff8e206 / fff8e1a1)
+main	fffb3c39	func	menu_dual_rx_mode_aux_nop		C	Item 40 aux hook (ROM fff85edc[40], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb3c3a	func	menu_dual_rx_interval_change		C	Item 41 change handler (ROM fff85ddc[41]): DUAL RX INTERVAL EE 0xCB/0xDB 0-6
+main	fffb3c98	func	menu_dual_rx_interval_aux_nop		C	Item 41 aux hook (ROM fff85edc[41], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb3c99	func	menu_priority_revert_change		C	Item 42 change handler (ROM fff85ddc[42]): PRIORITY REVERT EE 0xE2/0xF2 bit0
+main	fffb3cd4	func	menu_priority_revert_aux_nop		C	Item 42 aux hook (ROM fff85edc[42], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb3cd5	func	menu_scan_resume_change		C	Item 43 change handler (ROM fff85ddc[43]): SCAN RESUME EE 0xC9/0xD9 0-4
+main	fffb3d4b	func	menu_scan_resume_aux_nop		C	Item 43 aux hook (ROM fff85edc[43], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb3d4c	func	menu_data_band_change		C	Item 44 change handler (ROM fff85ddc[44]): DATA BAND EE 0xA6 0-3 (then fff8fcb2)
+main	fffb3d8c	func	menu_data_band_aux_nop		C	Item 44 aux hook (ROM fff85edc[44], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb3d8d	func	menu_data_speed_change		C	Item 45 change handler (ROM fff85ddc[45]): DATA SPEED EE 0xE8.3 1200/9600
+main	fffb3dad	func	menu_data_speed_aux_nop		C	Item 45 aux hook (ROM fff85edc[45], run by menu_dispatch_aux on enter/back): RTS only
+main	fffb2f69	func	menu_dtmf_dial_entry		I	Dial entry from fffa24a4: if DTMF enabled (0x3984B.2) runs fff966c9 then menu_dtmf_change
+main	fffb320b	func	dtmf_edit_key_enter		I	DTMF editor ENTER by editor mode 0x393E5: 'Z' inserts the selected char [0x393E6] (G->0x0E, @->0x0F) at cursor 0x3942F (max 16); 'X' backspace, 'V'/'U' cursor right/left; speaks digit when ANNOUNCE=AUTO
+main	fffb32bb	func	dtmf_edit_put_digit	void dtmf_edit_put_digit(char key)	C	DTMF editor numeric key: stores key-1 at 0x386ED[cursor 0x3942F] (max 16), cursor++, beep or speak (ANNOUNCE [0x39800]=2)
+main	fffb331d	func	dtmf_edit_store_checked		C	dtmf_store_memory if cursor 0x3942F < 16, else error beep
+main	fffb3339	func	dtmf_edit_store		C	dtmf_store_memory
+main	fffb33d0	func	dtmf_edit_scroll_up		I	Beep, direction up, dtmf_edit_scroll
+main	fffb33e0	func	dtmf_edit_scroll_down		I	Beep, direction down, dtmf_edit_scroll
+main	fffb33f0	func	dtmf_edit_scroll		I	Calls fff9e4bb (DTMF editor character/cursor step)
+main	fffb33f5	func	dtmf_edit_key_nop		C	RTS; DTMF editor key 0x13 does nothing
+main	fffb33f6	func	dtmf_edit_backspace		C	Deletes char at cursor 0x3942F-1 in 0x386ED (shift left, pad 0xCA), cursor--
+main	fffb3459	func	dtmf_edit_cursor_right		C	Direction up, dtmf_edit_move_cursor
+main	fffb3465	func	dtmf_edit_cursor_left		C	Direction down, dtmf_edit_move_cursor
+main	fffb3471	func	dtmf_edit_move_cursor		C	Moves editor cursor 0x3942F within 0..16 / up to first 0xCA; click beep or error beep
+main	fffb3632	func	menu_tone_sql_freq_dial_entry		I	Dial entry from fffa24a4: fff966c9 then menu_tone_sql_freq_change
+main	fffb363a	func	tone_search_key_up		I	Beep 06, direction up, tone_search_step
+main	fffb364a	func	tone_search_key_down		I	Beep 07, direction down, tone_search_step
+main	fffb365a	func	tone_search_step		I	If tone search active (0x397B5 bits 6/7) -> tone_search_stop, else menu_tone_sql_freq_change
+main	fffb3677	func	tone_search_stop		I	fff96186 (stop tone search), beep 07, redraw; also called by menu_exit
+main	fffb38d2	func	tone_search_start	void tone_search_start(char key)	I	Long UP/DOWN on TONE SQL FREQ when SQL type field 0x30506 = 0x4040/0x2020: sets search direction 0x39834.3, active flag 0x397B5.6 (band B) / .7 (band A), starts fffa510c
+main	30020	global	g_softkey_list		C	Soft-key function list: 9 menu item numbers, 0xFF = empty (settings block, EE 0x2A0-0x2A8); softkey_find_item/assign/delete
+main	3006c	global	g_menu_cat_last_item		C	Last selected menu item per category 0-11 (settings block, EE 0x2EC-0x2F7); menu_enter_category / menu_jump_to_item
+main	303c8	global	g_bt_dev_list	bt_dev_t[8]	C	Bluetooth paired-device list: 8 entries x 0x1C (16-byte name, 12 hex-char address at +0x10); filled from SUB frames (link_parse_sub_frame), cleared at boot; RAM only
+main	3816a	global	g_bt_evt_dev	bt_dev_t	C	Device record carried by the last SUB Bluetooth event (frame +0x15..+0x30)
+main	3817a	global	g_bt_evt_addr		C	Hex BT address part of g_bt_evt_dev (+0x10), checked by bt_addr_is_invalid
+main	381aa	global	g_vu_tx_buf	byte[16]	C	Voice-unit serial TX frame [cmd, args..., sum8], sent bit-wise by isr_tpu5_vu_tx_bit
+main	3820a	global	g_vu_cmd	byte	C	Queued voice-unit command 0x80-0x85 (0x81 speech list, 0x82 stop, 0x83 FREE memory, 0x84 LAST memory, 0x85 volume)
+main	3820b	global	g_vu_cmd_args	byte[32]	I	Arguments of g_vu_cmd (speech word list ending 0xFF, or track/op byte)
+main	39573	global	g_vu_tx_idx	byte	C	Byte index in g_vu_tx_buf during TX
+main	39574	global	g_vu_tx_bit	byte	C	Bit phase 0 start, 1-8 data, 9 stop
+main	39575	global	g_vu_tx_shift	byte	C	Shift register of the byte being sent
+main	39576	global	g_vu_tx_len	byte	C	Frame length to send
+main	39577	global	g_fvs_track_sel	byte	I	Selected FVS track (FREE memory)
+main	3982e	global	g_fvs_track_count		I	Number of recorded FVS tracks in FREE memory (state block, EE 0xDC)
+main	3982f	global	g_fvs_flags		I	bit5 = LAST-30s memory holds a recording, bit6 = FREE memory full (state block, EE 0xDD)
+main	397a7	global	g_vu_flags	byte	C	bit7 = command pending (g_vu_cmd), bit6 = stop requested
+main	3956b	global	g_bt_status	byte	C	Bluetooth status from SUB frame +0x11 (1 disconnected, 2 connecting, 3 connected, 4 pairing; I)
+main	3956c	global	g_bt_timer	byte	I	Bluetooth task timeout counter
+main	3956f	global	g_bt_request	byte	I	Bluetooth UI requests: bit0 connect, bit1 disconnect, bit2 clear list, bit3 pairing
+main	39571	global	g_bt_event	byte	C	Bluetooth event bits from SUB frame +0x12 (bit1 device, bit2 disconnect, bit4 list cleared, bit6), consumed by main task
+main	397cf	global	g_menu_flags	byte	I	Set-mode flags: bit7 soft-key mode, bit6 assigning, bit2 key step, bit1 returning (aux hook), bit0 direct-open
+main	3941f	global	g_menu_screen_kind	byte	I	Set-mode screen type (from ROM fff829af per item/level; 0x19 BT list, 0x1A DTMF editor) || also: g_menu_edit_mode (main_rF.tsv): Menu edit/kind state from ROM fff829af[item*5]; 4 = value being edited (attr 6), 0x19/0x0E special
+main	39405	global	g_softkey_item	byte	I	Item in the selected soft-key slot
+main	39404	global	g_softkey_pick_item	byte	I	Item being assigned to a soft key
+main	39414	global	g_menu_cursor	byte	I	Cursor row / soft-key slot in the current list
+main	39422	global	g_menu_sub_stack	byte[2]	I	Saved sub-item cursor for levels 4/5
+main	39810	global	g_menu_category		C	Current set-mode category 0-11 (state block, EE 0xBE)
+main	39811	global	g_softkey_slot		C	Selected soft-key slot (state block, EE 0xBF)

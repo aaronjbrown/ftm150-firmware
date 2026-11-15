@@ -1,0 +1,179 @@
+program	address	kind	name	type	confidence	comment
+sub	ffe8101d	func	disp_scr22_draw_keypad		C	Screen F1/0x22 (FREQUENCY/MEMORY CH direct entry): clears key area and dispatches the 40-key grid page by [b0a0] 1..4 and [b14c]&7
+sub	ffe8107e	func	disp_scr22_keypad_page1		I	Draws 40-key grid from ROM table ffe3952c (12-byte entries x,y,icon,alt icon); per-key flags [b13e+i] 0x10=blank 0x20=alt icon
+sub	ffe81132	func	disp_scr22_keypad_page1_v1		I	Same as page1 with table ffe3970c, used when [b14c]&7==1
+sub	ffe811e6	func	disp_scr22_keypad_page1_v2		I	Same as page1 with table ffe398ec, used when [b14c]&7==2
+sub	ffe8129a	func	disp_scr22_keypad_page2		I	Key grid page [b0a0]==2, table ffe39acc
+sub	ffe8134e	func	disp_scr22_keypad_page3		I	Key grid page [b0a0]==3, tables ffe39cac/ffe39e8c chosen by [b158]
+sub	ffe8140f	func	disp_scr22_keypad_page4		I	Key grid page [b0a0]==4, tables ffe3a06c/ffe3a24c chosen by [b158]
+sub	ffe814d0	func	disp_scr22_field_dirty		C	Redraw test for the scr22 input field: full redraw [ad2c], change mask bytes b258/b284[10]/b304
+sub	ffe8153f	func	disp_scr22_keypad_dirty		C	Redraw test for the scr22 key grid: [ad2c], [b258], change mask b2f6[40] (per-key flags)
+sub	ffe8158f	func	disp_memlist_draw		C	Screen F1/0x23 memory-channel list: mode [b0a4] 0=list,1=list+popup menu,2=tag-edit keyboard
+sub	ffe815e9	func	disp_memlist_draw_rows		C	Draws the 4 memory-list rows (ffe815f6..ffe8166c)
+sub	ffe815f6	func	disp_memlist_draw_row0		C	Row 0 at y=1, record [b0ac], mark [b0c7]; calls disp_memlist_draw_row
+sub	ffe8161d	func	disp_memlist_draw_row1		C	Row 1, record [b0cf] (stride 0x23)
+sub	ffe81644	func	disp_memlist_draw_row2		C	Row 2, record [b0f2]
+sub	ffe8166c	func	disp_memlist_draw_row3		C	Row 3, record [b115]
+sub	ffe81694	func	disp_memlist_draw_row	void disp_memlist_draw_row(char idx, char cursor, byte y, char *rec, char mark)	C	One memory-list row: 3-char ch no. ('HOM' ffe8fea0 if empty), 3-char MHz, dot, 5-char kHz, 8-char tag at rec+0x13; inverted when idx==cursor [b0ab]
+sub	ffe8198f	func	disp_memlist_row0_dirty		C	Change test: [ad2c], cursor [b263], mask b264[0x1c]
+sub	ffe819e4	func	disp_memlist_row1_dirty		C	Change test: mask b287[0x1c]
+sub	ffe81a39	func	disp_memlist_row2_dirty		C	Change test: mask b2aa[0x1c]
+sub	ffe81a8e	func	disp_memlist_row3_dirty		C	Change test: mask b2cd[0x1c]
+sub	ffe81ae3	func	disp_memlist_draw_popup		C	Chooses popup variant by [b0a5]
+sub	ffe81af7	func	disp_memlist_popup_mr		C	4-item popup MR/WRITE/EDIT/DELETE (ffe8fea4..), cursor [b0a3], item hide flags b138..b13b bit6
+sub	ffe81d40	func	disp_memlist_popup_grp		C	4-item popup WRITE/EDIT/GRP ON/DELETE variant ([b0a5]==1)
+sub	ffe81f89	func	disp_memlist_popup_dirty		C	Change test for the popup: b25b/b25d/b263, row masks, b2f0[4]
+sub	ffe820a7	func	disp_memtag_kbd_draw		C	Memory-list mode 2: tag/name text entry (field + key grid)
+sub	ffe820ae	func	disp_memtag_kbd_draw_field		C	Draws 11-char text field [b118] with block cursor at [b0a2]; 'K' rendered as small dot
+sub	ffe82202	func	disp_memtag_kbd_draw_keys		C	Key grid dispatch by [b0a0]/[b14c] for the tag-entry keyboard
+sub	ffe82263	func	disp_memtag_kbd_page1		I	Key grid page 1, table ffe3a60c
+sub	ffe82317	func	disp_memtag_kbd_page1_v1		I	Key grid page 1 variant, table ffe3a7ec
+sub	ffe823cb	func	disp_memtag_kbd_page1_v2		I	Key grid page 1 variant, table ffe3a42c
+sub	ffe8247f	func	disp_memtag_kbd_page2		I	Key grid page 2, table ffe3a9cc
+sub	ffe82533	func	disp_memtag_kbd_page3		I	Key grid page 3, tables ffe3abac/ffe3ad8c by [b158]
+sub	ffe825f4	func	disp_memtag_kbd_page4		I	Key grid page 4, tables ffe3af6c/ffe3b14c by [b158]
+sub	ffe826b5	func	disp_memtag_field_dirty		C	Change test for tag text field: b25a/b258/b304/b2d0[11]
+sub	ffe82733	func	disp_memtag_keys_dirty		C	Change test for tag keyboard keys: b258, b2f6[40]
+sub	ffe82783	func	io_set_p6_sel	void io_set_p6_sel(int sel)	I	From link_handle_frame with frame[0xBE]: 1 -> P6.PODR bit3=1 bit2=0, else bit2=1 bit3=0 (0x8C026); exact signal unknown
+sub	ffe827ab	func	io_set_pc5	void io_set_pc5(int on)	I	From link_handle_frame with frame[0xC6]: sets/clears PC.PODR bit5 (0x8C02C); signal unknown
+sub	ffe827c4	func	disp_lay02_draw		C	Screen F3/02: 3-row list (rows b0da/b0fd/b120, stride 0x23) + bottom message bar
+sub	ffe827f2	func	disp_lay02_row0		C	Row 0: if idx chars=='dd' draws centered text row else numbered row
+sub	ffe82845	func	disp_lay02_row1		C	Row 1 (record b0fd)
+sub	ffe82898	func	disp_lay02_row2		C	Row 2 (record b120)
+sub	ffe828eb	func	disp_lay02_row_text	void disp_lay02_row_text(byte row)	C	List row with centered 18-char text (rec+3), cursor [b0ab] inverts, flag 0x40 hide, 0x20 '>' marker
+sub	ffe82a28	func	disp_lay02_row_numbered	void disp_lay02_row_numbered(byte row)	C	List row: 2-char index + separator + 18-char text, '>' submenu marker on flag 0x20
+sub	ffe82bae	func	disp_lay02_draw_msgbar		C	Bottom bar y=0x27: text [b0ba] len [b0b9] right-aligned, or icon ffe3d6f0/fc/708 when [b0ba]=0xC0..0xC2; flags [b0b8]
+sub	ffe82d51	func	disp_lay02_row_dirty	bool disp_lay02_row_dirty(byte row)	C	Change test for list row: [ad2c], [b263], mask b292+row*0x23 [0x15]
+sub	ffe82da8	func	disp_lay02_msgbar_dirty		C	Change test for message bar: mask b270[0x1a]
+sub	ffe82de8	func	disp_lay07_draw		C	Screen F3/07: header row (b0b7..) + 3 list rows (2-char index + 18-char text)
+sub	ffe82e16	func	disp_lay07_header		C	Header: plain text if index=='dd' else numbered
+sub	ffe82e49	func	disp_lay07_header_text		C	Header plain 18-char text [b0ba], flags [b0b9]
+sub	ffe82f0c	func	disp_lay07_header_numbered		C	Header 2-char index [b0b7] + text [b0ba]
+sub	ffe8300e	func	disp_lay07_row0		C	Row 0 y=0xF: index [b0da] + text [b0dd]
+sub	ffe8314e	func	disp_lay07_row1		C	Row 1 y=0x1D: index [b0fd] + text [b100]
+sub	ffe8328e	func	disp_lay07_row2		C	Row 2 y=0x2B: index [b120] + text [b123]
+sub	ffe833ce	func	disp_lay07_header_dirty		C	Change mask b26f[0x15]
+sub	ffe8340e	func	disp_lay07_row_dirty	bool disp_lay07_row_dirty(byte row)	C	Change mask b292+row*0x23
+sub	ffe83465	func	disp_lay08_draw		C	Screen F3/08 (settings item list): header + 3 rows (stride 0x16) each full text or label(9)+value(12)
+sub	ffe83493	func	disp_lay08_header		C	Header: plain vs numbered by 'dd'
+sub	ffe834c6	func	disp_lay08_header_text		C	Header 18-char text [b0ba]
+sub	ffe83589	func	disp_lay08_header_numbered		C	Header 2-char index + text
+sub	ffe8368b	func	disp_lay08_row0		C	Row 0 (flags [b0da]); bit3 selects full-text vs label/value
+sub	ffe836b9	func	disp_lay08_row1		C	Row 1 (flags [b0f0])
+sub	ffe836e7	func	disp_lay08_row2		C	Row 2 (flags [b106])
+sub	ffe83715	func	disp_lay08_row_full	void disp_lay08_row_full(byte row)	C	Row with 21-char text, inverted at cursor [b0ab]
+sub	ffe837f3	func	disp_lay08_row_item	void disp_lay08_row_item(byte row)	C	Row as label + value cells
+sub	ffe83803	func	disp_lay08_item_label	void disp_lay08_item_label(byte row)	C	9-char label cell x=0..0x50
+sub	ffe838d5	func	disp_lay08_item_value	void disp_lay08_item_value(byte row)	C	12-char value cell x=0x50, highlighted when editing (flag bit1)
+sub	ffe839e6	func	disp_lay08_header_dirty		C	Change mask b26f[0x15]
+sub	ffe83a26	func	disp_lay08_row_dirty	bool disp_lay08_row_dirty(byte row)	C	Change mask b292+row*0x16
+sub	ffe83a7d	func	disp_btlist_draw		I	Screen F3/0x11: header + 3 rows + softkeys CONNECT / DEL ALL|DEL / NEW|STOP (strings ffe8fece..fee6) - Bluetooth device list
+sub	ffe83abc	func	disp_btlist_header		C	Header text [b0ba] len [b0b8]
+sub	ffe83b65	func	disp_btlist_row0		C	Row 0 text [b0db]
+sub	ffe83c22	func	disp_btlist_row1		C	Row 1 text [b0ee]
+sub	ffe83cdf	func	disp_btlist_row2		C	Row 2 text [b101]; drawn instead of softkeys when [b0a1]>3
+sub	ffe83d9c	func	disp_btlist_softkeys		C	3 softkeys, cursor [b0a1]; key2 DEL ALL/DEL by [b0a3], key3 NEW/STOP by [b0a4]
+sub	ffe83fc9	func	disp_btlist_header_dirty		C	Change mask b270[0x1a]
+sub	ffe84009	func	disp_btlist_row_dirty	bool disp_btlist_row_dirty(byte row)	C	Change mask b292+row*0x13, b259
+sub	ffe8406f	func	disp_btlist_softkeys_dirty		C	Change mask b259..b25c
+sub	ffe840c6	func	disp_lay10_kbd_draw		C	Screen F3/0x10: 20-char text entry field [b0b2] + key grid
+sub	ffe840ee	func	disp_lay10_kbd_field		C	20-char text field [b0b2] with block cursor [b0b1]
+sub	ffe84235	func	disp_lay10_kbd_keys		C	Key grid dispatch by [b0a0]/[b14c]
+sub	ffe84296	func	disp_lay10_kbd_page1		I	Key grid page 1, table ffe3b32c
+sub	ffe8434a	func	disp_lay10_kbd_page1_v1		I	Page 1 variant, table ffe3b50c
+sub	ffe843fe	func	disp_lay10_kbd_page1_v2		I	Page 1 variant, table ffe3b6ec
+sub	ffe844b2	func	disp_lay10_kbd_page2		I	Page 2, table ffe3b8cc
+sub	ffe84566	func	disp_lay10_kbd_page3		I	Page 3, tables ffe3baac/ffe3bc8c
+sub	ffe84627	func	disp_lay10_kbd_page4		I	Page 4, tables ffe3be6c/ffe3c04c
+sub	ffe846e8	func	disp_lay10_field_dirty		C	Change test b258/b269/b26a/b304
+sub	ffe84766	func	disp_lay10_keys_dirty		C	Change test b258, b2f6[40]
+sub	ffe847b6	func	disp_scrf0_blank		C	Screen F0/00: blank screen
+sub	ffe847ba	func	disp_blank_fill		C	Clears whole framebuffer (0,0,0xBE,0x3A) when [ad2c]
+sub	ffe847d8	func	disp_blank_dirty		C	Returns [ad2c] (full redraw)
+sub	ffe847f3	func	disp_scrf0_allon		C	Screen F0/02: all pixels on (LCD test)
+sub	ffe847f7	func	disp_allon_fill		C	Fills whole framebuffer with 0xFF when [ad2c]
+sub	ffe84815	func	disp_allon_dirty		C	Returns [ad2c]
+sub	ffe84830	func	disp_scrf0_logo_msg		C	Screen F0/09: logo bitmap ffe39150 + two centered 10-char lines [afcd],[afd7] (opening message)
+sub	ffe8485b	func	disp_logo_msg_logo		C	Draws logo bitmap ffe39150 at (0x15,0x14)
+sub	ffe84876	func	disp_logo_msg_line1		C	Centered 10-char text [afcd] at y=0x24
+sub	ffe848e3	func	disp_logo_msg_line2		C	Centered 10-char text [afd7]
+sub	ffe84952	func	disp_logo_msg_logo_dirty		C	Returns [ad2c]
+sub	ffe8496d	func	disp_logo_msg_line1_dirty		C	Change mask b185[10]
+sub	ffe849ab	func	disp_logo_msg_line2_dirty		C	Change mask b18f[10]
+sub	ffe849e9	func	disp_scrf0_logo		C	Screen F0/08: logo only
+sub	ffe84a0e	func	disp_logo_draw		C	Draws logo bitmap ffe39150
+sub	ffe84a29	func	disp_logo_dirty		C	Returns [ad2c]
+sub	ffe84a44	func	disp_lay0b_draw		C	Screen F3/0x0B: header + 3 rows like lay07 but rows also highlighted when flag bit1 (selected/checked list)
+sub	ffe84a72	func	disp_lay0b_header		C	Header plain vs numbered by 'dd'
+sub	ffe84aa5	func	disp_lay0b_header_text		C	Header text [b0ba]
+sub	ffe84b38	func	disp_lay0b_header_numbered		C	Header index [b0b7] + text
+sub	ffe84c09	func	disp_lay0b_row0		C	Row 0 (b0da)
+sub	ffe84c51	func	disp_lay0b_row1		C	Row 1 (b0fd)
+sub	ffe84c99	func	disp_lay0b_row2		C	Row 2 (b120)
+sub	ffe84ce1	func	disp_lay0b_row_text	void disp_lay0b_row_text(byte row)	C	Row 18-char text, inverted when cursor or flag bit1
+sub	ffe84df3	func	disp_lay0b_row_numbered	void disp_lay0b_row_numbered(byte row)	C	Row index + text, inverted when cursor or flag bit1
+sub	ffe84f4f	func	disp_lay0b_header_dirty		C	Change mask b26f
+sub	ffe84f8f	func	disp_lay0b_row_dirty	bool disp_lay0b_row_dirty(byte row)	C	Change mask b292+row*0x23
+sub	ffe84fe6	func	disp_lay13_draw		C	Screen F3/0x13: like lay08 but label 12 chars / value 9 chars
+sub	ffe85014	func	disp_lay13_header		C	Header plain vs numbered
+sub	ffe85047	func	disp_lay13_header_text		C	Header text
+sub	ffe8510a	func	disp_lay13_header_numbered		C	Header index + text
+sub	ffe8520c	func	disp_lay13_row0		C	Row 0 (flags b0da)
+sub	ffe8523a	func	disp_lay13_row1		C	Row 1 (flags b0f0)
+sub	ffe85268	func	disp_lay13_row2		C	Row 2 (flags b106)
+sub	ffe85296	func	disp_lay13_row_full	void disp_lay13_row_full(byte row)	C	Row with 21-char text
+sub	ffe85374	func	disp_lay13_row_item	void disp_lay13_row_item(byte row)	C	Row label + value
+sub	ffe85384	func	disp_lay13_item_label	void disp_lay13_item_label(byte row)	C	12-char label cell
+sub	ffe85456	func	disp_lay13_item_value	void disp_lay13_item_value(byte row)	C	9-char value cell x=0x6D (rec+0xD)
+sub	ffe85567	func	disp_lay13_header_dirty		C	Change mask b26f
+sub	ffe855a7	func	disp_lay13_row_dirty	bool disp_lay13_row_dirty(byte row)	C	Change mask b292+row*0x16
+sub	ffe855fe	func	disp_opscr_draw		C	Screen F1/0x26 operating screen: two band panels (upper y=2, lower y=0x1D); [e339]=(afc5&3)==1 swaps which band data set goes on top; calls all disp_opscr_* elements
+sub	ffe8569a	func	disp_opscr_upper_freq_digits		C	Upper band panel: Large 6-digit frequency (glyphs 0x5b9bc/0x5b994 by flag bit1) from b022/b02e at x=0x61, plus sub-kHz step icon (25/33/50/66/75, ffe3d2a0..) at x=0xB7; hidden when flags bit2
+sub	ffe8589d	func	disp_opscr_lower_freq_digits		C	Lower band panel: Large 6-digit frequency (glyphs 0x5b9bc/0x5b994 by flag bit1) from b022/b02e at x=0x61, plus sub-kHz step icon (25/33/50/66/75, ffe3d2a0..) at x=0xB7; hidden when flags bit2
+sub	ffe86c72	func	disp_opscr_upper_freq_digits_dirty		C	Change test for upper freq_digits element (change mask b17a.. + [ad2c])
+sub	ffe86d45	func	disp_opscr_lower_freq_digits_dirty		C	Change test for lower freq_digits element
+sub	ffe85aac	func	disp_opscr_upper_mode_icon		I	Upper band panel: Icon chosen by flags afc8/afc9 bits3-6 and code afce/afe1 (icon table ffe3d480..ffe3d4f8); likely mode/tone indicator
+sub	ffe85c5d	func	disp_opscr_lower_mode_icon		I	Lower band panel: Icon chosen by flags afc8/afc9 bits3-6 and code afce/afe1 (icon table ffe3d480..ffe3d4f8); likely mode/tone indicator
+sub	ffe86e18	func	disp_opscr_upper_mode_icon_dirty		C	Change test for upper mode_icon element (change mask b17a.. + [ad2c])
+sub	ffe86e95	func	disp_opscr_lower_mode_icon_dirty		C	Change test for lower mode_icon element
+sub	ffe85e0e	func	disp_opscr_upper_freq_text		I	Upper band panel: Frequency area as 8-char text in fonts 4/3 (b022/b02e) when flags bit2 clear - alternate text form of the frequency field
+sub	ffe85eb6	func	disp_opscr_lower_freq_text		I	Lower band panel: Frequency area as 8-char text in fonts 4/3 (b022/b02e) when flags bit2 clear - alternate text form of the frequency field
+sub	ffe86f12	func	disp_opscr_upper_freq_text_dirty		C	Change test for upper freq_text element (change mask b17a.. + [ad2c])
+sub	ffe86fcb	func	disp_opscr_lower_freq_text_dirty		C	Change test for lower freq_text element
+sub	ffe85f61	func	disp_opscr_upper_status_icon		I	Upper band panel: Icon ffe3d1ec/ffe3d1f8 by afca/afcb &7 (1/2); likely busy/TX indicator
+sub	ffe85feb	func	disp_opscr_lower_status_icon		I	Lower band panel: Icon ffe3d1ec/ffe3d1f8 by afca/afcb &7 (1/2); likely busy/TX indicator
+sub	ffe87084	func	disp_opscr_upper_status_icon_dirty		C	Change test for upper status_icon element (change mask b17a.. + [ad2c])
+sub	ffe870e2	func	disp_opscr_lower_status_icon_dirty		C	Change test for lower status_icon element
+sub	ffe86075	func	disp_opscr_upper_meter_bar		I	Upper band panel: Bar at x=0x20 width from ROM table ffe2d185[afcf/afd0] (<=0x20); S/PO meter bar
+sub	ffe8610b	func	disp_opscr_lower_meter_bar		I	Lower band panel: Bar at x=0x20 width from ROM table ffe2d185[afcf/afd0] (<=0x20); S/PO meter bar
+sub	ffe87140	func	disp_opscr_upper_meter_bar_dirty		C	Change test for upper meter_bar element (change mask b17a.. + [ad2c])
+sub	ffe871e7	func	disp_opscr_lower_meter_bar_dirty		C	Change test for lower meter_bar element
+sub	ffe861a2	func	disp_opscr_upper_meter_segments		I	Upper band panel: 10-segment meter at x=0x20 thresholds ffe3d510, style (afcc>>2)&3; S-meter segment form
+sub	ffe863ca	func	disp_opscr_lower_meter_segments		I	Lower band panel: 10-segment meter at x=0x20 thresholds ffe3d510, style (afcc>>2)&3; S-meter segment form
+sub	ffe8728e	func	disp_opscr_upper_meter_segments_dirty		C	Change test for upper meter_segments element (change mask b17a.. + [ad2c])
+sub	ffe87371	func	disp_opscr_lower_meter_segments_dirty		C	Change test for lower meter_segments element
+sub	ffe865f2	func	disp_opscr_upper_level_bar		I	Upper band panel: Bar from afd3/afd4 (<=0x7f) at x=0x20, style afcc bit1
+sub	ffe866d3	func	disp_opscr_lower_level_bar		I	Lower band panel: Bar from afd3/afd4 (<=0x7f) at x=0x20, style afcc bit1
+sub	ffe87454	func	disp_opscr_upper_level_bar_dirty		C	Change test for upper level_bar element (change mask b17a.. + [ad2c])
+sub	ffe87566	func	disp_opscr_lower_level_bar_dirty		C	Change test for lower level_bar element
+sub	ffe867b5	func	disp_opscr_upper_chan_number		I	Upper band panel: 3-char text afd5/afd8 at (0x3f,0xf); memory channel number
+sub	ffe8681f	func	disp_opscr_lower_chan_number		I	Lower band panel: 3-char text afd5/afd8 at (0x3f,0xf); memory channel number
+sub	ffe87678	func	disp_opscr_upper_chan_number_dirty		C	Change test for upper chan_number element (change mask b17a.. + [ad2c])
+sub	ffe8770a	func	disp_opscr_lower_chan_number_dirty		C	Change test for lower chan_number element
+sub	ffe86889	func	disp_opscr_upper_name_text		I	Upper band panel: 8-char text in large fonts (afe2/b002, font-mapped) at x=0x61 when flags bit2 set; memory tag/name shown instead of frequency
+sub	ffe86939	func	disp_opscr_lower_name_text		I	Lower band panel: 8-char text in large fonts (afe2/b002, font-mapped) at x=0x61 when flags bit2 set; memory tag/name shown instead of frequency
+sub	ffe8779c	func	disp_opscr_upper_name_text_dirty		C	Change test for upper name_text element (change mask b17a.. + [ad2c])
+sub	ffe87885	func	disp_opscr_lower_name_text_dirty		C	Change test for lower name_text element
+sub	ffe869ec	func	disp_opscr_upper_power_icon		I	Upper band panel: One of 3 icons ffe3d21c/d234/d258 by afcc bits5-6 (0x20/0x40/0x60); likely TX power level
+sub	ffe86aa7	func	disp_opscr_lower_power_icon		I	Lower band panel: One of 3 icons ffe3d21c/d234/d258 by afcc bits5-6 (0x20/0x40/0x60); likely TX power level
+sub	ffe8796e	func	disp_opscr_upper_power_icon_dirty		C	Change test for upper power_icon element (change mask b17a.. + [ad2c])
+sub	ffe87a72	func	disp_opscr_lower_power_icon_dirty		C	Change test for lower power_icon element
+sub	ffe86b62	func	disp_opscr_upper_flag_icon		I	Upper band panel: Icon ffe3d240/ffe3d24c by afcc bits0-1
+sub	ffe86bea	func	disp_opscr_lower_flag_icon		I	Lower band panel: Icon ffe3d240/ffe3d24c by afcc bits0-1
+sub	ffe87b76	func	disp_opscr_upper_flag_icon_dirty		C	Change test for upper flag_icon element (change mask b17a.. + [ad2c])
+sub	ffe87c41	func	disp_opscr_lower_flag_icon_dirty		C	Change test for lower flag_icon element
+sub	ffe87d0c	func	disp_opscr2_draw		C	Screen F1/0x27: second operating-screen variant, same element set as 0x26 with swap flag [e33a]
+sub	ffe87da8	func	disp_opscr2_upper_freq_digits		C	Screen 0x27 upper band large frequency digits (glyphs 0x5ba0c/0x5b9e4) + step icon
+sub	ffe87fab	func	disp_opscr2_lower_freq_digits		C	Screen 0x27 lower band large frequency digits
+sub	e339	global	g_opscr_band_swap	byte	C	Screen 0x26: (afc5&3)==1 -> lower/upper band data sets swapped; set in disp_opscr_draw ffe855fe, read by all its elements
+sub	e33a	global	g_opscr2_band_swap	byte	C	Screen 0x27 equivalent of g_opscr_band_swap (ffe87d0c)

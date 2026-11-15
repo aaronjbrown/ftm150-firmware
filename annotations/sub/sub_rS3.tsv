@@ -1,0 +1,176 @@
+program	address	kind	name	type	confidence	comment
+sub	ffe73066	func	disp_lcd_refresh_if_dirty	void disp_lcd_refresh_if_dirty(void)	C	If g_lcd_dirty(0xe1cf)==1: clear it, run fb->page convert (ffe7234f), ffe7267f, then disp_lcd_pack_pages; called from display task ffe71f4d
+sub	ffe73088	func	disp_lcd_pack_pages	void disp_lcd_pack_pages(void)	C	Converts 7 page rows x192 cols at 0xdc8e into 1bpp rows 54x24 at 0x68520, then copies with 32-bit word byte reversal into 0x68010 (LCD transfer buffer)
+sub	ffe733c5	func	disp_update_backlight_level	void disp_update_backlight_level(void)	I	Clamps 0xb087 to 0..9; on change stores in 0xe1ce and sends table byte ffe1cafe[n] via ffe72700 (writes 0x2000000 external LCD-controller bus) - dimmer/contrast level
+sub	ffe7340b	func	sys_tick_timer_start	void sys_tick_timer_start(void)	C	Configures TPU3 (TCR=0x41,TMDR=2,TGRA=0x1d4b), selects source 0x1c for vector 136 (0x87788), enables IER; started from ffe71f48 init
+sub	ffe7347a	func	isr_tpu3_oneshot_link_disp	void isr_tpu3_oneshot_link_disp(void)	C	INTB vector 136 (TPU3) handler. One-shot: clears TPU3 status, STOPS TPU3 (TSTR 0x88100 bit3) each time, then runs ffe71b48 (link poll ffe402f8 + display task ffe71f4d). Renamed by coordinator from sys_tick_isr (S7 review).
+sub	ffe734b1	func	disp_screen_main_draw	void disp_screen_main_draw(void)	C	Main operating screen (b09f==0x60 under b09e==0xf1, via ffe720a4): clears whole LCD on full-redraw flag 0xad2c then calls every band A/B element drawer
+sub	ffe73542	func	disp_draw_freq_a	void disp_draw_freq_a(void)	C	Band A frequency: 6 digits from 0xb022 (big/small fonts 0x5a42c/0x5a404, or compact text when afc8&4) plus sub-kHz digit pair from b028/b029 (25,33,50,66,75 bitmaps ffe3d2a0..)
+sub	ffe73909	func	disp_draw_freq_b	void disp_draw_freq_b(void)	C	Band B twin of disp_draw_freq_a: digits 0xb02e, sub-kHz b034/b035, flags afc9/afcb
+sub	ffe73cd1	func	disp_draw_icon_lock	void disp_draw_icon_lock(void)	C	Draws padlock bitmap ffe3912c at (0xaa,0) when afc4 bit6 set, else clears - key lock indicator
+sub	ffe73d23	func	disp_draw_icon_sd	void disp_draw_icon_sd(void)	C	Draws SD-card-shaped 'SD' bitmap ffe39090 when afc5 bit6
+sub	ffe73d75	func	disp_draw_icon_bt	void disp_draw_icon_bt(void)	C	Draws Bluetooth rune bitmap ffe3900c when afc5 bit5
+sub	ffe73dc7	func	disp_draw_icon_afc5_b3	void disp_draw_icon_afc5_b3(void)	I	Draws inverse 'V' 7x7 bitmap ffe39048 when afc5 bit3 (likely VOX)
+sub	ffe73e19	func	disp_draw_icon_afc4_b5	void disp_draw_icon_afc4_b5(void)	I	Draws inverse 'M' 7x7 bitmap ffe3d318 when afc4 bit5
+sub	ffe73e6b	func	disp_draw_icon_afc4_b4	void disp_draw_icon_afc4_b4(void)	I	Draws 7x7 bitmap ffe39030 (inverse U/cup shape) when afc4 bit4
+sub	ffe73ebd	func	disp_draw_icon_afc4_b3	void disp_draw_icon_afc4_b3(void)	I	Draws 7x7 house/bell-like bitmap ffe39054 when afc4 bit3
+sub	ffe73f0f	func	disp_draw_mode_tag_a	void disp_draw_mode_tag_a(void)	C	Band A 33x7 mode banner by afc8 bits3-6: VFO, HOME, WX CH, or memory group by afce (M-ALL,M-AIR,M-VHF,M-UHF,OTHER,PMS,M-GRP...)
+sub	ffe7409b	func	disp_draw_mode_tag_b	void disp_draw_mode_tag_b(void)	C	Band B twin of disp_draw_mode_tag_a (afc9, afe1)
+sub	ffe74227	func	disp_draw_alpha_tag_a	void disp_draw_alpha_tag_a(void)	C	Band A memory name: when afc8 bit0, draws 8 chars at 0xb022 with disp string drawer ffe72f64 instead of the frequency
+sub	ffe74315	func	disp_draw_alpha_tag_b	void disp_draw_alpha_tag_b(void)	C	Band B twin of disp_draw_alpha_tag_a (afc9, 0xb02e)
+sub	ffe74406	func	disp_draw_modulation_a	void disp_draw_modulation_a(void)	C	Band A boxed 'FM'/'AM' bitmap (ffe3d204/ffe3d210) at (0x3e,0x2b) by afca&7 (1=FM,2=AM)
+sub	ffe74471	func	disp_draw_modulation_b	void disp_draw_modulation_b(void)	C	Band B twin of disp_draw_modulation_a (afcb)
+sub	ffe744dc	func	disp_draw_shift_a	void disp_draw_shift_a(void)	C	Band A repeater shift indicator by afca bits5-6: 0x20 '-', 0x40 '+', 0x60 split symbol (bitmaps ffe38ff4/ffe38fe8/ffe39000)
+sub	ffe74561	func	disp_draw_shift_b	void disp_draw_shift_b(void)	C	Band B twin of disp_draw_shift_a (afcb)
+sub	ffe745e6	func	meter_draw_sql_bar_a	void meter_draw_sql_bar_a(void)	I	Band A level bar at (0x20,0x2b) width from table ffe1cb09[afcf*2] (afcf 0..0x20); shown when afcc bit0 (SQL box mode)
+sub	ffe7465e	func	meter_draw_sql_bar_b	void meter_draw_sql_bar_b(void)	I	Band B twin of meter_draw_sql_bar_a (afcd, afd0)
+sub	ffe746d6	func	meter_draw_smeter_a	void meter_draw_smeter_a(void)	I	Band A 10-segment S/PO meter at x=0x20,y=0x2b from afd1 (0..10) vs threshold table ffe391dc; 4 segment styles by afcc bits2-3; suppressed when afcc bit0/bit1 (SQL/VOL display)
+sub	ffe748d1	func	meter_draw_smeter_b	void meter_draw_smeter_b(void)	I	Band B twin of meter_draw_smeter_a (afcd, afd2)
+sub	ffe74acc	func	meter_draw_vol_bar_a	void meter_draw_vol_bar_a(void)	I	Band A bar 0x1d px scaled from afd3 (0..0x7f): full height when afcc bit1 (VOL box), thin 2px otherwise
+sub	ffe74b7f	func	meter_draw_vol_bar_b	void meter_draw_vol_bar_b(void)	I	Band B twin of meter_draw_vol_bar_a (afcd, afd4)
+sub	ffe74c32	func	disp_draw_ch_number_a	void disp_draw_ch_number_a(void)	I	Band A: 3 chars at 0xafd5 drawn at (1,9) with string drawer ffe72f64 - memory channel number
+sub	ffe74c7f	func	disp_draw_ch_number_b	void disp_draw_ch_number_b(void)	I	Band B twin of disp_draw_ch_number_a (0xafd8)
+sub	ffe74ccd	func	disp_draw_icon_x_a	void disp_draw_icon_x_a(void)	I	Band A: 7x7 'X' bitmap ffe39024 at (0x56,0x15) when afdb bit5 (skip/mute-type marker)
+sub	ffe74d1f	func	disp_draw_icon_x_b	void disp_draw_icon_x_b(void)	I	Band B twin at (0xb7,0x15), afdc bit5
+sub	ffe74d71	func	disp_draw_icon_afdb_b4_a	void disp_draw_icon_afdb_b4_a(void)	I	Band A: 7x7 bitmap ffe3906c at (0x56,0x0c) when afdb bit4
+sub	ffe74dc3	func	disp_draw_icon_afdb_b4_b	void disp_draw_icon_afdb_b4_b(void)	I	Band B twin (afdc bit4)
+sub	ffe74e15	func	tone_draw_sql_type_a	void tone_draw_sql_type_a(void)	C	Band A tone/squelch type 21x7 tag at (0x2b,0) by afdd 1..10: TN,TSQ,RTN,DCS,PR,PAG,DCN-like,T-D-like,... (bitmaps ffe3879c..ffe3882c)
+sub	ffe74f1b	func	tone_draw_sql_type_b	void tone_draw_sql_type_b(void)	C	Band B twin of tone_draw_sql_type_a (afdf)
+sub	ffe75021	func	disp_draw_text_line_a	void disp_draw_text_line_a(void)	I	Band A: 8-char string 0xafe2 drawn with ffe72f64 (font 2 at (0x1d,9), or big fonts 3/4 when afc8 bit2); dirty flags b19a..b1a1
+sub	ffe75123	func	disp_draw_text_line_b	void disp_draw_text_line_b(void)	I	Band B twin of disp_draw_text_line_a (0xb002)
+sub	ffe75225	func	disp_draw_status_label_a	void disp_draw_status_label_a(void)	I	Band A 31x11 label at (0,0x2b) by afcc bits5-6 (bitmaps ffe3d228/21c/234/258, '5','50x','A5P','AUTO A'-like) unless SQL/VOL box shown
+sub	ffe752c1	func	disp_draw_status_label_b	void disp_draw_status_label_b(void)	I	Band B twin of disp_draw_status_label_a (afcd)
+sub	ffe7535d	func	disp_draw_sql_vol_box_a	void disp_draw_sql_vol_box_a(void)	C	Band A boxed 'SQL' (afcc bit0, ffe3d24c) or 'VOL' (afcc bit1, ffe3d240) label at (0,0x2b)
+sub	ffe753cc	func	disp_draw_sql_vol_box_b	void disp_draw_sql_vol_box_b(void)	C	Band B twin of disp_draw_sql_vol_box_a (afcd)
+sub	ffe7543b	func	disp_need_freq_a	bool disp_need_freq_a(void)	C	Redraw predicate for disp_draw_freq_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe754a3	func	disp_need_freq_b	bool disp_need_freq_b(void)	C	Redraw predicate for disp_draw_freq_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe7550b	func	disp_need_icon_lock	bool disp_need_icon_lock(void)	C	Redraw predicate for disp_draw_icon_lock: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75533	func	disp_need_icon_sd	bool disp_need_icon_sd(void)	C	Redraw predicate for disp_draw_icon_sd: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe7555b	func	disp_need_icon_bt	bool disp_need_icon_bt(void)	C	Redraw predicate for disp_draw_icon_bt: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75583	func	disp_need_icon_afc5_b3	bool disp_need_icon_afc5_b3(void)	C	Redraw predicate for disp_draw_icon_afc5_b3: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe755ab	func	disp_need_icon_afc4_b5	bool disp_need_icon_afc4_b5(void)	C	Redraw predicate for disp_draw_icon_afc4_b5: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe755d3	func	disp_need_icon_afc4_b4	bool disp_need_icon_afc4_b4(void)	C	Redraw predicate for disp_draw_icon_afc4_b4: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe755fb	func	disp_need_icon_afc4_b3	bool disp_need_icon_afc4_b3(void)	C	Redraw predicate for disp_draw_icon_afc4_b3: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75623	func	disp_need_mode_tag_a	bool disp_need_mode_tag_a(void)	C	Redraw predicate for disp_draw_mode_tag_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe7565e	func	disp_need_mode_tag_b	bool disp_need_mode_tag_b(void)	C	Redraw predicate for disp_draw_mode_tag_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75699	func	disp_need_alpha_tag_a	bool disp_need_alpha_tag_a(void)	C	Redraw predicate for disp_draw_alpha_tag_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe756f4	func	disp_need_alpha_tag_b	bool disp_need_alpha_tag_b(void)	C	Redraw predicate for disp_draw_alpha_tag_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe7574f	func	disp_need_modulation_a	bool disp_need_modulation_a(void)	C	Redraw predicate for disp_draw_modulation_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe7577b	func	disp_need_modulation_b	bool disp_need_modulation_b(void)	C	Redraw predicate for disp_draw_modulation_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe757a7	func	disp_need_shift_a	bool disp_need_shift_a(void)	C	Redraw predicate for disp_draw_shift_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe757d4	func	disp_need_shift_b	bool disp_need_shift_b(void)	C	Redraw predicate for disp_draw_shift_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75801	func	meter_need_sql_bar_a	bool meter_need_sql_bar_a(void)	C	Redraw predicate for meter_draw_sql_bar_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75853	func	meter_need_sql_bar_b	bool meter_need_sql_bar_b(void)	C	Redraw predicate for meter_draw_sql_bar_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe758a5	func	meter_need_smeter_a	bool meter_need_smeter_a(void)	C	Redraw predicate for meter_draw_smeter_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75913	func	meter_need_smeter_b	bool meter_need_smeter_b(void)	C	Redraw predicate for meter_draw_smeter_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75981	func	meter_need_vol_bar_a	bool meter_need_vol_bar_a(void)	C	Redraw predicate for meter_draw_vol_bar_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75a07	func	meter_need_vol_bar_b	bool meter_need_vol_bar_b(void)	C	Redraw predicate for meter_draw_vol_bar_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75a8d	func	disp_need_ch_number_a	bool disp_need_ch_number_a(void)	C	Redraw predicate for disp_draw_ch_number_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75ad2	func	disp_need_ch_number_b	bool disp_need_ch_number_b(void)	C	Redraw predicate for disp_draw_ch_number_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75b17	func	disp_need_icon_x_a	bool disp_need_icon_x_a(void)	C	Redraw predicate for disp_draw_icon_x_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75b3f	func	disp_need_icon_x_b	bool disp_need_icon_x_b(void)	C	Redraw predicate for disp_draw_icon_x_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75b67	func	disp_need_icon_afdb_b4_a	bool disp_need_icon_afdb_b4_a(void)	C	Redraw predicate for disp_draw_icon_afdb_b4_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75b8f	func	disp_need_icon_afdb_b4_b	bool disp_need_icon_afdb_b4_b(void)	C	Redraw predicate for disp_draw_icon_afdb_b4_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75bb7	func	tone_need_sql_type_a	bool tone_need_sql_type_a(void)	C	Redraw predicate for tone_draw_sql_type_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75be0	func	tone_need_sql_type_b	bool tone_need_sql_type_b(void)	C	Redraw predicate for tone_draw_sql_type_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75c09	func	disp_need_text_line_a	bool disp_need_text_line_a(void)	C	Redraw predicate for disp_draw_text_line_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75c79	func	disp_need_text_line_b	bool disp_need_text_line_b(void)	C	Redraw predicate for disp_draw_text_line_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75ce9	func	disp_need_status_label_a	bool disp_need_status_label_a(void)	C	Redraw predicate for disp_draw_status_label_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75d68	func	disp_need_status_label_b	bool disp_need_status_label_b(void)	C	Redraw predicate for disp_draw_status_label_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75de7	func	disp_need_sql_vol_box_a	bool disp_need_sql_vol_box_a(void)	C	Redraw predicate for disp_draw_sql_vol_box_a: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75e4a	func	disp_need_sql_vol_box_b	bool disp_need_sql_vol_box_b(void)	C	Redraw predicate for disp_draw_sql_vol_box_b: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe75ead	func	ui_popup_draw	void ui_popup_draw(void)	C	Popup overlay dispatcher (from display task ffe71f4d) on redraw: by popup type 0xb05d: 3 one-line msg, 5 two-line msg, 7 OK/CANCEL dialog (no text if b05f==0), 9 two-line OK/CANCEL dialog
+sub	ffe75f13	func	ui_popup_draw_msg1	void ui_popup_draw_msg1(void)	C	Centred framed box with one text line 0xb061 (len b05f<=15) via fill_rect/frame_rect ffe72dab/ffe72f64
+sub	ffe75fde	func	ui_popup_draw_msg2	void ui_popup_draw_msg2(void)	C	Centred framed box with two text lines 0xb061 (len b05f) and 0xb070 (len b060)
+sub	ffe7611b	func	ui_popup_draw_confirm	void ui_popup_draw_confirm(void)	C	Framed OK/CANCEL button pair (bitmaps ffe3927c/ffe39288, inverted ffe39294/ffe392a0 mark selection by 0xb05e: 0=OK,1=CANCEL), no message
+sub	ffe76299	func	ui_popup_draw_confirm_msg1	void ui_popup_draw_confirm_msg1(void)	C	OK/CANCEL dialog with one message line 0xb061; selection 0xb05e
+sub	ffe7645b	func	ui_popup_draw_confirm_msg2	void ui_popup_draw_confirm_msg2(void)	C	OK/CANCEL dialog with two message lines 0xb061/0xb070; selection 0xb05e
+sub	ffe7668e	func	disp_screen_mono_draw	void disp_screen_mono_draw(void)	C	Single-band large screen (b09f==0x28): forces full redraw on afc5 bits0-1 change, sets 0xe335=(afc5&3)==1 to pick band A/B data, then calls its element drawers
+sub	ffe76724	func	disp_mono_draw_icon_lock	void disp_mono_draw_icon_lock(void)	C	Mono screen: padlock bitmap ffe3912c when afc4 bit6
+sub	ffe76776	func	disp_mono_draw_icon_sd	void disp_mono_draw_icon_sd(void)	C	Mono screen: SD icon ffe39090 when afc5 bit6
+sub	ffe767c8	func	disp_mono_draw_icon_bt	void disp_mono_draw_icon_bt(void)	C	Mono screen: Bluetooth icon ffe3900c when afc5 bit5
+sub	ffe7681a	func	disp_mono_draw_icon_afc5_b3	void disp_mono_draw_icon_afc5_b3(void)	I	Mono screen: inverse 'V' icon ffe39048 when afc5 bit3
+sub	ffe7686c	func	disp_mono_draw_icon_afc4_b4	void disp_mono_draw_icon_afc4_b4(void)	I	Mono screen: icon ffe39030 when afc4 bit4
+sub	ffe768be	func	disp_mono_draw_icon_afc4_b3	void disp_mono_draw_icon_afc4_b3(void)	I	Mono screen: icon ffe39054 when afc4 bit3
+sub	ffe76910	func	disp_mono_draw_shift	void disp_mono_draw_shift(void)	C	Mono screen: repeater shift -/+/split from afca/afcb (band chosen by g 0xe335 = (afc5&3)==1 -> band B data)
+sub	ffe769b5	func	tone_mono_draw_sql_type	void tone_mono_draw_sql_type(void)	C	Mono screen: tone/squelch type tag from afdd/afdf (band chosen by g 0xe335 = (afc5&3)==1 -> band B data)
+sub	ffe76adc	func	disp_mono_draw_freq	void disp_mono_draw_freq(void)	C	Mono screen: large frequency digits (font table 0x5a454) from b022/b02e, sub-kHz digits and small ffe1cxxx 2-char suffix; compact variant at (0x40,0) (band chosen by g 0xe335 = (afc5&3)==1 -> band B data)
+sub	ffe76e97	func	disp_mono_draw_text_line	void disp_mono_draw_text_line(void)	I	Mono screen: 8-char string afe2/b002 (font 1 at (1,0xb) or font 2 at (0x40,0)) (band chosen by g 0xe335 = (afc5&3)==1 -> band B data)
+sub	ffe76f63	func	disp_mono_draw_alpha_tag	void disp_mono_draw_alpha_tag(void)	C	Mono screen: 8-char memory name b022/b02e (band chosen by g 0xe335 = (afc5&3)==1 -> band B data)
+sub	ffe7702f	func	disp_mono_draw_icon_afdb_b4	void disp_mono_draw_icon_afdb_b4(void)	I	Mono screen: icon ffe3906c from afdb/afdc bit4 (band chosen by g 0xe335 = (afc5&3)==1 -> band B data)
+sub	ffe770a1	func	disp_mono_draw_icon_x	void disp_mono_draw_icon_x(void)	I	Mono screen: 'X' icon ffe39024 from afdb/afdc bit5 (band chosen by g 0xe335 = (afc5&3)==1 -> band B data)
+sub	ffe77113	func	disp_mono_draw_ch_number	void disp_mono_draw_ch_number(void)	I	Mono screen: 3-char channel number afd5/afd8 at (0x22,0) (band chosen by g 0xe335 = (afc5&3)==1 -> band B data)
+sub	ffe7717d	func	disp_mono_draw_mode_tag	void disp_mono_draw_mode_tag(void)	C	Mono screen: VFO/HOME/WX/memory-group banner from afc8/afc9 and afce/afe1 (band chosen by g 0xe335 = (afc5&3)==1 -> band B data)
+sub	ffe77353	func	disp_mono_draw_status_label	void disp_mono_draw_status_label(void)	I	Mono screen: 31x11 label from afcc/afcd bits5-6 (same bitmaps as disp_draw_status_label_a) (band chosen by g 0xe335 = (afc5&3)==1 -> band B data)
+sub	ffe7740e	func	meter_mono_draw_smeter	void meter_mono_draw_smeter(void)	I	Mono screen: 10-segment S/PO meter from afd1/afd2, style afcc/afcd bits2-3 (band chosen by g 0xe335 = (afc5&3)==1 -> band B data)
+sub	ffe775a2	func	meter_mono_draw_sql_bar	void meter_mono_draw_sql_bar(void)	C	Mono screen: SQL label ffe3d24c plus squelch level bar from afcf/afd0 (band chosen by g 0xe335 = (afc5&3)==1 -> band B data)
+sub	ffe7764b	func	meter_mono_draw_vol_bar	void meter_mono_draw_vol_bar(void)	C	Mono screen: VOL label ffe3d240 plus volume bar from afd3/afd4 (band chosen by g 0xe335 = (afc5&3)==1 -> band B data)
+sub	ffe776fd	func	disp_mono_draw_modulation	void disp_mono_draw_modulation(void)	C	Mono screen: FM/AM box from afca/afcb bits0-2 (band chosen by g 0xe335 = (afc5&3)==1 -> band B data)
+sub	ffe77e8e	func	scope_screen_draw	void scope_screen_draw(void)	C	Band-scope screen (b09f 0x20/0x21): full redraw on afc5 bits0-1 change, sets 0xe336 band select, calls header element drawers and scope_draw_bars
+sub	ffe77f12	func	scope_draw_status_label	void scope_draw_status_label(void)	I	Scope screen: 31x11 status label from afcc/afcd bits5-6 (band chosen by 0xe336 = (afc5&3)==1)
+sub	ffe77fcd	func	scope_draw_sql_vol_box	void scope_draw_sql_vol_box(void)	C	Scope screen: boxed SQL/VOL label from afcc/afcd bits0-1 (band chosen by 0xe336 = (afc5&3)==1)
+sub	ffe78055	func	scope_draw_freq	void scope_draw_freq(void)	C	Scope screen: frequency b022/b02e (2x3 digits at (0x24,0x11)) plus sub-kHz digit bitmaps (band chosen by 0xe336 = (afc5&3)==1)
+sub	ffe783cd	func	scope_draw_sql_type	void scope_draw_sql_type(void)	C	Scope screen: small tone/squelch type tags (bitmaps ffe3d78c..ffe3d81c) from afdd/afdf, also afca/afcb (band chosen by 0xe336 = (afc5&3)==1)
+sub	ffe78547	func	scope_draw_text_line	void scope_draw_text_line(void)	I	Scope screen: 8-char string afe2/b002 at (0x61,2/8) (band chosen by 0xe336 = (afc5&3)==1)
+sub	ffe78603	func	scope_draw_alpha_tag	void scope_draw_alpha_tag(void)	C	Scope screen: 8-char memory name b022/b02e (band chosen by 0xe336 = (afc5&3)==1)
+sub	ffe786f8	func	scope_draw_mode_tag	void scope_draw_mode_tag(void)	C	Scope screen: small VFO/memory-group banner (bitmaps ffe3d480..ffe3d4f8) from afc8/afc9, afce/afe1 (band chosen by 0xe336 = (afc5&3)==1)
+sub	ffe788a9	func	scope_draw_smeter	void scope_draw_smeter(void)	I	Scope screen: S/PO meter from afd1/afd2 (style afcc/afcd bits2-3) (band chosen by 0xe336 = (afc5&3)==1)
+sub	ffe78ad1	func	scope_draw_sql_bar	void scope_draw_sql_bar(void)	I	Scope screen: squelch level bar afcf/afd0 (band chosen by 0xe336 = (afc5&3)==1)
+sub	ffe78b67	func	scope_draw_vol_bar	void scope_draw_vol_bar(void)	I	Scope screen: volume bar afd3/afd4 (band chosen by 0xe336 = (afc5&3)==1)
+sub	ffe78c48	func	scope_draw_modulation	void scope_draw_modulation(void)	C	Scope screen: small FM/AM bitmap (ffe3d1ec/ffe3d1f8) from afca/afcb (band chosen by 0xe336 = (afc5&3)==1)
+sub	ffe78cd2	func	scope_draw_ch_number	void scope_draw_ch_number(void)	I	Scope screen: 3-char channel number afd5/afd8 at (0x3f,0x11) (band chosen by 0xe336 = (afc5&3)==1)
+sub	ffe78d3a	func	scope_draw_step_label	void scope_draw_step_label(void)	C	Scope screen: channel-step label 30x7 at (0x17,0x11) by 0xb0a4 1..10 (e.g. '10k','12.5k','16.6k','200k' bitmaps ffe3d714..ffe3d780)
+sub	ffe78e33	func	scope_draw_bars	void scope_draw_bars(void)	C	Scope screen: bar graph at y 0x1b..0x34; width mode 0xb0e3 (0: 47 bars from 0xb0ad, 1-2: 23 from 0xb0b9, 3: 13 from 0xb0be, heights 0..10); centre marker if b0a3, cursor marker at b0a2; dotted line in VFO mode
+sub	ffe79100	func	scope_draw_centre_marker	void scope_draw_centre_marker(byte x, byte y)	C	Scope: 3-wide 'T' marker (4 fill_rect calls) at x,y
+sub	ffe79168	func	scope_draw_cursor_marker	void scope_draw_cursor_marker(byte x, byte y)	C	Scope: 7-wide down-pointing triangle at x,y (cursor at b0a2)
+sub	ffe791d4	func	scope_draw_edge_marker	void scope_draw_edge_marker(byte x, byte y)	C	Scope: 6-wide clipped triangle used when cursor at left edge (b0a2==7, mode 0)
+sub	ffe79cba	func	disp_screen_fkey_draw	void disp_screen_fkey_draw(void)	I	Screen b09f==0x25: band header (one band, 0xe337 select) plus a bottom row of 1..5 soft-key boxes (ffe7ac81 -> ffe7aefc by count 0xb0a1); drawers ffe79d5d..ffe7ac81
+sub	ffe79d5d	func	disp_fkey_draw_status_label	void disp_fkey_draw_status_label(void)	I	Screen 0x25: 31x11 status label at (0,2) from afcc/afcd bits5-6 (band chosen by 0xe337 = (afc5&3)==1)
+sub	ffe79e18	func	disp_fkey_draw_sql_vol_box	void disp_fkey_draw_sql_vol_box(void)	C	Screen 0x25: boxed SQL/VOL label at (0,2) from afcc/afcd bits0-1 (band chosen by 0xe337 = (afc5&3)==1)
+sub	ffe79ea0	func	disp_fkey_draw_freq	void disp_fkey_draw_freq(void)	C	Screen 0x25: frequency at (0x61,2) using fonts 0x5a4f4/0x5a4cc from b022/b02e, sub-kHz bitmaps at (0xb7,0xe) (band chosen by 0xe337 = (afc5&3)==1)
+sub	ffe77787	func	disp_mono_need_icon_lock	bool disp_mono_need_icon_lock(void)	C	Redraw predicate for disp_mono_draw_icon_lock: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe777af	func	disp_mono_need_icon_sd	bool disp_mono_need_icon_sd(void)	C	Redraw predicate for disp_mono_draw_icon_sd: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe777d7	func	disp_mono_need_icon_bt	bool disp_mono_need_icon_bt(void)	C	Redraw predicate for disp_mono_draw_icon_bt: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe777ff	func	disp_mono_need_icon_afc5_b3	bool disp_mono_need_icon_afc5_b3(void)	C	Redraw predicate for disp_mono_draw_icon_afc5_b3: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe77827	func	disp_mono_need_icon_afc4_b4	bool disp_mono_need_icon_afc4_b4(void)	C	Redraw predicate for disp_mono_draw_icon_afc4_b4: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe7784f	func	disp_mono_need_icon_afc4_b3	bool disp_mono_need_icon_afc4_b3(void)	C	Redraw predicate for disp_mono_draw_icon_afc4_b3: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe77877	func	disp_mono_need_shift	bool disp_mono_need_shift(void)	C	Redraw predicate for disp_mono_draw_shift: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe778c5	func	tone_mono_need_sql_type	bool tone_mono_need_sql_type(void)	C	Redraw predicate for tone_mono_draw_sql_type: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe7790b	func	disp_mono_need_freq	bool disp_mono_need_freq(void)	C	Redraw predicate for disp_mono_draw_freq: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe779de	func	disp_mono_need_text_line	bool disp_mono_need_text_line(void)	C	Redraw predicate for disp_mono_draw_text_line: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe77a65	func	disp_mono_need_alpha_tag	bool disp_mono_need_alpha_tag(void)	C	Redraw predicate for disp_mono_draw_alpha_tag: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe77b1e	func	disp_mono_need_icon_afdb_b4	bool disp_mono_need_icon_afdb_b4(void)	C	Redraw predicate for disp_mono_draw_icon_afdb_b4: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe77b62	func	disp_mono_need_icon_x	bool disp_mono_need_icon_x(void)	C	Redraw predicate for disp_mono_draw_icon_x: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe77ba6	func	disp_mono_need_ch_number	bool disp_mono_need_ch_number(void)	C	Redraw predicate for disp_mono_draw_ch_number: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe77c24	func	disp_mono_need_mode_tag	bool disp_mono_need_mode_tag(void)	C	Redraw predicate for disp_mono_draw_mode_tag: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe77c8e	func	disp_mono_need_status_label	bool disp_mono_need_status_label(void)	C	Redraw predicate for disp_mono_draw_status_label: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe77cdc	func	meter_mono_need_smeter	bool meter_mono_need_smeter(void)	C	Redraw predicate for meter_mono_draw_smeter: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe77d44	func	meter_mono_need_sql_bar	bool meter_mono_need_sql_bar(void)	C	Redraw predicate for meter_mono_draw_sql_bar: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe77dc3	func	meter_mono_need_vol_bar	bool meter_mono_need_vol_bar(void)	C	Redraw predicate for meter_mono_draw_vol_bar: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe77e42	func	disp_mono_need_modulation	bool disp_mono_need_modulation(void)	C	Redraw predicate for disp_mono_draw_modulation: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe7923c	func	scope_need_status_label	bool scope_need_status_label(void)	C	Redraw predicate for scope_draw_status_label: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe7932e	func	scope_need_sql_vol_box	bool scope_need_sql_vol_box(void)	C	Redraw predicate for scope_draw_sql_vol_box: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe793e8	func	scope_need_freq	bool scope_need_freq(void)	C	Redraw predicate for scope_draw_freq: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe79533	func	scope_need_sql_type	bool scope_need_sql_type(void)	C	Redraw predicate for scope_draw_sql_type: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe795d3	func	scope_need_text_line	bool scope_need_text_line(void)	C	Redraw predicate for scope_draw_text_line: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe796a2	func	scope_need_alpha_tag	bool scope_need_alpha_tag(void)	C	Redraw predicate for scope_draw_alpha_tag: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe7975b	func	scope_need_mode_tag	bool scope_need_mode_tag(void)	C	Redraw predicate for scope_draw_mode_tag: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe797c5	func	scope_need_smeter	bool scope_need_smeter(void)	C	Redraw predicate for scope_draw_smeter: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe79895	func	scope_need_sql_bar	bool scope_need_sql_bar(void)	C	Redraw predicate for scope_draw_sql_bar: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe79936	func	scope_need_vol_bar	bool scope_need_vol_bar(void)	C	Redraw predicate for scope_draw_vol_bar: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe79a40	func	scope_need_modulation	bool scope_need_modulation(void)	C	Redraw predicate for scope_draw_modulation: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe79a8c	func	scope_need_ch_number	bool scope_need_ch_number(void)	C	Redraw predicate for scope_draw_ch_number: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe79b81	func	scope_need_step_label	bool scope_need_step_label(void)	C	Redraw predicate for scope_draw_step_label: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ffe79c19	func	scope_need_bars	bool scope_need_bars(void)	C	Redraw predicate for scope_draw_bars: true when its dirty bits in the 0xb17a change map (or full-redraw flag 0xad2c) are set
+sub	ad2c	global	g_disp_full_redraw	byte	C	Set by ffe71f4d when any display-state byte changed in bulk / screen switch; forces every element drawer to repaint and screens to clear the LCD
+sub	e1cf	global	g_lcd_fb_dirty	byte	C	Set by fill_rect ffe72ce1 / blit ffe72e2f; disp_lcd_refresh_if_dirty clears it and pushes the framebuffer
+sub	b05d	global	g_popup_type		C	Popup kind for ui_popup_draw: 3 msg1, 5 msg2, 7 OK/CANCEL (+msg1 if b05f), 9 OK/CANCEL+msg2
+sub	b05e	global	g_popup_sel		C	Selected button in OK/CANCEL popup: 0=OK, 1=CANCEL
+sub	b05f	global	g_popup_len1		C	Length of popup line 1 (clamped to 15)
+sub	b060	global	g_popup_len2		C	Length of popup line 2 (clamped to 15)
+sub	b061	global	g_popup_text1		C	Popup line 1 text (LCD font codes)
+sub	b070	global	g_popup_text2		C	Popup line 2 text
+sub	e335	global	g_mono_band_sel	byte	C	disp_screen_mono_draw band select: 1 when (afc5&3)==1 (band B data)
+sub	e336	global	g_scope_band_sel	byte	C	scope_screen_draw band select: 1 when (afc5&3)==1
+#dup-resolved sub	e337	global	g_fkey_band_sel	byte	C	disp_screen_fkey_draw band select: 1 when (afc5&3)==1
+sub	b0e3	global	g_scope_width_mode	byte	I	Band-scope bar layout: 0 = 47 narrow bars (0xb0ad), 1-2 = 23 bars (0xb0b9), 3 = 13 wide bars (0xb0be)

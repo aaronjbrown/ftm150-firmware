@@ -1,0 +1,21 @@
+program	address	kind	name	type	confidence	comment
+# topic main_state_flags: operating-state block flag bytes EE A0:0xE0-0xFF (RAM 0x39832-0x39851) and their types (types/main_types.spec, findings/main_types.md)
+main	39834	global	g_band_flags2_a		C	EE 0xE2 band A flags: bit0 PRIORITY REVERT, bit1 DW with Home (I), bit2 scan running, bit3 direction down, bit4 saved recall, bit5 memory scan, bit6 WX ALERT, bit7 DUAL RECEIVE
+main	39837	global	g_scope_flags_a		I	EE 0xE5 band A: bit5 BAND SCOPE menu, bit6 saved DUAL_RX, bit2 saved for PMG
+main	39839	global	g_mem_band_a		I	EE 0xE7 band A memory band filter: VFO band whose channels memory band-select steps through (compared with chan & CHAN_BAND_MASK)
+main	3983a	global	g_audio_cfg_flags		C	EE 0xE8: bit3 DATA SPEED 9600, bit6 FRONT SP MUTE, bit7 band A ATT (I, long press, PORTA.2)
+main	3983c	global	g_key_state_flags		I	EE 0xEA: bit4 PTT swapped to other band, bit7 power key latched, bit0 audio hold
+main	3983d	global	g_vm_beep_flags		C	EE 0xEB: bit2 VM RX MUTE, bit3 BEEP on, bit6 VM language
+main	39840	global	g_rear_sp_out_a		C	EE 0xEE REAR SP OUT 0-10 (same value written to 0x39850)
+main	39843	global	g_band_flags1_b		C	EE 0xF1 band B flags1; bit6 = single-band mode (I, B byte only)
+main	39844	global	g_band_flags2_b		C	EE 0xF2 band B flags2
+main	39845	global	g_band_flags3_b		C	EE 0xF3 band B flags3
+main	39846	global	g_band_flags4_b		C	EE 0xF4 band B flags4
+main	39847	global	g_scope_flags_b		I	EE 0xF5 band B scope flags
+main	39849	global	g_mem_band_b		I	EE 0xF7 band B memory band filter
+main	3984a	global	g_memlist_flags		C	EE 0xF8: bit6 MEMORY LIST MODE, bit0 band B ATT (I), bit7 key latch (?)
+main	3984b	global	g_bt_dial_flags		C	EE 0xF9: bit0/1 Bluetooth, bit2 AUTO DIALER, bit3 SUB BAND, bit7 PC probe seen
+main	3984c	global	g_sub_band_saved		I	EE 0xFA: bit3 = BTD_SUB_BAND saved while the scope runs (scope_save/restore_band_state)
+main	3984d	global	g_misc_flags_fb		C	EE 0xFB: bit0 VM LAST 30s, bit1 PMG active, bit3 scope active, bit4 BEEP level 2, bit6 boot key toggle
+main	3984e	global	g_band_skip_b		C	EE 0xFC BAND SKIP mask band B (bit n = VFO band n in rotation)
+main	39850	global	g_rear_sp_out_b		C	EE 0xFE REAR SP OUT copy (menu_rear_sp_out_change writes both)

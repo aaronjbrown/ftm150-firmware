@@ -1,0 +1,160 @@
+program	address	kind	name	type	confidence	comment
+# Range S4 (ffe7a000-ffe80fff): SUB LCD screen renderers. Framebuffer 192x54 bytes at 0xB40E; primitives ffe72ce1 fill_rect, ffe72e2f blit_bitmap, ffe72f64 draw_string, ffe72dab draw_frame (outside range).
+# Display state = MAIN display frame copy at 0xAFC2 (0xDC bytes, change mask 0xB17A) and 0xB09E (mask 0xB256), made by ffe72003. Each element = draw fn + "dirty" predicate (change-mask bits or full-redraw flag 0xAD2C).
+# ---- screen F1/0x25 (ffe79cba): single-band frequency screen, band chosen by 0xE337 ----
+sub	ffe7a0b0	func	disp_s25_draw_subband_freq	void disp_s25_draw_subband_freq(uchar normal)	I	Other band's frequency in small font (2 x 3 digits + .x25/.x33/.x50/.x66/.x75 suffix) at 0x24,0x11; arg selects normal/inverted; called from ffe79cba
+sub	ffe7a28b	func	disp_s25_draw_sqltype_shift		C	SQL-type icon from 0xAFDD/0xAFDF (1..10 = TN TS RT DC PR PG DE TD DT TR bitmaps ffe3d78c..) and repeater-shift icon (-,+,+/-) from 0xAFCA bits5-6
+sub	ffe7a405	func	disp_s25_draw_name		C	Memory name (8 chars at 0xAFE2/0xB002, fonts 4/3) when 0xAFC8 bit2 (name display) set
+sub	ffe7a4c1	func	disp_s25_draw_subband_name	void disp_s25_draw_subband_name(uchar normal)	I	Other band's 8-char name in small font at 0x24,0x11 (name mode)
+sub	ffe7a556	func	disp_s25_draw_freq_alt		I	Main frequency drawn as 8-char font string (0xB022/0xB02E) when 0xAFC8 bit0 set, instead of the big-digit renderer ffe79ea0
+sub	ffe7a612	func	disp_s25_draw_subband_freq_alt	void disp_s25_draw_subband_freq_alt(uchar normal)	I	Other band frequency as 8-char string (0xAFC8 bit0 variant)
+sub	ffe7a6a7	func	disp_s25_draw_chmode_icon		C	Channel-mode tag from 0xAFC8 bits3-6: 0x08 VFO, 0x20 HOME, 0x10 WX?, 0x40 memory with group 0xAFCE (MALL/MAIR/MVHF/MUHF/OTHER/PMG/PMS...) bitmaps ffe3d480..ffe3d4f8
+sub	ffe7a858	func	disp_s25_draw_smeter		C	10-segment S-meter bar at 0x20,2 from 0xAFD1/0xAFD2, thresholds ROM ffe393ec (stride 0x10), style 0xAFCC bits2-3
+sub	ffe7aa80	func	disp_s25_draw_sql_bar		I	Squelch-level bar (0xAFCF/0xAFD0 via width table ffe1d4eb) shown while 0xAFCC bit0 (SQL label) set
+sub	ffe7ab16	func	disp_s25_draw_vol_bar		I	Volume bar 0..127 scaled to 29 px (0xAFD3/0xAFD4); bit1 of 0xAFCC = VOL label active
+sub	ffe7abf7	func	disp_s25_draw_mod_icon		C	Modulation tag from 0xAFCA bits0-2: 1 = FM (ffe3d1ec), 2 = AM (ffe3d1f8)
+sub	ffe7ac81	func	disp_s25_draw_level_columns		I	Bottom panel: 1..5 level columns (count 0xB0A1, levels 0xB0A6.., peaks 0xB0AB.., selection 0xB0A2/0xB0A3) via ffe7aefc
+sub	ffe7aefc	func	disp_draw_level_column		I	One column of the bottom level panel: filled bar, dithered frame up to peak, index label from table 0x5A518/0x5A52C
+sub	ffe7b168	func	disp_s25_dirty_tag_icon		C	Redraw predicate for ffe79d5d (0xAFCC bits5-6 tag); masks 0xB184/0xB185, 0xAD2C
+sub	ffe7b25a	func	disp_s25_dirty_sqlvol_label		C	Redraw predicate for ffe79e18 (SQL/VOL label)
+sub	ffe7b314	func	disp_s25_dirty_freq		C	Redraw predicate for ffe79ea0 (big frequency digits); masks 0xB1DA/0xB1E6, 0xB180..0xB183
+sub	ffe7b3e7	func	disp_s25_dirty_subband_freq		C	Redraw predicate for disp_s25_draw_subband_freq
+sub	ffe7b509	func	disp_s25_dirty_sqltype_shift		C	Redraw predicate for disp_s25_draw_sqltype_shift
+sub	ffe7b5a9	func	disp_s25_dirty_name		C	Redraw predicate for disp_s25_draw_name (masks 0xB19A/0xB1BA)
+sub	ffe7b65e	func	disp_s25_dirty_subband_name		C	Redraw predicate for disp_s25_draw_subband_name
+sub	ffe7b74f	func	disp_s25_dirty_freq_alt		C	Redraw predicate for disp_s25_draw_freq_alt
+sub	ffe7b808	func	disp_s25_dirty_subband_freq_alt		C	Redraw predicate for disp_s25_draw_subband_freq_alt
+sub	ffe7b92a	func	disp_s25_dirty_chmode_icon		C	Redraw predicate for disp_s25_draw_chmode_icon
+sub	ffe7b994	func	disp_s25_dirty_smeter		C	Redraw predicate for disp_s25_draw_smeter
+sub	ffe7ba64	func	disp_s25_dirty_sql_bar		C	Redraw predicate for disp_s25_draw_sql_bar
+sub	ffe7bb05	func	disp_s25_dirty_vol_bar		C	Redraw predicate for disp_s25_draw_vol_bar
+sub	ffe7bc0f	func	disp_s25_dirty_mod_icon		C	Redraw predicate for disp_s25_draw_mod_icon
+sub	ffe7bc5b	func	disp_s25_dirty_level_columns		C	Redraw predicate for disp_s25_draw_level_columns (masks 0xB259..0xB26C)
+# ---- screen F1/0x24 (ffe7bd1e): frequency screen with status-icon row and 5-line text panel; band chosen by 0xE338 ----
+sub	ffe7bd1e	func	disp_s24_draw_screen		C	Screen F1/0x24 renderer (called from ffe720a4 when 0xB09E==0xF1, 0xB09F==0x24): clears on full redraw, sets 0xE338 from 0xAFC5&3, calls 27 element drawers
+sub	ffe7bdc9	func	disp_s24_draw_icon_afc4b6		I	Top-row status icon at 0xAA,0 (bitmap ffe3912c, 'A' glyph) shown when 0xAFC4 bit6 set
+sub	ffe7be1b	func	disp_s24_draw_icon_sd		I	Top-row SD-ready icon at 0xB1,0 (g_glyph_icon_sd ffe39090) when 0xAFC5 bit6 set
+sub	ffe7be6d	func	disp_s24_draw_bt_icon		I	Top-row icon at 0x49,0 (5x7 bitmap ffe3900c, looks like the Bluetooth rune) when 0xAFC5 bit5 set
+sub	ffe7bebf	func	disp_s24_draw_tag_icon		C	Same 0xAFCC bits5-6 tag as ffe79d5d (bitmaps ffe3d258/d21c/d234/d228) at 0,0x2B
+sub	ffe7bf7a	func	disp_s24_draw_sqlvol_label		C	SQL / VOL label (0xAFCC bit0 / bit1; bitmaps ffe3d24c/ffe3d240) at 0,0x2B
+sub	ffe7c002	func	disp_s24_draw_icon_afc5b3		I	Top-row icon at 0x41,0 (bitmap ffe39048, 'V' glyph) when 0xAFC5 bit3 set
+sub	ffe7c054	func	disp_s24_draw_icon_afc4b5		I	Top-row icon at 0x57,0 (bitmap ffe3d318) when 0xAFC4 bit5 set
+sub	ffe7c0a6	func	disp_s24_draw_icon_afc4b4		I	Top-row icon at 0xA2,0 (bitmap ffe39030) when 0xAFC4 bit4 set
+sub	ffe7c0f8	func	disp_s24_draw_icon_afc4b3		I	Top-row icon at 0x4F,0 (bitmap ffe39054) when 0xAFC4 bit3 set
+sub	ffe7c14a	func	disp_s24_draw_shift_icon		C	Repeater shift icon at 0x23,0 from 0xAFCA bits5-6 (0x20 '-', 0x40 '+', 0x60 '+/-')
+sub	ffe7c1ef	func	disp_s24_draw_sqltype_icon		C	SQL-type icon (21x7, ffe3879c..) at 0x2B,0 from 0xAFDD/0xAFDF values 1..10
+sub	ffe7c316	func	disp_s24_draw_freq		C	Frequency: big digits (6 digits from 0xB022/0xB02E, tables 0x5A56C/0x5A544) + sub-kHz suffix, or compact small-font form when name mode (0xAFC8 bit2)
+sub	ffe7c69d	func	disp_s24_draw_name		C	8-char memory name (0xAFE2/0xB002) large when name mode, small otherwise
+sub	ffe7c7b9	func	disp_s24_draw_freq_alt		I	Frequency as 8-char font string (0xB022/0xB02E), large or small depending on 0xAFC8 bit2
+sub	ffe7c8be	func	disp_s24_draw_icon_afdb_b4		I	Icon at 0x56,0x0C (bitmap ffe3906c) when 0xAFDB/0xAFDC bit4 set
+sub	ffe7c930	func	disp_s24_draw_icon_afdb_b5		I	Icon at 0x56,0x15 (bitmap ffe39024, 'X') when 0xAFDB/0xAFDC bit5 set
+sub	ffe7c9a2	func	disp_s24_draw_ch_number		I	3-char string from 0xAFD5/0xAFD8 at 1,9 (font 0); likely memory-channel number
+sub	ffe7ca0c	func	disp_s24_draw_smeter		C	10-segment S-meter at 0x20,0x2B from 0xAFD1/0xAFD2 (thresholds ROM ffe3948c)
+sub	ffe7cc36	func	disp_s24_draw_sql_bar		I	Squelch-level bar (0xAFCF/0xAFD0, width table ffe1d52d)
+sub	ffe7cccd	func	disp_s24_draw_vol_bar		I	Volume bar 0..127 scaled to 29 px (0xAFD3/0xAFD4)
+sub	ffe7cdaf	func	disp_s24_draw_mod_icon		C	Modulation tag at 0x3E,0x2B from 0xAFCA bits0-2 (1 FM, 2 AM)
+sub	ffe7ce39	func	disp_s24_draw_status_banner		C	Status banner at 0,0 by 0xB03A: 1 M-ADJ ffe3d330, 2 A-ADJ ffe3d33c, 3 FCTRY ffe3d348, 4 X-RPT ffe3d324
+sub	ffe7cece	func	disp_s24_draw_text_line1		C	11-char text line at 99,9 from 0xB0A8 (frame B)
+sub	ffe7cf0c	func	disp_s24_draw_text_line2		C	11-char text line at 99,0x12 from 0xB0B3
+sub	ffe7cf4a	func	disp_s24_draw_text_line3		C	11-char text line at 99,0x1B from 0xB0BE
+sub	ffe7cf88	func	disp_s24_draw_text_line4		C	11-char text line at 99,0x24 from 0xB0C9
+sub	ffe7cfc6	func	disp_s24_draw_text_line5		C	11-char text line at 99,0x2D from 0xB0D4
+sub	ffe7d004	func	disp_s24_dirty_icon_afc4b6		C	Redraw predicate for disp_s24_draw_icon_afc4b6 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d02c	func	disp_s24_dirty_icon_sd		C	Redraw predicate for disp_s24_draw_icon_sd (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d054	func	disp_s24_dirty_bt_icon		C	Redraw predicate for disp_s24_draw_bt_icon (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d07c	func	disp_s24_dirty_tag_icon		C	Redraw predicate for disp_s24_draw_tag_icon (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d16e	func	disp_s24_dirty_sqlvol_label		C	Redraw predicate for disp_s24_draw_sqlvol_label (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d228	func	disp_s24_dirty_icon_afc5b3		C	Redraw predicate for disp_s24_draw_icon_afc5b3 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d250	func	disp_s24_dirty_icon_afc4b5		C	Redraw predicate for disp_s24_draw_icon_afc4b5 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d278	func	disp_s24_dirty_icon_afc4b4		C	Redraw predicate for disp_s24_draw_icon_afc4b4 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d2a0	func	disp_s24_dirty_icon_afc4b3		C	Redraw predicate for disp_s24_draw_icon_afc4b3 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d2c8	func	disp_s24_dirty_shift_icon		C	Redraw predicate for disp_s24_draw_shift_icon (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d316	func	disp_s24_dirty_sqltype_icon		C	Redraw predicate for disp_s24_draw_sqltype_icon (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d35c	func	disp_s24_dirty_freq		C	Redraw predicate for disp_s24_draw_freq (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d42f	func	disp_s24_dirty_name		C	Redraw predicate for disp_s24_draw_name (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d4fe	func	disp_s24_dirty_freq_alt		C	Redraw predicate for disp_s24_draw_freq_alt (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d5b7	func	disp_s24_dirty_icon_afdb_b4		C	Redraw predicate for disp_s24_draw_icon_afdb_b4 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d5fb	func	disp_s24_dirty_icon_afdb_b5		C	Redraw predicate for disp_s24_draw_icon_afdb_b5 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d63f	func	disp_s24_dirty_ch_number		C	Redraw predicate for disp_s24_draw_ch_number (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d6bd	func	disp_s24_dirty_smeter		C	Redraw predicate for disp_s24_draw_smeter (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d78d	func	disp_s24_dirty_sql_bar		C	Redraw predicate for disp_s24_draw_sql_bar (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d82e	func	disp_s24_dirty_vol_bar		C	Redraw predicate for disp_s24_draw_vol_bar (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d949	func	disp_s24_dirty_mod_icon		C	Redraw predicate for disp_s24_draw_mod_icon (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d995	func	disp_s24_dirty_status_banner		C	Redraw predicate for disp_s24_draw_status_banner (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d9bf	func	disp_s24_dirty_text_line1		C	Redraw predicate for disp_s24_draw_text_line1 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7da04	func	disp_s24_dirty_text_line2		C	Redraw predicate for disp_s24_draw_text_line2 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7da49	func	disp_s24_dirty_text_line3		C	Redraw predicate for disp_s24_draw_text_line3 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7da8e	func	disp_s24_dirty_text_line4		C	Redraw predicate for disp_s24_draw_text_line4 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7dad3	func	disp_s24_dirty_text_line5		C	Redraw predicate for disp_s24_draw_text_line5 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+# ---- screen F1/0x29 (ffe7db18): 4-row list with cursor 0xB0AB ----
+sub	ffe7db18	func	disp_s29_draw_screen		C	Screen F1/0x29 renderer (ffe720a4): clears on full redraw, draws 4 list rows
+sub	ffe7db46	func	disp_s29_draw_row0		C	List row 0 (box at y=1): 7-char label + 14-char value from frame B (0xB0B7+0x16*0); inverted when cursor 0xB0AB==0; hidden when flag bit6 set
+sub	ffe7dcb0	func	disp_s29_draw_row1		C	List row 1 (box at y=0xf): 7-char label + 14-char value from frame B (0xB0B7+0x16*1); inverted when cursor 0xB0AB==1; hidden when flag bit6 set
+sub	ffe7de1b	func	disp_s29_draw_row2		C	List row 2 (box at y=0x1d): 7-char label + 14-char value from frame B (0xB0B7+0x16*2); inverted when cursor 0xB0AB==2; hidden when flag bit6 set
+sub	ffe7df86	func	disp_s29_draw_row3		C	List row 3 (box at y=0x2b): 7-char label + 14-char value from frame B (0xB0B7+0x16*3); inverted when cursor 0xB0AB==3; hidden when flag bit6 set
+sub	ffe7e0f1	func	disp_s29_dirty_row0		C	Redraw predicate for disp_s29_draw_row0 (0xB263 or 22-byte mask slice from 0xB26F+0x16*0, or 0xAD2C)
+sub	ffe7e146	func	disp_s29_dirty_row1		C	Redraw predicate for disp_s29_draw_row1 (0xB263 or 22-byte mask slice from 0xB26F+0x16*1, or 0xAD2C)
+sub	ffe7e19b	func	disp_s29_dirty_row2		C	Redraw predicate for disp_s29_draw_row2 (0xB263 or 22-byte mask slice from 0xB26F+0x16*2, or 0xAD2C)
+sub	ffe7e1f0	func	disp_s29_dirty_row3		C	Redraw predicate for disp_s29_draw_row3 (0xB263 or 22-byte mask slice from 0xB26F+0x16*3, or 0xAD2C)
+# ---- screen F3/mode 4 (ffe7e245): 3x3 soft-key grid + message bar ----
+sub	ffe7e245	func	disp_m04_draw_screen		C	Screen F3 sub-mode 4 renderer (ffe720a4, 0xAFC3==4): 9 key boxes + bottom message bar
+sub	ffe7e285	func	disp_m04_draw_key0		C	Soft key 0: 62x11 framed box with centred 6-char label from frame B (0xB0DB+0x0A*0), inverted when selection 0xB0AB==0; blank when flag bit6
+sub	ffe7e419	func	disp_m04_draw_key1		C	Soft key 1: 62x11 framed box with centred 6-char label from frame B (0xB0DB+0x0A*1), inverted when selection 0xB0AB==1; blank when flag bit6
+sub	ffe7e5ad	func	disp_m04_draw_key2		C	Soft key 2: 62x11 framed box with centred 6-char label from frame B (0xB0DB+0x0A*2), inverted when selection 0xB0AB==2; blank when flag bit6
+sub	ffe7e741	func	disp_m04_draw_key3		C	Soft key 3: 62x11 framed box with centred 6-char label from frame B (0xB0DB+0x0A*3), inverted when selection 0xB0AB==3; blank when flag bit6
+sub	ffe7e8d5	func	disp_m04_draw_key4		C	Soft key 4: 62x11 framed box with centred 6-char label from frame B (0xB0DB+0x0A*4), inverted when selection 0xB0AB==4; blank when flag bit6
+sub	ffe7ea69	func	disp_m04_draw_key5		C	Soft key 5: 62x11 framed box with centred 6-char label from frame B (0xB0DB+0x0A*5), inverted when selection 0xB0AB==5; blank when flag bit6
+sub	ffe7ebfd	func	disp_m04_draw_key6		C	Soft key 6: 62x11 framed box with centred 6-char label from frame B (0xB0DB+0x0A*6), inverted when selection 0xB0AB==6; blank when flag bit6
+sub	ffe7ed91	func	disp_m04_draw_key7		C	Soft key 7: 62x11 framed box with centred 6-char label from frame B (0xB0DB+0x0A*7), inverted when selection 0xB0AB==7; blank when flag bit6
+sub	ffe7ef25	func	disp_m04_draw_key8		C	Soft key 8: 62x11 framed box with centred 6-char label from frame B (0xB0DB+0x0A*8), inverted when selection 0xB0AB==8; blank when flag bit6
+sub	ffe7f0b9	func	disp_m04_draw_message_bar		C	Bottom bar y=0x27: centred text 0xB0BA (len 0xB0B9 <=0x17) or, for codes 0xC0..0xC2, a 29x7 level graphic (ffe3d6f0/d6fc/d708); 0xB0B8 bit5 shows the > arrow, bit1 inverts, bit2 frames
+sub	ffe7f246	func	disp_m04_dirty_key	bool disp_m04_dirty_key(uchar idx)	C	Redraw predicate for soft key idx (0xB263, mask 0xB292+10*idx, 0xAD2C)
+sub	ffe7f29b	func	disp_m04_dirty_message_bar		C	Redraw predicate for disp_m04_draw_message_bar (mask 0xB270..0xB289)
+# ---- screen F3/mode 10 (ffe7f2db): title + 3 text lines ----
+sub	ffe7f2db	func	disp_m10_draw_screen		C	Screen F3 sub-mode 0x0A renderer: title row + 3 text lines
+sub	ffe7f309	func	disp_m10_draw_title		C	Picks title layout: if 0xB0B7/0xB0B8 == "dd" (no number) ffe7f33c, else ffe7f3e9
+sub	ffe7f33c	func	disp_m10_draw_title_plain		C	Title box with 18-char text 0xB0BA; 0xB0B9 bit1 inverts, bit6 hides
+sub	ffe7f3e9	func	disp_m10_draw_title_numbered		C	Title box with 2-char number 0xB0B7 + separator + 18-char text 0xB0BA
+sub	ffe7f4e4	func	disp_m10_draw_line0		C	Text line 0 (18 chars from 0xB0DB+0x13*0) at x=5
+sub	ffe7f54f	func	disp_m10_draw_line1		C	Text line 1 (18 chars from 0xB0DB+0x13*1) at x=5
+sub	ffe7f5ba	func	disp_m10_draw_line2		C	Text line 2 (18 chars from 0xB0DB+0x13*2) at x=5
+sub	ffe7f625	func	disp_m10_dirty_title		C	Redraw predicate for the title (mask 0xB26F..0xB283); also used by screen F3/0x0C title
+sub	ffe7f665	func	disp_m10_dirty_line	bool disp_m10_dirty_line(uchar idx)	C	Redraw predicate for text line idx (mask 0xB292+0x13*idx)
+# ---- screen F3/mode 1 (ffe7f6ad): SET-mode top category grid ----
+sub	ffe7f6ad	func	disp_set_draw_category_grid		C	Screen F3 sub-mode 1: 12 SETUP category buttons (labels are fixed bitmaps), selection 0xB0AA; full redraw when 0xB262 changes
+sub	ffe7f708	func	disp_set_draw_btn_display		C	SET category button 1 "DISPLAY" (glyph bitmaps ffe38a..), inverted when 0xB0AA==1
+sub	ffe7f86b	func	disp_set_draw_btn_tx		C	SET category button 2 "TX" (glyph bitmaps ffe38a..), inverted when 0xB0AA==2
+sub	ffe7f95f	func	disp_set_draw_btn_rx		C	SET category button 3 "RX" (glyph bitmaps ffe38a..), inverted when 0xB0AA==3
+sub	ffe7fa53	func	disp_set_draw_btn_memory		C	SET category button 4 "MEMORY" (glyph bitmaps ffe38a..), inverted when 0xB0AA==4
+sub	ffe7fba0	func	disp_set_draw_btn_config		C	SET category button 5 "CONFIG" (glyph bitmaps ffe38a..), inverted when 0xB0AA==5
+sub	ffe7fced	func	disp_set_draw_btn_audio		C	SET category button 6 "AUDIO" (glyph bitmaps ffe38a..), inverted when 0xB0AA==6
+sub	ffe7fe24	func	disp_set_draw_btn_signaling		C	SET category button 7 "SIGNALING" (glyph bitmaps ffe38a..), inverted when 0xB0AA==7
+sub	ffe7ffb3	func	disp_set_draw_btn_scan		C	SET category button 8 "SCAN" (glyph bitmaps ffe38a..), inverted when 0xB0AA==8
+sub	ffe800d3	func	disp_set_draw_btn_data		C	SET category button 9 "DATA" (glyph bitmaps ffe38a..), inverted when 0xB0AA==9
+sub	ffe801f3	func	disp_set_draw_btn_sdcard		C	SET category button 10 "SD" (glyph bitmaps ffe38a..), inverted when 0xB0AA==10
+sub	ffe80356	func	disp_set_draw_btn_option		C	SET category button 11 "OPTION" (glyph bitmaps ffe38a..), inverted when 0xB0AA==11
+sub	ffe804a3	func	disp_set_draw_btn_reset_clone		C	SET category button 12 "RESET/CLONE" (glyph bitmaps ffe38a..), inverted when 0xB0AA==12
+sub	ffe80665	func	disp_set_dirty_btn	bool disp_set_dirty_btn(uchar idx)	C	Redraw predicate for SET category button idx (0xB262[idx] or 0xAD2C)
+# ---- screen F3/mode 12 (ffe80695): SD CARD information (used/free/total MB) ----
+sub	ffe80695	func	disp_sdinfo_draw_screen		C	Screen F3 sub-mode 0x0C: SD card info. On full redraw refreshes capacity (ffe80d22), then title, usage bar and 3 value lines
+sub	ffe806c9	func	disp_sdinfo_draw_title		C	Title layout chooser (same logic as disp_m10_draw_title)
+sub	ffe806fc	func	disp_sdinfo_draw_title_plain		C	Title box, 18-char text 0xB0BA
+sub	ffe807a9	func	disp_sdinfo_draw_title_numbered		C	Title box with 2-char number 0xB0B7 + 18-char text
+sub	ffe808a4	func	disp_sdinfo_draw_usage_bar		C	20-segment bar = ceil(used*100/total/5) from 0x5A210/0x5A20C; skipped when 0xE6CE (capacity status) != 0
+sub	ffe80992	func	disp_sdinfo_draw_used		C	Line 0: label (frame 0xB0DB) + used MB (0x5A210) via disp_fmt_mb + "MB" (ffe8fe88)
+sub	ffe80a62	func	disp_sdinfo_draw_free		C	Line 1: label + free MB (0x5A208) + "MB"
+sub	ffe80b32	func	disp_sdinfo_draw_total		C	Line 2: label + total MB (0x5A20C) + "MB"
+sub	ffe80c02	func	disp_sdinfo_dirty_title		C	Redraw predicate for SD-info title (mask 0xB26F..)
+sub	ffe80c42	func	disp_sdinfo_dirty_line	bool disp_sdinfo_dirty_line(uchar idx)	C	Redraw predicate for SD-info line idx (mask 0xB292+0x17*idx, 12 bytes)
+sub	ffe80c89	func	disp_fmt_mb	void disp_fmt_mb(uint value, uchar *out)	C	Formats value (capped 999999) as 7 LCD-font chars ddd,ddd (0x49 separator at [3]); leading zeros -> blank (100)
+sub	ffe80d22	func	disp_sdinfo_refresh_capacity		C	Calls sd_get_capacity_mb; stores status in 0xE6CE, free 0x5A208, total 0x5A20C, used 0x5A210 (0 on error -1)
+# ---- screen F1/0x22 (ffe80d84): frequency / memory-channel direct entry ----
+sub	ffe80d84	func	disp_s22_draw_screen		I	Screen F1/0x22 renderer: header line (ffe80dc1) + ffe8101d
+sub	ffe80dc1	func	disp_s22_draw_entry_header		C	Framed header: "FREQUENCY" (ffe8fe8c, 0xB0AA==0) or "MEMORY CH" (ffe8fe96, ==1) + 10-char entry 0xB0CC with K drawn as a decimal dot; plain text when 0xB0A0!=1
+# ---- globals ----
+sub	e337	global	g_disp_band_sel	byte	C	Screen 0x25 band selector = (0xAFC5&3)==1; picks A/B field sets || also: g_fkey_band_sel (sub_rS3.tsv): disp_screen_fkey_draw band select: 1 when (afc5&3)==1
+sub	e338	global	g_disp_s24_band_sel	byte	C	Screen 0x24 band selector = (0xAFC5&3)==1
+sub	e6ce	global	g_sdinfo_status	word	C	Return of sd_get_capacity_mb (0xFFFF = no card/error); SD info lines hidden when !=0
+sub	5a208	global	g_sdinfo_free_mb	dword	C	SD free MB for SD info screen
+sub	5a20c	global	g_sdinfo_total_mb	dword	C	SD total MB for SD info screen
+sub	5a210	global	g_sdinfo_used_mb	dword	C	SD used MB (total-free)

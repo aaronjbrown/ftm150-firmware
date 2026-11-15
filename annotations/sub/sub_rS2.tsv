@@ -1,0 +1,198 @@
+program	address	kind	name	type	confidence	comment
+sub	ffe69ce0	func	sd_compact_queue_run	void sd_compact_queue_run(short status)	I	Runs queued 0x5A compaction jobs (table [0x22FB4], count [0x22FAC], index [0x22FB0]); builds I:\dir\name path and calls sd_compact_start with itself as callback; R1 = previous result (0 ok, 1 fail)
+sub	ffe69f51	func	sd_job_append_stream_check		I	Scans job slots for type 2/3 (append stream) and calls sd_append_stream_open; starts soft timer 6; sets [0x923A]/[0x963D]; reply block at 0xE3FC. Producer of type 2/3 believed dead (sub_sd_writer.md)
+sub	ffe6a1bf	func	sd_append_stream_open		I	Builds I:\dir\name and calls sd_stream_open_append(path,0,sd_append_stream_done); acks MAIN on success
+sub	ffe6a3a1	func	sd_append_stream_done	void sd_append_stream_done(short status)	I	Callback of append stream: status 2 -> slot op=0xD2, 1 -> op=0xFB; clears [0x923A], g_sd_busy
+sub	ffe6a7b4	func	rec_ctl_dispatch		C	WAV play/record control from [0xE1E9]: 0 play-from-start, 1 play-resume, 2 FF, 3 REW, 4 stop; called by sd_task when [0xE1E7]==5
+sub	ffe6aa62	func	rec_start_new		C	Builds path and calls rec_open_new(path, rec_done_cb); g_sd_busy=0xD on success (recording job type 5)
+sub	ffe6aafb	func	rec_start_append		C	Builds path and calls rec_open_append(path, rec_done_cb); g_sd_busy=0xD (recording job type 6)
+sub	ffe6ac20	func	rec_pause_req	short rec_pause_req(void)	I	If not paused ([0xE1E6]!=9): rec_pause, [0xE1E6]=9, stop soft timer 4; called from link_handle_frame
+sub	ffe6ac74	func	rec_resume_req	short rec_resume_req(void)	I	If paused ([0xE1E6]==9): rec_resume, [0xE1E6]=7 (recording), g_sd_busy=0xD
+sub	ffe6acd1	func	play_start_req	short play_start_req(char *path)	C	[0xE1E6]=1, play_open(path,0,play_done_cb) -> g_sd_busy=0xC
+sub	ffe6ad59	func	play_resume_req	short play_resume_req(char *path)	I	[0xE1E6]=2; if same file as current (play_get_state) seek to saved pos (play_seek mode 1, pos<0x2D->0) else play_open from 0
+sub	ffe6ae38	func	play_ff_req	short play_ff_req(char *path)	I	[0xE1E6]=4,[0xE1E8]=1 (fast forward: sd_task calls play_ff_tick); opens file or seeks; soft timer 4 = 50
+sub	ffe6af11	func	play_ff_tick	void play_ff_tick(void)	I	FF step: DAC mid, play_skip_fwd (+0x28000 bytes), restart soft timer 4 (50)
+sub	ffe6af23	func	play_rew_req	short play_rew_req(char *path)	I	[0xE1E6]=5,[0xE1E8]=2 (rewind: sd_task calls play_rew_tick); play_seek mode 2
+sub	ffe6aff5	func	play_rew_tick	void play_rew_tick(void)	I	REW step: if pos>0x27FFF play_skip_back + timer 4; then clears state and play_stop
+sub	ffe6b04f	func	play_stop_req	short play_stop_req(void)	I	[0xE1E6]=3, stop soft timer 4, g_sd_busy=0, play_halt
+sub	ffe6b082	func	play_done_cb	void play_done_cb(short status)	I	Playback-finished callback: clears [0xE1E6]/[0xE1E8], timer 4, g_sd_busy
+sub	ffe6b0dd	func	rec_done_cb	void rec_done_cb(short status)	C	Recording-finished callback: clears state, removes I:\RECBACKUP journal
+sub	ffe7001d	func	tmr_start	short tmr_start(ushort id, uint ticks)	C	Soft timer id<7: [0x5A190+id*8]=ticks, count=0; starts CMT3 (CMSTR1 bit1, IER10 bit2) when first timer armed; needs [0xE200]==1
+sub	ffe700aa	func	tmr_stop	short tmr_stop(ushort id)	C	Clears soft timer id; stops CMT3 when none active
+sub	ffe70134	func	tmr_expired	short tmr_expired(ushort id)	C	Returns 0 (and resets count) when timer id armed and count>=limit, else -1
+sub	ffe6ffbc	func	isr_cmt3_soft_timers		C	Vector 130 (INTB): increments the count of each armed soft timer in [0x5A190] table (7 entries)
+sub	ffe6e53c	func	isr_adc_rec_sample		C	Vector 134: reads S12AD ADDR1 (0x89022), when [0xE418] recording stores 16-bit sample ((x-0x800)*16) into ping-pong buffers 0x25F46/0x3DF52 (0x18000 B each), posts rec queue msg when full; [0xE416]=ADDR0
+sub	ffe6de6b	func	isr_mtu6_play_sample		C	Vector 210 (MTU6 16 kHz): takes next 16-bit sample from ping-pong buffer and writes DAC DADR0 ((s+8)>>4)+0x800; on end calls play_stop and the done callback
+sub	ffe6dd9d	func	play_timer_init	void play_timer_init(void)	C	MTU6 init: TGRA=2999 (16 kHz @48 MHz), interrupt priority; then play_timer_start
+sub	ffe6de58	func	play_timer_start	void play_timer_start(void)	C	IER1A bit2 (vector 210) on, TSTRB bit6 (MTU6 count start)
+sub	ffe6dd34	func	dac_init	void dac_init(void)	C	Module-start DA (MSTPCRA bit19), DADPR/DAADSCR=0, P03 as analog (PMR/PDR clear, P03PFS.ASEL)
+sub	ffe6dd73	func	dac_output_enable	void dac_output_enable(void)	C	DACR: clear DAOE1, set DAOE0
+sub	ffe6dd82	func	dac_set_mid	void dac_set_mid(void)	C	dac_write(0x800): audio silence level
+sub	ffe6dd8a	func	dac_write	void dac_write(ushort v)	C	DADR0 (0x88040) = v & 0xFFF
+sub	ffe6ce15	func	rec_wav_init	short rec_wav_init(void)	C	One-time: builds 44-byte WAV header template at 0x55F60 (RIFF/WAVE/fmt PCM mono 16000 Hz 16-bit/data), clears 0xE414 table, dac_init; [0xE1EE]=1
+sub	ffe6ccf9	func	rec_queue_post	void rec_queue_post(void)	C	Copies a 0x14-byte stack message into ring 0x23FB8 (0x80 entries, head [0xE1EB], count [0xE1EA])
+sub	ffe7220c	func	stub_return0		C	Empty stub returning 0 (called around buffer switches in play/rec code)
+sub	ffe6e4ad	func	adc_ch0_enable	void adc_ch0_enable(void)	I	[0xE414]=1 (flag of ADC table entry 0)
+sub	ffe6e4b7	func	adc_ch0_disable	void adc_ch0_disable(void)	I	[0xE414]=0
+sub	ffe6e4c1	func	rec_capture_on	void rec_capture_on(void)	C	[0xE418]=1 (ADC ISR stores samples) and acks MAIN ([0xEF4A]=1)
+sub	ffe6e4d6	func	rec_capture_off	void rec_capture_off(void)	C	[0xE418]=0 and acks MAIN ([0xEF4A]=1)
+sub	ffe6e511	func	adc_get_value	void adc_get_value(ushort ch, ushort *out)	C	*out = value of ADC table 0xE414 entry ch (ch 4->2, 5->3)
+sub	ffe6cf0e	func	play_open	short play_open(char *path, uint offset, void *done_cb)	C	Opens WAV "r", seeks offset+0x2C, sets play state ([0x25E24]=1,[0x25E28]=2), queues first read, DAC on, [0xE1E9]=1
+sub	ffe6d0e0	func	play_seek		I	Repositions the open playback file (mode 1/2), refills buffers, restarts playback
+sub	ffe6d232	func	play_open_at	short play_open_at(char *path, uint offset, void *done_cb)	I	Like play_open but seeks to the raw offset (used by FF start)
+sub	ffe6d3c6	func	play_skip_fwd	void play_skip_fwd(void)	C	Position += 0x28000 bytes (~5 s at 32 kB/s), clamp to end; end -> play_stop + callback(1)
+sub	ffe6d469	func	play_skip_back	void play_skip_back(void)	C	Position -= 0x28000 bytes (clamp 0); at 0 -> play_reset + callback(5)
+sub	ffe6d4f2	func	play_stop	short play_stop(void)	C	DAC mid, clears all play/rec buffer state, name = "", [0x9641]|=1, [0xE1E6]=0
+sub	ffe6d5bb	func	play_reset_buffers	void play_reset_buffers(void)	C	DAC mid and clear ping-pong buffer state (no callback)
+sub	ffe6d61e	func	play_halt	short play_halt(void)	I	Same as play_reset_buffers, returns 0; used by play_stop_req
+sub	ffe6d68c	func	rec_open_new	short rec_open_new(char *path, void *done_cb)	C	fopen "w", writes 44-byte WAV header template, sets rec state ([0x25E24]=2,[0x25E28]=3), rec_capture_on
+sub	ffe6d7cf	func	rec_stop	short rec_stop(void)	C	rec_capture_off, flush current half-buffer via rec_queue_post, [0x25E28]=4
+sub	ffe6d8ae	func	rec_pause	short rec_pause(void)	C	If recording (state 3): capture off, state 1
+sub	ffe6d8dd	func	rec_open_append	short rec_open_append(char *path, void *done_cb)	C	sd_file_size, fopen "r+", fseek to end, rec state 3, rec_capture_on
+sub	ffe6da1f	func	rec_resume	short rec_resume(void)	C	If paused (state 1): capture on, state 3
+sub	ffe6da4e	func	play_get_state	short play_get_state(short *out)	C	Copies state [0x25E28], current file name, total size [0x25F2C], position [0x25F30] into *out
+sub	ffe6db08	func	sd_stream_open_append	short sd_stream_open_append(char *path, uchar mode, void *cb)	I	Append stream: saves path at 0x5A2D6, size -> [0x5A3D8], fopen "a" when mode<2, [0x5A2D4]=2, callback [0x5A3E4]
+sub	ffe6dbc2	func	sd_stream_append_close	short sd_stream_append_close(void)	I	If append stream open: fclose [0x5A3E8], clear state, ack MAIN
+sub	ffe6bf06	func	play_read_chunk		C	Rec-queue msg type 0 (playback): reads up to 0x8000 bytes of the WAV into the free ping-pong half (play_fread_msg); on error play_stop + callback(-1)
+sub	ffe6c045	func	rec_write_chunk		C	Rec-queue msg type 1 (recording): writes the full ping-pong half to the WAV (rec_fwrite_msg); finalises (rec_finish 2) when stopped and queue empty
+sub	ffe6c405	func	sd_append_stream_step		I	If append-record queue [0xE1EC] non-empty: dequeue 0x80-byte record, fopen "a" path 0x5A2D6, write, size+=0x80, close stream, call callback [0x5A3E4]
+sub	ffe6c4dc	func	wav_read_header_sizes	short wav_read_header_sizes(char *path, uint *data_size, uint *riff_size)	C	fopen "r", fread 44-byte WAV header, returns data chunk size and RIFF size
+sub	ffe6c63d	func	wav_check_fix_header	short wav_check_fix_header(char *path, int *size)	C	Gets file size and header sizes; if header sizes are 0 rewrites the header (RIFF=size-8, data=size-0x2C) with "r+"; returns file size if consistent
+sub	ffe6c779	func	play_fread_msg	short play_fread_msg(short *msg)	C	fread(msg+0xC buf, msg+0x10 len) from playback file [0x55F58]; in REW mode first seeks -0x28000
+sub	ffe6c841	func	rec_fwrite_msg	short rec_fwrite_msg(short *msg)	C	fwrite msg buffer to the recording file [0x55F58] (retry once; errno -11 sets [0x9640] bit1 = card full), fflush
+sub	ffe6c8e4	func	rec_finish	void rec_finish(short status)	C	status 2: rewrite WAV header (rec_write_final_header); else close; capture off; clear rec state; call done callback [0x55F54](status)
+sub	ffe6c9a7	func	rec_write_final_header	short rec_write_final_header(void)	C	Sets RIFF size = pos-8, data size = pos-0x2C in header 0x55F60, fseek 0 and fwrite 44 bytes (retry), close
+sub	ffe6cc24	func	sd_append_fwrite	short sd_append_fwrite(short *job)	C	fwrite job buffer to append stream handle [0x5A3E8], fflush; errno -11 -> [0x9640]|=2, returns 2
+sub	ffe6cc98	func	rec_queue_get	void rec_queue_get(uchar *msg)	C	Pops one 0x14-byte message from ring 0x23FB8 (tail [0xE1EB], count [0xE1EA])
+sub	ffe6e75b	func	sd_append_queue_get	void sd_append_queue_get(uchar *rec)	C	Pops one 0x84-byte record from ring 0x55F8C (count [0xE1EC], index [0xE1ED])
+sub	ffe6b2b6	func	rec_recover_fix_file	short rec_recover_fix_file(char *path, int *size)	I	Recovery of an interrupted recording (called by sd_rec_recover): stat the file, store its time at [0x20764], and if the PCM data length is odd write a padding byte via sd_write_file
+sub	ffe6e24c	func	adc_init	void adc_init(void)	C	S12AD unit 0 (0x89000) init: ADCSR, sampling states 0xB0, ADCER, interrupt enable (IER10 bit6 = vector 134)
+sub	ffe6ff7c	func	tmr_init_cmt3	void tmr_init_cmt3(void)	C	CMT3: CMCR3=0xC0 (PCLK/8, IRQ on), CMCOR3=59999 -> 100 Hz (10 ms soft-timer tick), priority; [0xE200]=1 (timers ready)
+sub	ffe6e813	func	bt_clear_peer_info	void bt_clear_peer_info(void)	I	Clears BT peer address/name buffers 0xA9C4..0xA9E1 and [0xA9C3]
+sub	ffe6e86e	func	bt_get_link_status	uchar bt_get_link_status(void)	I	For link_build_reply: BT summary state into [0xE1FE]: 0 off ([0xE1F8]=0x20/0x21), 3 idle, 2 connecting, 4 searching ([0xE1FB]==0x10), 1 other
+sub	ffe6e8e1	func	bt_get_status_icon	uchar bt_get_status_icon(void)	C	Returns [0xA9E2] (BT status icon/attribute byte) for link_build_reply
+sub	ffe6e8f0	func	bt_poll_state_changed	uchar bt_poll_state_changed(void)	I	Returns 1 once when [0xE6BE] changed (only while BT state [0xE1F9]==0); for link_build_reply
+sub	ffe6e934	func	bt_vox_is_active	uchar bt_vox_is_active(void)	C	BT headset VOX: latches g_bt_vox_event into g_bt_vox_event_latched; returns true unless the detector reported 2 (quiet); link_build_reply sets reply byte +8 bit3 from it (MAIN vox_update_from_link)
+sub	ffe6e973	func	bt_clear_status_text	void bt_clear_status_text(void)	C	Icon [0xA9E2]=0, text lines 0xA9F0 (17) and 0xA9E3 (13) filled with spaces
+sub	ffe6e9be	func	bt_apply_main_settings		I	From link_handle_frame: parses BT bytes of MAIN frame (+0xC1 bit3 -> g_bt_mic_req, bit1 = VOX on; +0xC4 &7 = MAIN g_vox_delay -> ms from g_bt_vox_delay_tbl FFE36D88; +0xC3 = VOX threshold 52 LOW / 24 HIGH / 200 off) into g_bt_vox_cfg/g_bt_vox_gain; starts/stops the VOX detector
+sub	ffe6eafb	func	bt_set_mic_flag	void bt_set_mic_flag(int frame, char kind)	I	Sets [0xAA01] (mic enable request) from frame byte +2 bit3 (as decompiled it always ends at 1)
+sub	ffe6eb29	func	bt_set_peer_info	short bt_set_peer_info(uint *name16, uint *addr12)	I	Copies a 16-byte name to 0xA9D1 and a 12-byte BT address to 0xA9C4 (from MAIN frame)
+sub	ffe6eb7e	func	bt_get_status_text	short bt_get_status_text(uchar *line1, uchar *line2)	C	Copies status text 0xA9F0 (16 chars) and 0xA9E3 (12 chars) into the SUB->MAIN reply
+sub	ffe6ebd3	func	bt_power_on_req	short bt_power_on_req(void)	C	link_handle_frame request: bt_power_on
+sub	ffe6ebe5	func	bt_off_req	short bt_off_req(void)	I	BT OFF request: bt_reset, state [0xE1F8]=0x20 (off), default sub-states
+sub	ffe6ec79	func	bt_connect_req	short bt_connect_req(void)	I	If idle: bt_queue_hfpconn(0, peer addr 0xA9C4), state [0xE1F9]=3 (connecting)
+sub	ffe6ece8	func	bt_scan_start_req	short bt_scan_start_req(void)	C	Clears scan list 0xAB3A (0xF8 B), sends AT+AUTOLINK=0, [0xAA09]=1 (then AT+SCAN=1), [0xE1FB]=0x10 (searching)
+sub	ffe6ed81	func	bt_restore_req	short bt_restore_req(void)	I	Calls bt_send_restore (AT+RESTORE = module factory reset), [0xE1FC]='0'
+sub	ffe6edd4	func	bt_restore_done	void bt_restore_done(void)	I	[0xE1FC]=9 (restore finished), from bt_on_ok_error
+sub	ffe6edde	func	bt_scan_stop_req	void bt_scan_stop_req(void)	C	Calls bt_send_scan_stop (AT+SCAN=0), [0xE1FB]=0x14
+sub	ffe6ee38	func	bt_vox_on_req		C	Start BT VOX if not running: bt_vox_detect_ctl(1, bt_vox_detect_cb, ...); g_bt_vox_on=1
+sub	ffe6ee96	func	bt_vox_off_req		C	Stop BT VOX if running: bt_vox_detect_ctl(2, ...); g_bt_vox_on=2
+sub	ffe6eee1	func	bt_set_state_text	void bt_set_state_text(uchar state, uchar icon, char *line1, char *line2)	I	Updates BT state bytes [0xE1F9]/[0xE1FB]/[0xE1FC] by state code, then bt_set_status_text
+sub	ffe6ef33	func	bt_set_status_text	void bt_set_status_text(uchar icon, char *line1, char *line2)	C	[0xA9E2]=icon; line1 -> 0xA9F0 (17, space padded); line2 -> 0xA9E3 (13, space padded)
+sub	ffe6efdb	func	bt_scan_event_text	void bt_scan_event_text(short ev, int list, int idx)	I	Scan events: 1 shows list entry idx name/addr (list+idx*0x1F), 2/3/4/5 set searching/end texts
+sub	ffe6f074	func	bt_show_connected	void bt_show_connected(void)	I	bt_set_state_text(9, 0x10, peer name 0xA9D1, peer addr 0xA9C4)
+sub	ffe6f08d	func	bt_hfp_event_text	void bt_hfp_event_text(int ev)	I	ev 1: connected to device 0xAB29/0xAB1C (state 0, icon 2); ev 3: disconnected (state 1, icon 4)
+sub	ffe6f120	func	bt_power_event	void bt_power_event(int ev)	I	ev 0: [0xE1F8]=0x22 (on) and blank text; ev -1: [0xE1F8]=0x20 (off)
+sub	ffe6f156	func	bt_hung_event	void bt_hung_event(int ev)	I	+HFPHUNG handling (ev 6): toggles [0xE6BE] 2/3 and sets [0xE1F4]/[0xE1FD]
+sub	ffe6f239	func	bt_vox_detect_cb	void bt_vox_detect_cb(short ev)	C	BT VOX detector callback: g_bt_vox_event=ev (1 voice, 2 quiet)
+sub	ffe6f2f5	func	bt_init	short bt_init(void)	C	If BT off: tmr_init_cmt3, clear scan count, bt_clear_peer_info, serial_open(2 (SCI6 115200), 0x101), bt_reset_flags
+sub	ffe6f338	func	bt_power_on	short bt_power_on(void)	C	If [0xE1FF]==0: bt_uart_pins(1), P27 high / P22 low (PODR2 0x8C022), [0xE1FF]=1
+sub	ffe6f371	func	bt_power_sequence	void bt_power_sequence(void)	I	Power-up delay ([0xE6CC] counts 50 down by 5); then P22 and P27 high, [0xE1FF]=2; bt_power_event(0), [0xE1FF]=4 (ready)
+sub	ffe6f3eb	func	bt_send_restore	short bt_send_restore(void)	C	When module ready: clear peer info and flags, send AT+RESTORE, [0xAA06]=0xFA timeout, [0xAA07]=1
+sub	ffe6f450	func	bt_on_hfvgs	short bt_on_hfvgs(void)	C	+HFVGS (volume gain) response handler: empty stub
+sub	ffe6f45e	func	bt_on_hfphung	short bt_on_hfphung(void)	C	+HFPHUNG response handler: bt_hung_event(6)
+sub	ffe6f472	func	bt_parse_response	short bt_parse_response(void)	C	Reads a line from the BT module (bt_read_line into 0xE202) and dispatches OK/ERROR/+HFPSTAT/+DEVSTAT/+HFPDEV/+SCAN/+HFVGS/+HFPAUDIO/+HFPHUNG/+PLIST
+sub	ffe6f6cd	func	bt_read_line	short bt_read_line(uchar *buf)	C	serial_read(2,...) byte by byte; collects a CR/LF-terminated line up to 0x100 bytes into buf (state [0x5A1D0])
+sub	ffe6f8a3	func	bt_task	void bt_task(void)	C	Bluetooth main-loop task: timeouts, power sequence, level monitor, parse responses, then the senders for scan, HFP connect/audio, peer connect, mic enable, timeout and PLIST
+sub	ffe6f921	func	bt_vsprintf	uint bt_vsprintf(uchar *fmt, uchar *args, uchar *out)	C	Small printf formatter (%c %d %x %s ...) used to build AT commands; returns length
+sub	ffe6fd42	func	bt_fmt_fallback	void bt_fmt_fallback(int p)	I	Wrapper around C-library formatter ffe8d23d, used by bt_vsprintf
+sub	ffe6fd5e	func	bt_send_at		C	Formats an AT command into 0xAA16 (bt_vsprintf) and serial_write(2, ...) to the BT module (SCI6) (varargs on stack)
+sub	ffe6fdc4	func	bt_vox_monitor	void bt_vox_monitor(void)	C	BT headset VOX: ADC ch0 compared with g_bt_vox_act_level*16 (SHLL #4), hang g_bt_vox_act_delay/10 ticks; reports 2 (quiet) / 1 (voice) via g_bt_vox_cb
+sub	ffe6fe92	func	bt_vox_detect_ctl		C	BT VOX detector control: mode 1 store params, g_bt_vox_run=6, set g_bt_vox_cb, adc_ch0_enable; mode 2 stop, adc_ch0_disable
+sub	ffe6ff18	func	bt_vox_set_params		C	Stores BT VOX parameters (cmd, enable, delay ms, threshold) into g_bt_vox_act_* 0xE43C..0xE440 (stack args)
+sub	ffe6ff2e	func	bt_reset	short bt_reset(void)	C	If BT on: P22/P27 low (power off), bt_uart_pins(0), [0xE1FF]=0, then bt_init
+sub	ffe701a9	func	bt_reset_flags	void bt_reset_flags(void)	C	Resets BT command/sequence flags 0xAA01..0xAA15 (timeouts 0xAA04-06 = 0xFF, HFP state '0'), pending connect 0xE446..
+sub	ffe7028b	func	bt_tick_timeouts	void bt_tick_timeouts(void)	C	Decrements the three BT timeout counters [0xAA04],[0xAA05],[0xAA06] (0 and 0xFF = idle)
+sub	ffe70327	func	bt_send_scan_seq	void bt_send_scan_seq(void)	C	Sends AT+SCAN=1 ([0xAA09]==2) or AT+AUTOLINK=1 ([0xAA08]==2) after the previous OK
+sub	ffe70389	func	bt_on_hfpstat	short bt_on_hfpstat(int line)	C	+HFPSTAT=n (n '1'..'6') -> [0xAA10]; '1' = disconnected (bt_hfp_event_text 3), '3' connected, '6' audio
+sub	ffe704a4	func	bt_on_devstat	short bt_on_devstat(int line)	C	+DEVSTAT=n -> [0xAA11]; starts init sequence ([0xAA0B]=1) or sends AT+SCAN=1 when needed
+sub	ffe70542	func	bt_on_hfpaudio	short bt_on_hfpaudio(int line)	C	+HFPAUDIO response -> [0xAA0C]
+sub	ffe7057c	func	bt_send_init_seq	void bt_send_init_seq(void)	C	Module init sequence driven by [0xAA0B]: AT+AUTOLINK=1, AT+MICGAIN=8, AT+SPKGAIN=11, AT+HFPCONN
+sub	ffe70628	func	bt_send_hfpaudio	void bt_send_hfpaudio(void)	C	When HFP connected ('3'): AT+HFPAUDIO=1 with 30-tick timeout [0xAA04]
+sub	ffe706a8	func	bt_hfpaudio_timeout_clear	void bt_hfpaudio_timeout_clear(void)	C	[0xAA0E]=0, [0xAA04]=0xFF
+sub	ffe706bb	func	bt_on_ok_error	uchar bt_on_ok_error(char ok)	C	OK (1) / ERROR (0) response: advances whichever command sequence is waiting ([0xAA0D],[0xAA09],[0xAA08],[0xAA0B],[0xAA07] restore -> bt_show_connected / bt_restore_done)
+sub	ffe707ca	func	bt_send_micen	void bt_send_micen(int on)	C	AT+MICEN=1 / AT+MICEN=0
+sub	ffe707f4	func	bt_mic_update	void bt_mic_update(void)	I	With HFP audio ('6'): when [0xAA01] (mic/PTT request from MAIN) changes, sends AT+MICEN; 30-tick hold [0xAA05]
+sub	ffe70893	func	bt_restore_timeout	uint bt_restore_timeout(uint r)	I	While AT+RESTORE pending ([0xAA07]==1): when timeout [0xAA06] expires treat as ERROR (bt_on_ok_error(0))
+sub	ffe708d9	func	bt_plist_req	void bt_plist_req(int on)	I	From link_handle_frame: on=1 starts paired-list read ([0xAA13]=1), else stops; clears list
+sub	ffe7090f	func	bt_clear_dev_list	void bt_clear_dev_list(void)	C	Clears the 8-entry device list 0xAB3A (stride 0x1F: 13-char address, 17-char name)
+sub	ffe7098d	func	bt_plist_step	void bt_plist_step(void)	C	Paired-list state [0xAA13]: 1 send AT+PLIST, 3 show first entry, 4 cycle entries in the status text
+sub	ffe70a4f	func	bt_on_plist	short bt_on_plist(int line)	C	+PLIST line: 'E' = end, else entry n (1..8) address and name into list 0xAB3A
+sub	ffe70b2f	func	bt_on_hfpdev	short bt_on_hfpdev(int line)	C	+HFPDEV=addr,name: stores connected device 0xAB1C (addr) / 0xAB29 (name), bt_hfp_event_text(1)
+sub	ffe70c09	func	bt_send_hfpconn_addr	void bt_send_hfpconn_addr(void)	C	If a connect is pending ([0xE446]): AT+HFPCONN=<12-char address>
+sub	ffe70c8b	func	bt_uart_pins	void bt_uart_pins(char on)	C	PWPR unlock; P32/P33 PFS = 0x0A (SCI6 TXD6/RXD6) when on, 0 when off; PMR3 bits
+sub	ffe71be1	func	bt_queue_hfpconn	short bt_queue_hfpconn(int unused, char *addr)	I	If module ready and addr is 12 chars: stores it at 0xE44A and sets [0xE446]=1 (sent by bt_send_hfpconn_addr)
+sub	ffe71c7e	func	bt_on_scan	short bt_on_scan(char *line)	C	+SCAN result: parse (bt_parse_scan_line); add new device (unique 13-char address) to list 0xAB3A, count [0xAC32]; bt_scan_event_text
+sub	ffe71d7c	func	bt_parse_scan_line	short bt_parse_scan_line(char *line, char *out, char *status)	I	Splits a +SCAN line into status, address and name fields
+sub	ffe71ebc	func	bt_send_scan_stop	short bt_send_scan_stop(char mode)	C	AT+SCAN=0; [0x5A3F4]=4 or 0x104; [0xAA08]=1 (then AT+AUTOLINK=1)
+sub	ffe70cf1	func	isr_usb0_resume		I	Vector 90 (USBR0): on VBINT (INTSTS0 bit15) clears it and usb_vbus_changed; acknowledges BRDY (BRDYSTS 0xA0046) and calls usb_brdy_dispatch
+sub	ffe70d5e	func	isr_usb0		C	Vector 146 (USBI0): INTSTS0 (0xA0040) BRDY -> usb_brdy_dispatch, NRDY -> usb_nrdy_dispatch, CTRT -> usb_ctrl_request, VBINT, DVST default state -> usb_bus_reset
+sub	ffe70e41	func	usb_init	void usb_init(void)	C	USB0 module start (MSTPCRB bit19 via PRCR), SYSCFG (0xA0000) setup, SCKE wait, pin setup, pipe 1 / pipe 6 config, BRDY/NRDY enables, interrupt vectors 90/146 priorities
+sub	ffe70fbe	func	usb_pipe1_config	void usb_pipe1_config(void)	C	PIPESEL=1: bulk pipe, MAXP 0x40, D0FIFOSEL=0x401, BRDY/NRDY enable bit1
+sub	ffe7104f	func	usb_pipe6_config	void usb_pipe6_config(void)	C	PIPESEL=6: interrupt pipe, MAXP 0x40, D1FIFOSEL=6, BRDY/NRDY enable bit6
+sub	ffe710b8	func	usb_vbus_changed	void usb_vbus_changed(void)	I	SYSCFG |= 0x10 (DPRPU, D+ pull-up on) after VBUS interrupt
+sub	ffe710d3	func	usb_brdy_dispatch	void usb_brdy_dispatch(ushort sts)	C	BRDY status: bit1 (pipe 1) -> usb_pipe1_rx, bit6 (pipe 6) -> usb_pipe6_tx
+sub	ffe710f1	func	usb_nrdy_dispatch	void usb_nrdy_dispatch(ushort sts)	C	NRDY status: same dispatch as usb_brdy_dispatch
+sub	ffe7110f	func	usb_pipe1_rx	void usb_pipe1_rx(void)	C	Pipe 1 OUT data: when receive mode [0x5A1D4]==1 copies D0FIFO words into the buffer at [0x5A1DC] (external RAM 0x070E1000, bounds checked), else clears FIFO
+sub	ffe711fe	func	usb_pipe6_tx	void usb_pipe6_tx(void)	C	Writes 3-byte interrupt report [1, [0xAB18], [0xAB19]] to D1FIFO on pipe 6
+sub	ffe71252	func	usb_ctrl_request	void usb_ctrl_request(void)	C	Control transfer: reads SETUP (usb_read_setup); standard requests (set address/config, get descriptor via usb_get_descriptor) and vendor requests 0xD1 (start upload of len<0x19000 into 0x070E1000), 0xD2 (upload end -> callback [0x5A400]), 0xD3 (store wValue in [0xE444]), 0xD4 (read level [0xAB19])
+sub	ffe714ac	func	usb_read_setup	void usb_read_setup(uchar *setup)	C	Copies USBREQ/USBVAL/USBINDX/USBLENG (0xA0054..0xA005A) into an 8-byte setup packet
+sub	ffe714f5	func	usb_ctrl_write	void usb_ctrl_write(uchar *data, uchar len)	C	Writes len bytes into CFIFO (0xA0014) for the control data stage, BVAL
+sub	ffe7158d	func	usb_ctrl_set_pid	void usb_ctrl_set_pid(uchar pid)	C	Clears VALID (INTSTS0 bit3) and sets DCPCTR PID = pid (1 BUF, 2 STALL)
+sub	ffe715b5	func	usb_get_descriptor	short usb_get_descriptor(int setup, uchar *out)	C	GET_DESCRIPTOR: device (0xE327?), configuration (0xE315), string descriptors from RAM; returns length
+sub	ffe71742	func	usb_set_report_level	void usb_set_report_level(uchar v)	I	From link_handle_frame: bit2 -> [0xAB18], bits0-1 -> level 10/50/90 ([0xAB19]), bit6 -> USB enable flag [0xAB17]
+sub	ffe71781	func	usb_set_enabled	void usb_set_enabled(uchar on)	C	[0xAB17] = on (vendor request 0xD1 accepted only when 1)
+sub	ffe7178f	func	usb_set_report	void usb_set_report(uchar flag, uchar level)	I	[0xAB18]=flag; [0xAB19]=level (decompile shows it is clamped to 100)
+sub	ffe717cd	func	usb_delay	void usb_delay(ushort n)	C	Busy-wait loop of n iterations
+sub	ffe717e5	func	usb_wait_fifo_ready	uchar usb_wait_fifo_ready(ushort *fifoctr)	C	Polls FIFOCTR.FRDY (bit13) up to 4 times with usb_delay(100)
+sub	ffe71848	func	usb_set_upload_done	void usb_set_upload_done(uchar v)	C	[0xAB1A] = v (set to 1 by vendor request 0xD2)
+sub	ffe71870	func	usb_cb_stub	void usb_cb_stub(void)	C	Empty function (called by the USB upload-start callback ffe41728)
+sub	ffe7187e	func	usb_bus_reset	void usb_bus_reset(void)	C	USB bus reset: PIPE1CTR/PIPE6CTR ACLRM (0x100), clear D0FIFO
+sub	ffe718b4	func	usb_set_upload_start_cb	uchar usb_set_upload_start_cb(uint cb)	C	Registers callback [0x5A3FC] (link init passes ffe41728)
+sub	ffe718f1	func	usb_set_upload_end_cb	uchar usb_set_upload_end_cb(uint cb)	C	Registers callback [0x5A400] (link init passes ffe4173e)
+sub	ffe7192e	func	usb_call_upload_start_cb	void usb_call_upload_start_cb(void)	C	Calls [0x5A3FC] if set (vendor request 0xD1)
+sub	ffe7195f	func	usb_call_upload_end_cb	void usb_call_upload_end_cb(void)	C	Calls [0x5A400] if set (vendor request 0xD2)
+sub	ffe71990	func	sub_main	void sub_main(void)	C	SUB main() (called by reset_entry): power/reset-pin checks, peripheral init (rec_wav_init, sd_subsystem_init, serial_init_all, bt_init, link init, usb_init, adc_init, play_timer_init, disp_init) then sub_main_loop
+sub	ffe71b3a	func	sub_main_loop	void sub_main_loop(void)	C	Endless loop: ffe8cf27, ffe6641f, sd_task
+sub	ffe71b48	func	disp_frame_task	void disp_frame_task(void)	I	Calls ffe402f8 (link display-frame intake) then disp_update; called by ffe7347a
+sub	ffe71b51	func	delay_loop	void delay_loop(ushort n)	C	Busy-wait loop of n iterations (main uses 0x3000)
+sub	ffe71b69	func	tpu1_delay	void tpu1_delay(uint n)	I	Busy delay using TPU1 counter (0x88126 reaching 0x2EF counts n times); TSTR bit1
+sub	ffe71bbd	func	sub_timer_tick	void sub_timer_tick(void)	I	Periodic tick (called from ffe43f89): counter [0x5A204], bt_task, ffe440f2, ffe65636, link_task, ffe8cd3c
+sub	ffe71f48	func	disp_task_start	void disp_task_start(void)	I	Calls ffe7340b (display/UI init) from sub_main
+sub	ffe71f4d	func	disp_update	void disp_update(void)	I	Diffs the current and previous MAIN display frames (disp_frame_diff); sets [0xAD2C] when anything changed; ui_screen_dispatch; then ffe75ead, ffe73066, ffe733c5
+sub	ffe72003	func	disp_frame_diff	void disp_frame_diff(void)	C	For 0xDC bytes: change maps 0xB17A = 0xAE0A ^ old 0xAFC2 and 0xB256 = 0xAEE6 ^ old 0xB09E, then saves the new copies
+sub	ffe720a4	func	ui_screen_dispatch	void ui_screen_dispatch(void)	C	Switches on the screen code in the MAIN display frame ([0xB09E] = 0xF3/0xF1/0xF0, sub-code [0xAFC3]/[0xB09F]) to the per-screen draw functions ffe73xxx-ffe8xxxx
+sub	ffe72193	func	disp_init	void disp_init(void)	C	Calls disp_lcd_init_clear
+sub	ffe72198	func	disp_frame_store	void disp_frame_store(uchar *frame)	C	Copies a 0xDC-byte MAIN display frame to 0xAE0A and the pending second frame 0xAD2E (if [0xAD2D]) to 0xAEE6, else zeroes it
+sub	ffe721ee	func	disp_frame_store2	void disp_frame_store2(uchar *frame)	C	Saves a second 0xDC-byte frame to 0xAD2E, [0xAD2D]=1
+sub	ffe7221b	func	ui_get_bytes_0_2	void ui_get_bytes_0_2(uchar *src, uchar *a, uchar *b)	C	*a = src[0], *b = src[2] (used by many UI screens)
+sub	ffe72235	func	disp_text_center_x		I	Trims trailing pad chars (' ' or 'd' = LCD-font space) and returns x offset to centre the text in width
+sub	ffe722b9	func	disp_lcd_reset	void disp_lcd_reset(void)	C	LCD hardware reset: TPU2 delay set-up, P72 (PODR7 bit2) low/high with 10-tick waits, P65 (PODR6 bit5) = A0, command 0x89 to the LCD on the external bus at 0x02000000
+sub	ffe7234f	func	disp_pack_framebuffer	void disp_pack_framebuffer(void)	C	Packs the 1-byte-per-pixel buffer 0xB40E (192 x 54, rows of 0xC0) into the LCD page buffer 0xDC8E (8 rows per byte)
+sub	ffe7267f	func	disp_lcd_flush	void disp_lcd_flush(void)	C	Sends command 2 then the 0x540-byte page buffer 0xDC8E to the LCD at 0x02000000 (A0 = P65, PODR6 bit5)
+sub	ffe726ec	func	disp_lcd_on	void disp_lcd_on(void)	C	LCD command 0xAF (display on)
+sub	ffe72700	func	disp_lcd_cmd	void disp_lcd_cmd(uchar cmd)	C	Writes a command byte to the LCD (A0 low)
+sub	ffe72723	func	disp_tpu2_init	void disp_tpu2_init(void)	C	TPU2 setup (TGRA 3000) used for LCD delays
+sub	ffe72755	func	disp_tpu2_delay	void disp_tpu2_delay(ushort n)	C	Waits n TPU2 compare periods
+sub	ffe727b0	func	disp_lcd_short_delay	void disp_lcd_short_delay(void)	C	Busy loop of 0x3C iterations between LCD bus accesses
+sub	ffe727c7	func	disp_memcpy	void disp_memcpy(uchar *dst, uchar *src, int n)	C	Byte copy
+sub	ffe727fb	func	disp_memset	void disp_memset(uchar *dst, uchar v, int n)	C	Byte fill
+sub	ffe72cc1	func	disp_lcd_init_clear	void disp_lcd_init_clear(void)	C	disp_lcd_reset, disp_fill_rect(0,0,192,54,0), ffe73066 (refresh), disp_lcd_on
+sub	ffe72ce1	func	disp_fill_rect	void disp_fill_rect(uchar x, uchar y, uchar w, uchar h, char color)	C	Fills a rectangle in the 192x54 pixel buffer (clipped to 0xBF/0x35)
+sub	ffe72dab	func	disp_draw_frame	void disp_draw_frame(uchar x, uchar y, uchar w, uchar h, uint thick_color)	C	Draws a rectangle outline as 4 disp_fill_rect calls (line thickness = low byte of arg5, colour = next byte)
+sub	ffe72e2f	func	disp_draw_bitmap	void disp_draw_bitmap(uchar x, uchar y, short *bmp, char mode)	C	Blits a bitmap {w, h, data*} into the pixel buffer at x,y, clipped
+sub	ffe72f64	func	disp_draw_text		C	Draws len glyphs from a string using one of 5 font tables (0x5A594..0x5B594), optional char remap table FFE1C9FE, via disp_draw_bitmap
+sub	3df48	global	g_audio_buf_b_pos	dword	C	Read/write index into audio ping-pong buffer B (0x3DF52, 0x18000 B); used by isr_adc_rec_sample / isr_mtu6_play_sample
+sub	3df4c	global	g_audio_buf_b_len	dword	C	Valid bytes in audio buffer B (set after a playback read)
+sub	3df50	global	g_audio_buf_b_state	byte	C	Audio buffer B state: 0 = needs fill/flush, 1 = ready, 3 = recording
+sub	3df52	global	g_audio_buf_b	byte[98304]	C	Audio ping-pong buffer B (16-bit PCM, 0x18000 bytes); buffer A is at 0x25F46

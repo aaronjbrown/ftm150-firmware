@@ -1,0 +1,418 @@
+program	address	kind	name	type	confidence	comment
+# Topic sub_sd: SUB CPU path from the MAIN link frame to sectors on the SD card. See findings/sub_sd_writer.md.
+# Decompiler note: many SUB functions return their result in R1 but bundle_v2 decomp shows them as void; checked in disasm.
+# ---- link receive (SCI2 = SUB serial "port 0") ----
+sub	ffe4004a	func	link_hex_nibble	char link_hex_nibble(uchar c)	C	ASCII hex digit -> 0..15 (0-9,A-F,a-f), else -1
+sub	ffe400ae	func	link_hex_byte	uchar link_hex_byte(uchar hi, uchar lo)	C	two ASCII hex chars -> byte; decodes payload/len/offset fields of MAIN frames
+sub	ffe40408	func	sys_software_reset	void sys_software_reset(void)	C	PRCR=0xA502 then SWRR(0x800C2)=0xA501 -> MCU software reset; end of link power-down state 6
+sub	ffe4041d	func	link_task	void link_task(void)	C	main-loop link task: assemble+handle MAIN frame (ffe40591/ffe40678), then link/power state machine [0xEF4C] 0..6
+sub	ffe40591	func	link_rx_assemble_frame	void link_rx_assemble_frame(void)	C	reads port 0 RX ring byte-wise; (b&0xF0)==0xF0 restarts frame at 0xEF50; complete after 0xDC bytes ([0xF054]=3)
+sub	ffe40678	func	link_handle_frame	void link_handle_frame(void)	C	dispatch on frame byte0: FF01 data frames hex->bin into 0xEB49 then sd_job_submit; status frame trailer -> request 0xEB28 (new id) -> sd_job_submit; then link_build_reply
+sub	ffe41051	func	link_build_reply	void link_build_reply(void)	C	builds 0xD2-byte SUB->MAIN frame at RAM 0x31 (SD state 0x963F/0x9640/0x9641, echoed id 0xEB30 at +0x4E, read-back hex at +0x52) and sends it on port 0
+sub	ffe41820	func	serial_init_all	void serial_init_all(void)	C	initialises SCI2/SCI1/SCI6/SCIFA ports from config words FFE2F33C.. and the 4 ring descriptors at 0xF070 (from FFE36FD8)
+sub	ffe418e4	func	serial_open	void serial_open(int port, ushort flags)	C	flags bit0 = enable TX (callback ffe41dc8), bit8 = enable RX (callback ffe41e76); port 0 = SCI2
+sub	ffe41a19	func	serial_close	void serial_close(int port, ushort flags)	C	inverse of serial_open (bit0 TX, bit8 RX)
+sub	ffe41c60	func	serial_write	ushort serial_write(int port, uchar *buf, ushort len)	C	copy to TX ring and kick transmitter; link_build_reply uses (0,0x31,0xD2)
+sub	ffe41dc8	func	serial_tx_ring_get	ushort serial_tx_ring_get(int port, uchar *dst, ushort n)	C	TXI/TEI callback: pull bytes from TX ring (desc 0xF070+0x18*port)
+sub	ffe41e76	func	serial_rx_ring_put	ushort serial_rx_ring_put(int port, uchar *src, ushort n)	C	RXI callback: push received bytes into RX ring
+sub	ffe41f31	func	serial_rx_ring_count	short serial_rx_ring_count(int port)	C	ring occupancy/free computation for RX ring
+sub	ffe41f91	func	serial_read	ushort serial_read(int port, uchar *dst, ushort n)	C	pop bytes from RX ring; link_rx_assemble_frame reads 1 byte to 0xF058
+sub	ffe42d69	func	sci2_set_format	void sci2_set_format(short *cfg)	C	SCI2 SMR/BRR from baud table FFE00118.. keyed by cfg[0]=baud/100 (5000 -> 500 kbit/s)
+sub	ffe42f16	func	sci2_tx_enable	void sci2_tx_enable(ushort port, void *cb)	C	SCI2_SCR|=TE, TX callback -> [0xF0D0]
+sub	ffe42f6e	func	sci2_tx_disable	void sci2_tx_disable(void)	C	SCI2_SCR&=0x5F, clears TX callback
+sub	ffe42f9c	func	sci2_rx_enable	void sci2_rx_enable(ushort port, void *cb)	C	SCI2_SCR|=RIE|RE, RX callback -> [0xF0D4]
+sub	ffe42ff4	func	sci2_rx_disable	void sci2_rx_disable(void)	C	SCI2_SCR&=0xAF, clears RX callback
+sub	ffe43023	func	sci2_tx_start	void sci2_tx_start(void)	C	if TIE clear: first byte from callback -> SCI2_TDR, set TIE|TEIE
+sub	ffe43075	func	sci2_eri_handler	void sci2_eri_handler(void)	C	GROUPBL0 bit5 (ERI2): clear ORER/FER/PER, count [0x5A254]
+sub	ffe430bb	func	sci2_rxi_isr	void sci2_rxi_isr(void)	C	vector 62 (RXI2): on error flags clear and count [0x5A258]; else RDR -> callback [0xF0D4]
+sub	ffe4313e	func	sci2_txi_isr	void sci2_txi_isr(void)	C	vector 63 (TXI2): next byte from callback [0xF0D0] -> TDR, else clear TIE
+sub	ffe4318c	func	sci2_tei_handler	void sci2_tei_handler(void)	C	GROUPBL0 bit4 (TEI2): refill or clear TIE/TEIE
+sub	ffe435c5	func	isr_groupbl0	void isr_groupbl0(void)	C	GRPBL0 (0x87630) dispatcher: SCI1/SCI2/SCI6 TEI/ERI handlers
+# ---- SD job layer ----
+sub	ffe6861a	func	sd_job_submit	void sd_job_submit(ushort *req)	C	request 0xEB28 -> job slot 0x22E8C (op,type,folder,dir FFE37414[folder],name+".dat",len,off,0x400 data); [0x9239]=4; dropped if busy
+sub	ffe688b4	func	sd_job_dispatch	short sd_job_dispatch(void)	C	per slot switch on type/op -> handlers; on error sets [0x9641]|=0x40 (op 0x12: |=0x08)
+sub	ffe68d8d	func	sd_job_write	short sd_job_write(char slot)	C	type 1 ops 1-3,5-9 (+0 op 0x11): build path I:\dir\name at 0x923B and job struct, call sd_write_file/sd_stream_write; [0xEF4A]=1 on success
+sub	ffe68f0b	func	sd_job_write_extbuf	short sd_job_write_extbuf(void)	I	type 4 ops 1-3: write from external buffer 0x070E1000, length [0x5A1D8]
+sub	ffe69056	func	sd_job_read_whole_file	short sd_job_read_whole_file(void)	C	op 0x12: read file in 1 KiB pieces into 0x070E1000
+sub	ffe69250	func	sd_job_read	short sd_job_read(void)	C	ops 0x0A-0x10: read via sd_stream_read/sd_read_file into slot buffer and 0xEB49; [0xEF49]=1
+sub	ffe69493	func	sd_job_file_size	short sd_job_file_size(void)	C	op 0x14 -> sd_file_size
+sub	ffe695d9	func	sd_job_rename	short sd_job_rename(void)	C	op 0x1E -> sd_rename
+sub	ffe696f1	func	sd_job_remove	short sd_job_remove(void)	C	op 0x28 -> sd_remove
+sub	ffe697da	func	sd_job_mkdir	short sd_job_mkdir(void)	C	op 0x32 -> sd_mkdir
+sub	ffe6988d	func	sd_job_dir_exists	short sd_job_dir_exists(void)	C	op 0x3C -> sd_dir_exists
+sub	ffe6993e	func	sd_job_rmdir	short sd_job_rmdir(void)	C	op 0x46 -> sd_rmdir
+sub	ffe699ee	func	sd_job_format	short sd_job_format(void)	C	op 0x50: sd_unmount_drive_i then sd_format_drive_i
+sub	ffe69ad9	func	sd_job_queue_compact	void sd_job_queue_compact(void)	I	queued job 0x5A -> sd_compact_start (Backup.bin compaction)
+sub	ffe6a513	func	sd_job_card_info	short sd_job_card_info(void)	C	op 0x6E: card type [0xE6BA] + total/free MB via sd_get_capacity_mb
+sub	ffe6a66c	func	sd_job_check_folders	short sd_job_check_folders(void)	C	op 0x64: sd_dir_exists for every FFE37414 entry
+sub	ffe6667b	func	sd_index_rebuild	void sd_index_rebuild(void)	C	card mount / op 0x73: create folders+management files, rebuild I:\FTM150\BACKUP\$index.dat (0x2D0 B), set clock from newest file
+sub	ffe6834e	func	sd_is_alnum	uchar sd_is_alnum(uchar c)	C	[0-9A-Za-z] test used by sd_index_rebuild
+sub	ffe683c9	func	sd_is_printable	uchar sd_is_printable(uchar c)	C	0x20..0x7E test used by sd_index_rebuild
+sub	ffe683f6	func	sd_repair_journal_reset	void sd_repair_journal_reset(void)	C	remove I:\LMREPAIR then fs_repair_journal_setup('I',4,..); [0xE1E4]=1
+sub	ffe6842c	func	sd_job_reset_on_removal	void sd_job_reset_on_removal(void)	C	card removed: invalidate caches, clear job buffers 0x9643/0x98C3, [0x963F]=1, [0x9640]=0
+sub	ffe66518	func	sd_job_tables_init	void sd_job_tables_init(void)	C	copy job slot templates FFE372F4/FFE37384 into 0x22E8C/0x22F1C, clear job state
+sub	ffe6b412	func	sd_task	void sd_task(void)	C	SD main-loop task: card-detect poll, mount->sd_index_rebuild, removal->re-init, run pending job ([0x9239]==4 -> sd_job_dispatch, 3 -> index)
+sub	ffe6be8e	func	sd_background_poll	void sd_background_poll(void)	C	runs pending compaction step ([0x249D0]==2) and QSO/WAV management jobs
+sub	ffe6b634	func	sd_subsystem_init	ushort sd_subsystem_init(void)	C	timer init, sd_fs_setup, sd_job_tables_init
+sub	ffe6b64c	func	sd_format_drive_i	short sd_format_drive_i(void)	C	fs_format('I') then fs_repair_journal_setup('I',4,..)
+sub	ffe6b687	func	sd_get_capacity_mb	short sd_get_capacity_mb(ushort *out)	C	out[0]=card type [0xE6BA], out+4 = total MB, out+8 = free MB (64-bit bytes >> 20)
+sub	ffe6b601	func	sd_get_status_byte	uchar sd_get_status_byte(void)	C	returns [0x9237] for link_build_reply
+sub	ffe6b610	func	bcd_from_byte	uchar bcd_from_byte(uchar v)	C	table FFE001F4[v] for v<100 (binary->BCD)
+sub	ffe6b712	func	sd_mkdir	short sd_mkdir(char *path)	C	wrapper of fs_mkdir
+sub	ffe6b738	func	sd_rmdir	short sd_rmdir(char *path)	C	wrapper of fs_rmdir
+sub	ffe6b75e	func	sd_dir_exists	uchar sd_dir_exists(char *path)	C	opendir+closedir; returns 1 = exists, 2 = missing
+sub	ffe6b78a	func	sd_write_file	short sd_write_file(short *job)	C	one-shot write: mode 0 "w", 1 "a", 2 "r+"+fseek; fwrite; fflush; fclose; short write -> [0x9640]|=2
+sub	ffe6b916	func	sd_stream_write	short sd_stream_write(short *job)	C	op 5 fopen "w" (retry once) -> [0x24E20]; ops 5-9 fwrite on it; ops 8/9 and 0x11 fclose
+sub	ffe6ba24	func	sd_read_file	short sd_read_file(short *job)	C	one-shot read: fopen "r", optional fseek, fread, fclose
+sub	ffe6bb4e	func	sd_stream_read	short sd_stream_read(short *job)	C	op 0xD fopen "r" -> [0x24E20]; 0xC/0xE/0xF fread (+fseek) on it
+sub	ffe6bcd5	func	sd_file_size	short sd_file_size(char *path, uint *size)	C	fopen "r", fs_fgetsize, fclose
+sub	ffe6bd3b	func	sd_rename	short sd_rename(char *old, char *new)	C	wrapper of fs_rename
+sub	ffe6bd66	func	sd_remove	short sd_remove(char *path)	C	wrapper of fs_remove
+sub	ffe6c752	func	sd_fclose_if_open	void sd_fclose_if_open(char *path, int *fp)	C	fclose when fp != NULL, errno on failure
+sub	ffe6cd48	func	sd_backup_bin_paths	void sd_backup_bin_paths(char *path)	C	file part ("\X") -> 0x24AEC, dir + "\Backup.bin" -> 0x24BEC
+sub	ffe6bd8c	func	sd_compact_start	short sd_compact_start(char *path, int a, int b)	C	opens path "r" and Backup.bin "a", saves state at 0x249D0 (=2)
+sub	ffe6c16c	func	sd_compact_step	void sd_compact_step(void)	C	copy kept 0x80-byte records to Backup.bin, then remove original and rename Backup.bin
+sub	ffe6a825	func	sd_rec_job_start	short sd_rec_job_start(void)	I	type 5/6 jobs: write I:\RECBACKUP journal (attr |3) for the file being recorded
+sub	ffe6ab94	func	sd_rec_job_end	short sd_rec_job_end(void)	I	end of recording job: delete I:\RECBACKUP
+sub	ffe6b1a5	func	sd_rec_recover	void sd_rec_recover(void)	I	on mount: if I:\RECBACKUP exists read path and repair that file
+sub	ffe6a4bd	func	sd_stream_job_close	short sd_stream_job_close(void)	I	called every link frame: if [0x923A] close the append-stream handle (ffe6dbc2)
+sub	ffe6a74f	func	sd_request_mgmt_job	short sd_request_mgmt_job(void)	C	if SD not busy ([0x9238] in {0,5,0xC}) set [0xE1E7]=5, else -1
+# ---- FS library: public API (lock/unlock + inner) ----
+sub	ffe44320	func	fs_lock	void fs_lock(void)	C	stub lock (no RTOS): returns constant 0x1F130
+sub	ffe44330	func	fs_unlock	int fs_unlock(void)	C	stub unlock, returns 0
+sub	ffe44175	func	fs_errno_hook	void fs_errno_hook(void)	C	empty hook called by errno setters
+sub	ffe4d2bd	func	fs_get_errno	int fs_get_errno(void)	C	returns [0x20980]
+sub	ffe44167	func	fs_get_errno2	int fs_get_errno2(void)	C	duplicate of fs_get_errno ([0x20980])
+sub	ffe4d2cb	func	fs_set_errno	void fs_set_errno(int err, int fp)	C	[0x20980]=err; also fp->+0x10 when fp != 0
+sub	ffe4d300	func	fs_set_errno_drv	void fs_set_errno_drv(int err)	C	[0x20980]=err (driver error path)
+sub	ffe4d326	func	fs_set_errno_ptr	void fs_set_errno_ptr(int err)	C	[0x20980]=err (pointer-returning APIs: fopen/opendir/readdir)
+sub	ffe535a0	func	fs_check_init	int fs_check_init(void)	C	-0x12 if no FILE table [0x20974], -0x11 if no volume [0x2097C], else 0
+sub	ffe443d2	func	fs_fopen	int *fs_fopen(char *path, char *mode)	C	public fopen ("r","w","a","r+"); inner fs_fopen_inner
+sub	ffe4440c	func	fs_fopen_inner	void fs_fopen_inner(char *path, char *mode, uchar *work)	C	validate path, find volume, open/create via ffe446dc, prefetch, "a" seeks to end; journals w/a/r+ when LMREPAIR active
+sub	ffe446dc	func	fs_fopen_core	int *fs_fopen_core(char *path, char *mode, uchar *work)	I	locked wrapper of ffe44757 (allocate FILE, look up/create dir entry)
+sub	ffe44757	func	fs_fopen_lookup	int *fs_fopen_lookup(char *path, char *mode, uchar *work)	I	FILE slot + directory search/create; 2528 bytes
+sub	ffe44299	func	fs_filebuf_acquire	void fs_filebuf_acquire(uint size)	C	claims the single static file buffer 0xF130 (<=64 KiB) via flag [0xE1E1]
+sub	ffe442e9	func	fs_filebuf_release	void fs_filebuf_release(uchar *buf)	C	clears [0xE1E1] when buf == 0xF130
+sub	ffe452a4	func	fs_fclose	int fs_fclose(int *fp)	C	public fclose; inner fs_fclose_inner
+sub	ffe452da	func	fs_fclose_inner	int fs_fclose_inner(int *fp)	C	flush file (ffe453fb), sync volume, free FILE slot
+sub	ffe453fb	func	fs_file_flush_close	int fs_file_flush_close(int *fp)	I	write buffered data and update dir entry on close
+sub	ffe45137	func	fs_dirent_update	int fs_dirent_update(int *fp)	I	update size/cluster/time of the file's directory entry
+sub	ffe456b4	func	fs_fflush	int fs_fflush(int *fp)	C	public fflush; inner fs_fflush_inner
+sub	ffe456ea	func	fs_fflush_inner	int fs_fflush_inner(int *fp)	C	flush file (ffe457eb), sync volume
+sub	ffe457eb	func	fs_file_flush	int fs_file_flush(int *fp)	I	write buffered data and dir entry (no close)
+sub	ffe4633b	func	fs_fread	uint fs_fread(uchar *buf, uint size, uint n, int *fp)	C	public fread; inner fs_fread_inner
+sub	ffe46384	func	fs_fread_inner	uint fs_fread_inner(uchar *buf, uint size, uint n, int *fp)	C	checks then ffe46471
+sub	ffe46471	func	fs_fread_core	uint fs_fread_core(int *fp, uchar *buf, uint len)	I	reads through file buffer / whole sectors (ffe467e1)
+sub	ffe4699d	func	fs_fwrite	uint fs_fwrite(uchar *buf, uint size, uint n, int *fp)	C	public fwrite; inner fs_fwrite_inner
+sub	ffe469e8	func	fs_fwrite_inner	uint fs_fwrite_inner(uchar *buf, uint size, uint n, int *fp)	C	checks, journal begin/end, ffe46b77/ffe46ca4
+sub	ffe46ca4	func	fs_fwrite_core	uint fs_fwrite_core(int *fp, uchar *buf, uint len)	I	allocate clusters, write through ffe46e1a
+sub	ffe477d9	func	fs_fseek	int fs_fseek(int *fp, int off, int whence)	C	public fseek (SEEK_SET=0 used by app); inner fs_fseek_inner
+sub	ffe47817	func	fs_fseek_inner	int fs_fseek_inner(int *fp, int off, int whence)	C	checks then fs_fseek_core
+sub	ffe4789d	func	fs_fseek_core	int fs_fseek_core(int *fp, int off, char whence, int work)	I	walks cluster chain to position; fopen "a" calls it with whence 2
+sub	ffe480db	func	fs_rename	int fs_rename(char *oldp, char *newp)	C	public rename; inner fs_rename_inner
+sub	ffe48115	func	fs_rename_inner	int fs_rename_inner(char *oldp, char *newp)	C	path checks then ffe4833f
+sub	ffe4880c	func	fs_remove	int fs_remove(char *path)	C	public remove; inner fs_remove_inner
+sub	ffe48842	func	fs_remove_inner	int fs_remove_inner(char *path, uchar *work)	C	path checks then ffe489a7 (delete entry, free chain)
+sub	ffe59690	func	fs_mkdir	int fs_mkdir(char *path)	C	public mkdir; inner fs_mkdir_inner
+sub	ffe596c6	func	fs_mkdir_inner	int fs_mkdir_inner(char *path)	C	path checks then ffe5982b
+sub	ffe5982b	func	fs_mkdir_core	int fs_mkdir_core(int vol, char *path, uchar *work)	I	create dir entry + cluster with "." and ".." (ffe59bd1)
+sub	ffe59d14	func	fs_rmdir	int fs_rmdir(char *path)	C	public rmdir; inner fs_rmdir_inner
+sub	ffe59d4a	func	fs_rmdir_inner	int fs_rmdir_inner(char *path)	I	opens the dir, checks it is empty with readdir core, deletes entry
+sub	ffe5a195	func	fs_opendir	int *fs_opendir(char *path)	C	public opendir -> DIR* (5 slots x 0x24C at 0x21F90); inner fs_opendir_inner
+sub	ffe5a1cb	func	fs_opendir_inner	int *fs_opendir_inner(char *path)	C	path checks then ffe5a317
+sub	ffe5a706	func	fs_closedir	int fs_closedir(int *dir)	C	closedir; inner ffe5a715
+sub	ffe5a715	func	fs_closedir_inner	int fs_closedir_inner(int *dir)	C	validate DIR (ffe4d363) and free slot
+sub	ffe5a780	func	fs_readdir	int *fs_readdir(int *dir)	C	public readdir -> dirent (name at +0x0A); inner fs_readdir_inner
+sub	ffe5a7b6	func	fs_readdir_inner	int *fs_readdir_inner(int *dir)	C	validate DIR then ffe5a805/ffe5a844
+sub	ffe5a844	func	fs_readdir_core	int fs_readdir_core(int *dir)	I	reads next 32-byte entry, assembles LFN, formats 8.3 name
+sub	ffe55b6d	func	fs_stat	int fs_stat(char *path, uchar *st)	C	public stat (size, attr, struct tm date); inner fs_stat_inner
+sub	ffe55ba7	func	fs_stat_inner	int fs_stat_inner(char *path, uchar *st)	C	path checks then ffe55c4c
+sub	ffe55df2	func	fs_chmod	int fs_chmod(char *path, uint attr)	I	set FAT attribute byte; used with attr|3 on I:\RECBACKUP; inner ffe55e2c
+sub	ffe55e2c	func	fs_chmod_inner	int fs_chmod_inner(char *path, uint attr)	I	path checks then ffe55fa2
+sub	ffe56d5c	func	fs_ftruncate	int fs_ftruncate(int *fp, uint size)	I	set file length (extend/allocate); used when creating LMREPAIR journal; inner ffe56da1/ffe56e2d
+sub	ffe571c2	func	fs_fgetsize	int fs_fgetsize(int *fp, uint *size)	C	copies 4 bytes at fp+0x2C (file size)
+sub	ffe5725d	func	fs_get_total_space	int fs_get_total_space(char drive, uint *hi, uint *lo)	I	64-bit total bytes of drive (sd_get_capacity_mb)
+sub	ffe5741a	func	fs_get_free_space	int fs_get_free_space(char drive, uint *hi, uint *lo)	I	64-bit free bytes (counts free clusters via ffe5750c)
+sub	ffe5750c	func	fs_count_free_clusters	int fs_count_free_clusters(char drive, uint *a, uint *b)	I	per FAT type scanners ffe5758f/ffe57743/ffe57882
+sub	ffe57aaa	func	fs_format	int fs_format(char drive)	I	public format (op 0x50); inner ffe57ae0 -> ffe57b5e writes boot sector/FAT/root
+sub	ffe5408a	func	fs_repair_journal_setup	int fs_repair_journal_setup(char drive, short nsect, char *work)	I	CORRECTED (was "mount"): opens/creates X:\LMREPAIR (nsect*512 B), replays it if valid (ffe544c9), sets vol+0x6C bit4 (journal on)
+sub	ffe540cf	func	fs_repair_journal_setup_inner	int fs_repair_journal_setup_inner(char drive, short nsect, char *work, uchar *buf)	I	see fs_repair_journal_setup
+sub	ffe543a3	func	fs_repair_journal_create	int fs_repair_journal_create(int vol, short nsect, uchar *buf, int work)	I	fopen + fs_ftruncate + fs_chmod on LMREPAIR file
+sub	ffe44271	func	fs_journal_begin	int fs_journal_begin(void)	I	called before modifying ops (fwrite, w/a/r+ fopen, remove, rename, mkdir...) when journal active
+sub	ffe4427c	func	fs_journal_end	int fs_journal_end(void)	I	pairs with fs_journal_begin
+# ---- FS library: volumes, mount, caches ----
+sub	ffe535ca	func	fs_init	void fs_init(uchar *files, short nfiles, uchar *dirs, short ndirs)	C	clears FILE (0x468 each) and DIR (0x24C each) tables, stores ptrs at 0x20974/0x20978
+sub	ffe536ff	func	fs_attach_drive	int fs_attach_drive(int *vol, char letter, void *drv, int arg, char removable, uint secsize)	C	init 0x70-byte volume, link into list [0x2097C], call driver cmd 5 (init) and, if not removable, cmd 7 (mount)
+sub	ffe53ad6	func	fs_mount	int fs_mount(int *vol)	C	driver cmd 7 (card init + read MBR/BPB), checks FS type/cluster size, FAT32 free-cluster hint, sets vol+0x58 bit7 (mounted)
+sub	ffe53bfb	func	fs_unmount	int fs_unmount(int *vol)	C	driver cmd 8, clears vol+0x58 bit7
+sub	ffe53d30	func	fs_vol_clear_geometry	void fs_vol_clear_geometry(int *vol)	C	zero BPB-derived fields before mount
+sub	ffe4d3ca	func	fs_find_volume	int fs_find_volume(uchar letter, int **out)	C	search volume list [0x2097C] by drive letter (vol+0x11)
+sub	ffe4d408	func	fs_check_mounted	int fs_check_mounted(int *vol)	C	-0x13 if removable (bit0) and not mounted (bit7)
+sub	ffe4d43d	func	fs_check_write_protect	int fs_check_write_protect(int *vol)	C	-0x3A if vol+0x58 bit5 (card write protected)
+sub	ffe4d341	func	fs_check_file	int fs_check_file(int *fp)	C	FILE valid: -? if NULL or fp+0x442 (in use) is 0
+sub	ffe4d363	func	fs_check_dir	int fs_check_dir(int *dir)	C	-0xD if NULL, -6 if dir+4 is 0
+sub	ffe4d4bd	func	fs_dev_read	int fs_dev_read(int *vol, uint sector, uchar *buf, ushort count)	C	driver call vol+0x18 (vol, 1=read, sector, buf, count); -8 on error
+sub	ffe4d54e	func	fs_dev_write	int fs_dev_write(int *vol, uint sector, uchar *buf, ushort count)	C	driver call vol+0x18 (vol, 2=write, ...); -9 on error
+sub	ffe4d491	func	fs_sector_to_cluster	uint fs_sector_to_cluster(int *vol, uint sector)	C	(sector - data_start)/spc + 2
+sub	ffe4d458	func	fs_cluster_to_sector	uint fs_cluster_to_sector(int *vol, uint cluster)	C	data_start + (cluster-2)*spc; data_start = rsvd + nfat*fatsz + rootents*32/secsize
+sub	ffe4d383	func	fs_is_cluster_last_sector	int fs_is_cluster_last_sector(int *vol, uint sector)	I	tests whether sector is the last in its cluster
+sub	ffe4a692	func	fs_set_fat_cache	void fs_set_fat_cache(int *vol, uchar *buf, uint size, ushort nsect)	C	FAT sector cache buffer (entries 0x206*n) -> vol+0x44/+0x48/+0x4A; drive I uses 0x1E84, 0x3296 B, 5
+sub	ffe4a6b6	func	fs_set_fat_cache_inner	void fs_set_fat_cache_inner(int *vol, uchar *buf, uint size, ushort nsect)	C	see fs_set_fat_cache
+sub	ffe4aa0a	func	fs_set_data_cache	void fs_set_data_cache(int *vol, uchar *buf, uint size, ushort nsect)	C	data/dir sector cache (entries 0x208*n, >=3) -> vol+0x4C/+0x50/+0x52; drive I uses 0x511A, 0x4100 B, 8
+sub	ffe4a764	func	fs_fat_cache_lookup	ushort fs_fat_cache_lookup(int *vol, uint sector)	I	returns 1-based cache slot holding sector, 0 if miss
+sub	ffe4a7e5	func	fs_fat_cache_load	int fs_fat_cache_load(int *vol, uint sector, short *slot)	I	evict (write back if dirty) and read FAT sector
+sub	ffe4a962	func	fs_fat_cache_touch	void fs_fat_cache_touch(int *vol, ushort slot)	I	LRU update
+sub	ffe4aaff	func	fs_data_cache_lookup	ushort fs_data_cache_lookup(int *vol, uint sector)	I	returns 1-based slot or 0
+sub	ffe4ab96	func	fs_data_cache_load	int fs_data_cache_load(int *vol, uint sector, short *slot)	I	evict (write back dirty) and read sector
+sub	ffe4ae6a	func	fs_data_cache_touch	void fs_data_cache_touch(int *vol, ushort slot)	I	LRU update
+sub	ffe4b07a	func	fs_sync_volume	int fs_sync_volume(int *vol)	C	flush FAT cache (ffe4b0b0) then data cache (ffe4b199)
+sub	ffe4b0b0	func	fs_fat_cache_flush	int fs_fat_cache_flush(int *vol)	I	write dirty FAT sectors
+sub	ffe4b199	func	fs_data_cache_flush	int fs_data_cache_flush(int *vol)	I	write dirty data/dir sectors
+sub	ffe4b2bd	func	fs_invalidate_caches	int fs_invalidate_caches(int *vol)	C	zero both cache buffers (card removed / remount)
+sub	ffe4e8d5	func	fs_read_sector_cached	int fs_read_sector_cached(int *vol, uint sector, uchar **pbuf)	C	via data cache, or direct fs_dev_read when no cache
+sub	ffe4e967	func	fs_write_sector_cached	int fs_write_sector_cached(int *vol, uint sector, uchar *buf)	C	marks data-cache slot dirty (bit15), or direct fs_dev_write
+sub	ffe4ea06	func	fs_read_root_sector	int fs_read_root_sector(int *vol, int idx, uchar **pbuf)	C	FAT12/16 fixed root directory sector read
+sub	ffe4ea57	func	fs_write_root_sector	int fs_write_root_sector(int *vol, int idx, uchar *buf)	C	FAT12/16 fixed root directory sector write
+# ---- FS library: FAT / FAT chain / boot sector ----
+sub	ffe52363	func	fs_detect_type_bpb	void fs_detect_type_bpb(int *vol, uchar *sec)	C	"EXFAT"@3 -> '@', "FAT32"@0x52 -> ' ', "FAT12"/"FAT16"@0x36 -> 0x0C/0x10 into vol+0x10
+sub	ffe525aa	func	fs_parse_mbr	void fs_parse_mbr(int *vol, uchar *sec)	C	55AA check; partition 1 LBA @0x1C6 -> vol+0x30; type 7/1/4,6,0E/0B,0C -> FS type; no MBR -> fs_detect_type_bpb
+sub	ffe5247f	func	fs_parse_bpb	void fs_parse_bpb(int *vol, uchar *sec)	C	FS type, spc, reserved, nFATs, root entries, total sectors, FAT size, FAT32 root cluster/FSInfo sector
+sub	ffe523f5	func	fs_parse_fsinfo	void fs_parse_fsinfo(int *vol, char *sec)	C	"RRaA"/"rrAa"/55AA -> free count vol+0x3C, next free vol+0x40
+sub	ffe52926	func	fs_fat_access	uint fs_fat_access(int *vol, uint clus, uint val, char rw, int work)	C	read ('r') or write ('w') FAT12/16 entry; FAT32 via fs_fat32_read/fs_fat32_write
+sub	ffe528d8	func	fs_fat_access_locked	int fs_fat_access_locked(int *vol, uint *out, uint clus, uint val, char rw, int work)	C	FAT lock + fs_fat_access
+sub	ffe52687	func	fs_fat_read_sector	int fs_fat_read_sector(int *vol, uint idx, uchar **pbuf, int work)	C	FAT sector idx (relative) via FAT cache or direct read
+sub	ffe52741	func	fs_fat_write_sector	int fs_fat_write_sector(int *vol, uint idx, uchar *buf)	C	marks FAT cache dirty, or writes to FAT1 and FAT2 directly
+sub	ffe53127	func	fs_fat32_read	uint fs_fat32_read(int *vol, uint clus, int work)	C	32-bit FAT entry read
+sub	ffe53191	func	fs_fat32_write	int fs_fat32_write(int *vol, uint clus, uint val, int work)	C	32-bit FAT entry write
+sub	ffe52821	func	fs_fat_free_chain	int fs_fat_free_chain(int *vol, uint clus, int work)	C	zero every entry of a chain, FAT32 free count +1 each
+sub	ffe527ec	func	fs_fat_free_chain_locked	int fs_fat_free_chain_locked(int *vol, uint clus, int work)	C	FAT lock + fs_fat_free_chain
+sub	ffe52bcf	func	fs_fat_alloc_cluster	int fs_fat_alloc_cluster(int *vol, uint prev, int work)	C	find free entry from hint vol+0x28, mark EOC, link prev->new (FAT32 -> ffe530b0)
+sub	ffe52b7c	func	fs_fat_alloc_cluster_locked	int fs_fat_alloc_cluster_locked(int *vol, uint prev, uint *out, int work)	C	FAT lock + fs_fat_alloc_cluster
+sub	ffe530b0	func	fs_fat32_alloc_cluster	int fs_fat32_alloc_cluster(int *vol, uint prev, int work)	C	ffe52f7b + write 0x0FFFFFFF, free count -1, link prev
+sub	ffe52f7b	func	fs_fat32_find_free	int fs_fat32_find_free(int *vol, uint *out, int work)	C	scan FAT32 for a zero entry from hint vol+0x28, wrap once
+sub	ffe53203	func	fs_fat32_find_free_run	int fs_fat32_find_free_run(int *vol, uint *out, int n, int work)	C	find n contiguous free clusters; fs_mount uses n=4 to seed vol+0x28
+sub	ffe52d5a	func	fs_fat_next_cluster	int fs_fat_next_cluster(int *vol, uint clus, uint *next, int work)	C	FAT lock, read entry; >=0x0FFFFFF7 -> 0 (end)
+sub	ffe52e42	func	fs_next_sector_read	int fs_next_sector_read(int *vol, int sector, int *next, int work)	C	next sector, following chain at cluster end (0 = end)
+sub	ffe52db2	func	fs_next_sector_alloc	int fs_next_sector_alloc(int *vol, int sector, int *next, int work)	C	as fs_next_sector_read but allocates a new cluster at chain end
+sub	ffe52ed2	func	fs_fsinfo_write	int fs_fsinfo_write(int *vol, int work)	C	FAT lock + ffe52f03
+sub	ffe52f03	func	fs_fsinfo_write_inner	void fs_fsinfo_write_inner(int *vol, int work)	C	FAT32: read FSInfo sector, store free count (+0x1E8) and next free (+0x1EC), write back
+# ---- FS library: names / paths ----
+sub	ffe4e7d3	func	fs_path_validate	int fs_path_validate(char *path)	C	needs "X:\", <=0x102 chars, no illegal chars in any component
+sub	ffe4e646	func	fs_path_next_component	void fs_path_next_component(char *p, char *out)	C	copies component after '\' (SJIS aware)
+sub	ffe4e71d	func	fs_name_check_illegal	int fs_name_check_illegal(char *name)	C	rejects chars from [0x5A25C] (\/:*?"<>| table)
+sub	ffe4ee22	func	fs_is_lfn_only_char	int fs_is_lfn_only_char(char *c)	C	char in "+,;=[]" (FFE8FB8C)
+sub	ffe4f080	func	fs_make_short_name	void fs_make_short_name(char *lfn, char *sfn, char *tail)	I	derive 8.3 name, flags need for LFN entries
+sub	ffe4ee7c	func	fs_utoa_dec	void fs_utoa_dec(char *out, uint v)	C	decimal string of v (<=999999), used for ~N tails
+sub	ffe4dc08	func	fs_dir_find	int fs_dir_find(int *vol, uint clus, uchar *name, char *sfn, char f, uint *a, uint *b, int work)	I	scan a directory for a name (SFN strnicmp 11, LFN attr 0x0F entries)
+sub	ffe4d637	func	fs_dir_create_entry	int fs_dir_create_entry(int *vol, uchar *name, uchar *a, char b, uchar c, uint *d, int work)	I	create SFN(+LFN) entries in a directory
+sub	ffe5c1e6	func	sjis_is_lead_byte	int sjis_is_lead_byte(uchar c)	C	0x81-0x9F or 0xE0-0xFC
+sub	ffe5c238	func	sjis_to_ucs2	ushort sjis_to_ucs2(uchar *p)	C	SJIS char -> UCS-2 via tables FFE2F5A8/FFE33322
+sub	ffe5c357	func	sjis_str_to_ucs2be	void sjis_str_to_ucs2be(uchar *src, uchar *dst, uchar *has_dbcs)	C	string conversion for LFN entries
+sub	ffe5c3e1	func	ucs2_to_sjis	void ucs2_to_sjis(uchar *dst, uchar *src)	C	reverse table search
+sub	ffe5c530	func	sjis_normalize_nec	void sjis_normalize_nec(uchar *s)	C	maps NEC special / IBM-ext SJIS codes (0x8790.., 0xED40..) to standard codes
+sub	ffe520e6	func	ucs2_upcase	ushort ucs2_upcase(ushort c)	I	case fold for UCS-2 (byte-swapped units)
+sub	ffe52269	func	ucs2_stricmp	int ucs2_stricmp(ushort *a, ushort *b)	I	case-insensitive UCS-2 compare using ucs2_upcase
+# ---- FS library private string/memory helpers (verified) ----
+sub	ffe5ca8c	func	fs_memcpy	void fs_memcpy(uchar *dst, uchar *src, uint n)	C	byte copy
+sub	ffe5cac5	func	fs_memset	void fs_memset(uchar *dst, uchar c, uint n, uint blk)	C	byte fill, or 32-byte word fill when aligned and n==blk
+sub	ffe5cbaa	func	fs_memmove	void fs_memmove(uchar *dst, uchar *src, uint n)	C	overlap-safe copy
+sub	ffe5cc3c	func	fs_strlen	uint fs_strlen(char *s)	C	length
+sub	ffe5d1b4	func	fs_strlen2	uint fs_strlen2(char *s)	C	second copy of strlen
+sub	ffe5cc80	func	fs_strcpy	char *fs_strcpy(char *dst, char *src)	C	copy incl. NUL
+sub	ffe5ccaa	func	fs_strncpy	void fs_strncpy(char *dst, char *src, uint n)	C	strncpy semantics (NUL pads)
+sub	ffe5cd73	func	fs_strchr	char *fs_strchr(char *s, char c)	C	first c or NULL
+sub	ffe5cda9	func	fs_toupper	int fs_toupper(char c)	C	a-z -> A-Z
+sub	ffe5cddb	func	fs_tolower	int fs_tolower(char c)	C	A-Z -> a-z
+sub	ffe5ce0d	func	fs_stricmp	int fs_stricmp(char *a, char *b)	C	case-insensitive compare
+sub	ffe5cf4c	func	fs_strnicmp	int fs_strnicmp(char *a, char *b, uint n)	C	case-insensitive compare, n chars
+sub	ffe5cfd5	func	fs_strlwr_sjis	void fs_strlwr_sjis(uchar *s)	C	lowercase skipping SJIS double-byte chars
+sub	ffe5d1e0	func	fs_itoa	void fs_itoa(int v, char *buf, uint radix)	C	radix 2..36, '-' for negative base 10
+sub	ffe5d054	func	fs_utoa_digits	void fs_utoa_digits(uint v, char *buf, uint radix)	C	recursive digit emitter for fs_itoa
+sub	ffe5d29d	func	st_le16	void st_le16(uchar *p, ushort v)	C	store little-endian u16 (unaligned)
+sub	ffe5d2c0	func	ld_le16	ushort ld_le16(uchar *p)	C	load little-endian u16 (unaligned)
+sub	ffe5d2ed	func	st_le32	void st_le32(uchar *p, uint v)	C	store little-endian u32 (unaligned)
+sub	ffe5d334	func	ld_le32	uint ld_le32(uchar *p)	C	load little-endian u32 (unaligned)
+# ---- C runtime (CC-RX string instructions) ----
+sub	ffe8d269	func	strcpy	char *strcpy(char *dst, char *src)	C	SMOVU with R3=-1
+sub	ffe8d273	func	strrchr	char *strrchr(char *s, char c)	C	last occurrence
+sub	ffe8d28c	func	memcmp	int memcmp(uchar *a, uchar *b, uint n)	C	byte compare, returns difference
+sub	ffe8d2b0	func	memcpy	void *memcpy(void *dst, void *src, uint n)	C	SMOVF
+# ---- SD driver glue (FS <-> card) ----
+sub	ffe612c6	func	sd_fs_setup	void sd_fs_setup(void)	C	fs_init(0x20988 x5 FILE, 0x21F90 x5 DIR) then sd_attach_drive_i(0x22B0C,'I',sd_drv_entry,0x1E84,0x511A)
+sub	ffe61364	func	sd_attach_drive_i	void sd_attach_drive_i(int *vol, char letter, void *drv, uchar *fatbuf, uchar *databuf)	C	fs_attach_drive(removable, 512 B sectors) + FAT cache 0x3296/5 + data cache 0x4100/8
+sub	ffe61283	func	sd_drv_entry	int sd_drv_entry(int *vol, int cmd, uint sector, uchar *buf, ushort count)	C	driver callback stored at vol+0x18: ctx 0x22E78 = {&card 0x22B7C, &ops FFE37008}
+sub	ffe63035	func	sd_drv_dispatch	int sd_drv_dispatch(int *vol, int cmd, uint sector, uchar *buf, ushort count, int *ctx)	C	cmd 1 read, 2 write (need card present bit6), 5 init, 7 mount, 8 unmount, 9 card-present
+sub	ffe62cef	func	sd_drv_read	int sd_drv_read(int *vol, uint sector, uchar *buf, ushort count, int *ctx)	C	range check vs vol+0x14, add partition LBA vol+0x30, up to 3 tries of sd_read_sectors
+sub	ffe62d5c	func	sd_drv_write	int sd_drv_write(int *vol, uint sector, uchar *buf, ushort count, int *ctx)	C	as sd_drv_read with sd_write_sectors
+sub	ffe62ff6	func	sd_drv_init	int sd_drv_init(int *vol, int *ctx)	C	sdhi_hw_init then sd_drv_register_volume; vol+0x24 = ctx
+sub	ffe62e74	func	sd_card_mount	int sd_card_mount(int *vol, int *ctx)	C	card detect, up to 3x: reset, identify, CSD/CID, select+CMD16, bus width/hi-speed, read MBR/BPB; set vol+0x58 bit7, WP -> bit5
+sub	ffe62fd6	func	sd_drv_unmount	int sd_drv_unmount(int *vol, int *ctx)	C	stop clock, clear vol+0x58 bit7 with card-detect IRQ masked
+sub	ffe62ce1	func	sd_drv_card_present	int sd_drv_card_present(int *ctx)	C	ops+8 (sdhi_card_detect)
+sub	ffe62dc9	func	sd_read_mbr_bpb	int sd_read_mbr_bpb(int *vol, int *ctx)	C	read LBA0 -> fs_parse_mbr, boot sector -> fs_parse_bpb, FAT32 FSInfo -> fs_parse_fsinfo
+sub	ffe61019	func	sd_drv_register_volume	int sd_drv_register_volume(int *vol, uchar slot)	C	[0x20984+4*slot]=vol, [0x22E80]=0, unmask SDIMSK1 CD bits
+sub	ffe610da	func	sd_poll_card	void sd_poll_card(uchar slot)	C	card present & not mounted -> fs_mount ([0xE1E2]=1); gone & mounted -> fs_unmount ([0xE1E2]=0)
+sub	ffe611c3	func	sd_unmount_drive_i	void sd_unmount_drive_i(uchar slot)	C	fs_unmount(volume of slot)
+sub	ffe61415	func	sd_invalidate_drive_i	void sd_invalidate_drive_i(void)	C	fs_invalidate_caches(0x22B0C)
+sub	ffe61048	func	sd_card_detect_handler	void sd_card_detect_handler(void)	C	SDSTS1 bit4 CDIN -> vol+0x58|=0x40, bit3 CDRM -> clear; [0x22E80] card-in flag
+sub	ffe64d91	func	isr_groupbl1	void isr_groupbl1(void)	C	vector 111 (GROUPBL1) -> sd_card_detect_handler (SDHI CDETI)
+sub	ffe60fff	func	sd_cd_irq_disable	void sd_cd_irq_disable(void)	C	IER0D bit7 (vector 111) off
+sub	ffe6100d	func	sd_cd_irq_enable	void sd_cd_irq_enable(void)	C	IER0D bit7 (vector 111) on
+# ---- SD card protocol (SD Physical Layer) ----
+sub	ffe6299e	func	sd_card_identify	int sd_card_identify(int *ctx)	C	CMD0, CMD8/ACMD41 (v2, HCS) or ACMD41/CMD1 (v1/MMC), CMD2, CMD3; card type -> card+0x2C0 and [0xE6BA] (1 = SDSC/v1, 2 = SDHC)
+sub	ffe61484	func	sd_cmd0_go_idle	int sd_cmd0_go_idle(int *ctx)	C	CMD0 up to 3 tries
+sub	ffe61654	func	sd_init_v2	int sd_init_v2(int *ctx)	C	CMD8 arg 0x1AA, CMD5 probe, CMD55+ACMD41 arg 0x40FF8000 until ready; CCS -> high capacity
+sub	ffe614da	func	sd_init_v1_or_mmc	int sd_init_v1_or_mmc(int *ctx)	C	CMD55+ACMD41 arg 0x00FF8000, else CMD1 (MMC)
+sub	ffe61819	func	sd_cmd11_voltage_switch	int sd_cmd11_voltage_switch(int *ctx)	I	CMD11 (only if card+0x2C0 bit2)
+sub	ffe618f4	func	sd_cmd2_all_send_cid	int sd_cmd2_all_send_cid(int *ctx)	C	CMD2, R2 -> card+0x211
+sub	ffe61963	func	sd_cmd3_get_rca	int sd_cmd3_get_rca(int *ctx)	C	CMD3 -> RCA card+0x2AA
+sub	ffe62ad0	func	sd_read_csd_cid	int sd_read_csd_cid(int *ctx)	C	CMD9 + CSD decode (SD ffe61adc / MMC ffe61b9b) + CMD10
+sub	ffe61a6b	func	sd_cmd9_send_csd	int sd_cmd9_send_csd(int *ctx)	C	CMD9, R2 -> card+0x201
+sub	ffe61c39	func	sd_cmd10_send_cid	int sd_cmd10_send_cid(int *ctx)	C	CMD10, R2 -> card+0x211
+sub	ffe61dd4	func	sd_cmd13_send_status	int sd_cmd13_send_status(int *ctx)	C	CMD13 with RCA
+sub	ffe61e4f	func	sd_check_card_state	int sd_check_card_state(int *ctx)	I	CMD13 and card-state (bits 9-12) checks before transfers
+sub	ffe6207c	func	sd_cmd7_select	int sd_cmd7_select(short rca, int *ctx)	C	CMD7 select (RCA<<16) or deselect (0)
+sub	ffe62b38	func	sd_select_set_blocklen	int sd_select_set_blocklen(short rca, ushort len, ushort cnt, int *ctx)	C	CMD7 then CMD16 (0x200)
+sub	ffe61f5f	func	sd_acmd51_read_scr	int sd_acmd51_read_scr(int *ctx)	C	CMD55+ACMD51, 8 bytes -> card+0x221
+sub	ffe62b8b	func	sd_get_bus_width	int sd_get_bus_width(int *ctx)	C	read SCR; 4-bit if SCR bus-width bit 2 -> card+0x2AC=2
+sub	ffe6212b	func	sd_acmd6_set_bus_width	int sd_acmd6_set_bus_width(int *ctx)	C	CMD55+ACMD6 arg card+0x2AC
+sub	ffe621c6	func	sd_acmd13_sd_status	int sd_acmd13_sd_status(int *ctx)	C	CMD55+ACMD13, 64 bytes -> card+0x229
+sub	ffe628be	func	sd_cmd6_switch_func	int sd_cmd6_switch_func(uint arg, int *ctx)	C	CMD6, 64-byte status -> card+0x269
+sub	ffe622e4	func	sd_set_high_speed	int sd_set_high_speed(int *ctx)	I	CMD6 query/switch sequence (ffe62355/ffe6246d/ffe625d7)
+sub	ffe62bbf	func	sd_read_sectors	int sd_read_sectors(uint lba, uchar *buf, ushort n, int *ctx)	C	byte address (lba<<9) unless SDHC, status check, ops+0x58 (CMD17/18)
+sub	ffe62c45	func	sd_write_sectors	int sd_write_sectors(uint lba, uchar *buf, ushort n, int *ctx)	C	write-protect check, byte/block address, ops+0x60 (CMD24/25)
+# ---- SDHI host driver (ops table FFE37008) ----
+sub	ffe643cc	func	sdhi_set_clock	void sdhi_set_clock(short mode)	C	waits SDSTS2 SCLKDIVEN; SDCLKCR = 0x140 (init, PCLK/256) / 0x101 / 0x100
+sub	ffe64489	func	sdhi_clock_stop	void sdhi_clock_stop(void)	C	SDCLKCR = 0x200
+sub	ffe644bc	func	sdhi_card_detect	int sdhi_card_detect(void)	C	SDSTS1 bit5 (CD pin) -> 0 present, -6 absent
+sub	ffe644d8	func	sdhi_write_protect	int sdhi_write_protect(void)	C	stub: always 0 (no WP)
+sub	ffe6450b	func	sdhi_soft_reset	int sdhi_soft_reset(void)	C	SDRST = 0 then 1
+sub	ffe64533	func	sdhi_set_bus_width	void sdhi_set_bus_width(int w)	C	SDOPT = 0x40EE (4-bit) or 0xC0EE (1-bit)
+sub	ffe64571	func	sdhi_wait_event	int sdhi_wait_event(char ev)	C	1 resp end, 2 access end (SDSTS1); 3 BRE, 4 BWE (SDSTS2); error -> reset
+sub	ffe646c5	func	sdhi_issue_cmd	void sdhi_issue_cmd(uchar cmd, char app, uint arg)	C	clear status, SDARG=arg, SDCMD = table FFE36C9C[cmd] (ACMD FFE36D1C)
+sub	ffe647b6	func	sdhi_wait_resp	int sdhi_wait_resp(void)	C	sdhi_wait_event(1)
+sub	ffe647df	func	sdhi_send_cmd	int sdhi_send_cmd(uchar cmd, char app, uint arg)	C	ops+0x48: issue + wait response
+sub	ffe64801	func	sdhi_get_response	int sdhi_get_response(short type, int card)	C	ops+0x4C: SDRSP10..76 -> card+0x2B0 (R1/R3/R6/R7 or 16-byte R2)
+sub	ffe64905	func	sdhi_set_block_len	int sdhi_set_block_len(ushort len, ushort cnt, int card)	C	SDSIZE, SDBLKCNT, SDSTOP.SEC, CMD16
+sub	ffe64983	func	sdhi_cmd12_stop	int sdhi_cmd12_stop(int card)	C	CMD12 up to 3 tries
+sub	ffe64a0a	func	sdhi_read_blocks	int sdhi_read_blocks(uint addr, uchar *buf, ushort n, int card)	C	ops+0x58; n==2 split in two single reads; reset on error
+sub	ffe64a81	func	sdhi_read_blocks_dma	int sdhi_read_blocks_dma(uint addr, uchar *buf, ushort n, int card)	C	CMD17/CMD18, R1 error mask FFE37090, DMA from SDBUFR
+sub	ffe64b81	func	sdhi_read_fifo	void sdhi_read_fifo(uchar *buf, ushort n)	C	ops+0x5C: PIO read of SDBUFR (registers/SCR/status)
+sub	ffe64be7	func	sdhi_write_blocks	int sdhi_write_blocks(uint addr, uchar *buf, ushort n, int card)	C	ops+0x60; reset on error
+sub	ffe64c0b	func	sdhi_write_blocks_dma	int sdhi_write_blocks_dma(uint addr, uchar *buf, ushort n, int card)	C	CMD24/CMD25, R1 mask FFE370A0, DMA to SDBUFR
+sub	ffe649e0	func	sdhi_reset_keep_cfg	void sdhi_reset_keep_cfg(void)	C	soft reset preserving SDCLKCR and SDOPT
+sub	ffe64d0b	func	sdhi_hw_init	int sdhi_hw_init(void)	C	ops+0x64: pin setup, SDRST, DMAC3 init
+sub	ffe64db7	func	sdhi_pin_init	void sdhi_pin_init(void)	C	PMR/MPC PFS=0x1A on P75-P77, P80-P81, PC2-PC4; GENBL1 bit3 (card detect)
+sub	ffe6430d	func	sdhi_dma_read	void sdhi_dma_read(uchar *dst, ushort n)	C	DMAC3 SDBUFR->dst, SDDMAEN, wait DMAC3 event
+sub	ffe64367	func	sdhi_dma_write	void sdhi_dma_write(uchar *src, ushort n)	C	DMAC3 src->SDBUFR, SDDMAEN, wait DMAC3 event
+sub	ffe64f07	func	dmac3_init	int dmac3_init(void)	C	DMRSR3=44 (SDHI buffer request), IER/IPR for vectors 44 and 123, DMAST=1
+sub	ffe64fb2	func	dmac3_setup_rx	void dmac3_setup_rx(uchar *dst, uint src, ushort blocks)	C	block mode, 0x80 words per block
+sub	ffe6504c	func	dmac3_setup_tx	void dmac3_setup_tx(uint dst, uchar *src, ushort blocks)	C	block mode, 0x80 words per block
+sub	ffe65010	func	dmac3_wait_rx	void dmac3_wait_rx(void)	C	poll DMSTS3.ACT then DMCNT3=0
+sub	ffe650ac	func	dmac3_wait_tx	void dmac3_wait_tx(void)	C	poll DMSTS3.ACT then DMCNT3=0
+sub	ffe64fa2	func	dmac3_clear_end	void dmac3_clear_end(void)	C	DMSTS3 &= ~DTIF
+sub	ffe643c1	func	dmac3_end_handler	void dmac3_end_handler(void)	C	clear DTIF, set event bit 4
+sub	ffe64ef9	func	isr_dmac3	void isr_dmac3(void)	C	vector 123 (DMAC3I)
+sub	ffe64d51	func	sdhi_bufreq_handler	void sdhi_bufreq_handler(void)	C	clears SDSTS2 BRE/BWE
+sub	ffe64d9f	func	isr_sdhi_sbfai	void isr_sdhi_sbfai(void)	I	vector 44 (also DMAC3 trigger): SDHI buffer access interrupt
+sub	ffe650e8	func	sd_evt_clear	int sd_evt_clear(void)	C	[0x5A2D0] = 0
+sub	ffe650fa	func	sd_evt_set	void sd_evt_set(uint bits)	C	[0x5A2D0] |= bits
+sub	ffe6510c	func	sd_evt_wait_clear	void sd_evt_wait_clear(uint bits, int timeout)	C	wait then clear bits
+sub	ffe65130	func	sd_evt_wait	void sd_evt_wait(uint bits, int timeout)	C	busy-wait on [0x5A2D0]
+# ---- globals: link ----
+sub	ef50	global	g_link_rx_frame	byte[220]	C	MAIN->SUB frame being assembled/handled
+sub	f054	global	g_link_rx_state	byte	C	0 idle, 1 sync seen, 2 collecting, 3 complete
+sub	f050	global	g_link_rx_index	word	C	write index into g_link_rx_frame
+sub	f052	global	g_link_rx_len	word	C	expected frame length (0xDC)
+sub	f058	global	g_link_rx_byte	byte	C	byte just read from the RX ring
+sub	ef4c	global	g_link_state	byte	C	link/power state machine of link_task (0..6)
+sub	eb28	global	g_sd_request	sd_request_t	C	request: +0 len, +4 offset, +8 id, +9 op, +A type, +B folder, +C name[16], +0x21 payload
+sub	eb30	global	g_sd_req_id		C	transaction id; echoed at reply +0x4E
+sub	eb31	global	g_sd_req_op		C	opcode
+sub	eb32	global	g_sd_req_type		C	1 = data frames follow
+sub	eb33	global	g_sd_req_folder		C	index into FFE37414
+sub	eb34	global	g_sd_req_name		C	file name from MAIN
+sub	eb49	global	g_sd_req_data		C	hex-decoded payload / read-back data
+sub	2c2	global	g_link_data_id	byte	C	id the data frames must carry
+sub	ef49	global	g_link_reply_data	byte	C	1 = reply carries read data (hex pieces)
+sub	ef4a	global	g_link_reply_ack	byte	C	1 = echo request id in next reply
+sub	f0d0	global	g_sci2_tx_cb	dword	C	TX byte callback (serial_tx_ring_get)
+sub	f0d4	global	g_sci2_rx_cb	dword	C	RX byte callback (serial_rx_ring_put)
+sub	f070	global	g_serial_rings	byte[96]	C	4 ring descriptors, 0x18 bytes each
+# ---- globals: SD job ----
+sub	9238	global	g_sd_busy	byte	C	SD busy state; requests dropped when 1
+sub	9239	global	g_sd_job_pending	byte	C	4 = job in slot, 3 = re-index
+sub	923b	global	g_sd_path	char[256]	C	full path I:\dir\name built for the job
+sub	9643	global	g_sd_job_dir	char[256]	C	job directory string
+sub	9843	global	g_sd_job_name	char[128]	C	job file name (+".dat")
+sub	98c3	global	g_sd_job_data	byte[1024]	C	job data buffer
+sub	963f	global	g_sd_state	byte	C	reply +0x40: 1 no card/reset, 5 idle, 6 writing, 7 reading
+sub	9640	global	g_sd_flags	byte	C	reply +0x41: bit1 write error, bit2 recording, bits3-5 mode flags, bit6 cleared on ack
+sub	9641	global	g_sd_job_result	byte	C	reply +0x42: bit6 job failed, bit3 op 0x12 failed, cleared after each reply
+sub	22e8c	global	g_sd_job_slots	byte[144]	C	4 job slots x 0x24 (op,type,folder,dir*,name*,len,off,len,data*)
+sub	24e20	global	g_sd_stream_fp	dword	C	FILE* kept open by ops 5/6 (write) and 0xD/0xC (read)
+sub	e1e2	global	g_sd_card_mounted	byte	C	set/cleared by sd_poll_card
+sub	963c	global	g_sd_card_mounted_prev	byte	C	previous value, edge detection in sd_task
+sub	e6ba	global	g_sd_card_type	word	C	1 = SDSC/v1, 2 = SDHC (op 0x6E)
+sub	249d0	global	g_sd_compact_state	word	C	2 = Backup.bin compaction in progress
+sub	24aec	global	g_sd_compact_name	char[256]	C	"\X" part of compacted file
+sub	24bec	global	g_sd_backup_bin_path	char[256]	C	dir + "\Backup.bin"
+# ---- globals: FS / driver ----
+sub	20974	global	g_fs_file_table	dword	C	FILE table (0x468 bytes each)
+sub	20978	global	g_fs_dir_table	dword	C	DIR table (0x24C bytes each)
+sub	2097c	global	g_fs_volume_list	dword	C	head of attached volume list
+sub	20980	global	g_fs_errno	dword	C	last error (negative codes)
+sub	20984	global	g_sd_slot_volume	dword	C	volume pointer for SD slot 0
+sub	20988	global	g_fs_files	byte[0x15F8]	C	5 FILE structs
+sub	21f90	global	g_fs_dirs	byte[0xB7C]	C	5 DIR structs
+sub	22b0c	global	g_vol_i	byte[0x70]	C	volume struct of drive I: (+4 spc, +6 rsvd, +8 nFAT, +A rootents, +C fatsz, +10 type, +11 letter, +14 nsect, +18 drv, +30 part LBA, +58 flags, +5C secsize)
+sub	22b7c	global	g_sd_card	byte[0x2D0]	C	SD card context (CSD +0x201, CID +0x211, SCR +0x221, RCA +0x2AA, resp +0x2B0, type +0x2C0)
+sub	22e78	global	g_sd_drv_ctx	byte[8]	C	{&g_sd_card, &ops FFE37008}
+sub	22e80	global	g_sd_card_inserted	byte	C	card-detect ISR state
+sub	5a2d0	global	g_sd_events	dword	C	event bits (bit2 DMA end)
+sub	f130	global	g_fs_file_buffer	byte[0x10000]	I	single static file sector buffer, owner flag [0xE1E1]
+sub	1e84	global	g_fs_fat_cache_buf	byte[0x3296]	C	FAT cache memory for drive I:
+sub	511a	global	g_fs_data_cache_buf	byte[0x4100]	C	data/dir cache memory for drive I:
+sub	ffe37008	global	g_sdhi_ops	pointer[26]	C	SDHI host ops table used by the SD protocol layer
+sub	ffe36c9c	global	g_sdhi_cmd_table	word[64]	C	SDCMD values per CMD index (response type bits)
+sub	ffe36d1c	global	g_sdhi_acmd_table	word[52]	C	SDCMD values per ACMD index 0..51 (ACMD6/13/22/41/51); ffe36d84.. are separate consts (g_rec_msg_size, g_sd_append_rec_size, g_bt_vox_delay_tbl)
+# ---- peripheral registers ----
+sub	8a040	global	SCI2_SMR	byte	C	SCI2 serial mode
+sub	8a041	global	SCI2_BRR	byte	C	SCI2 bit rate
+sub	8a042	global	SCI2_SCR	byte	C	SCI2 control (TIE/RIE/TE/RE/TEIE)
+sub	8a043	global	SCI2_TDR	byte	C	SCI2 transmit data
+sub	8a044	global	SCI2_SSR	byte	C	SCI2 status
+sub	8a045	global	SCI2_RDR	byte	C	SCI2 receive data
+sub	8a046	global	SCI2_SCMR	byte	C	SCI2 smart card mode (0xF2)
+sub	8a047	global	SCI2_SEMR	byte	C	SCI2 extended mode (0x10 ABCS)
+sub	87630	global	ICU_GRPBL0	dword	C	group BL0 request flags
+sub	87674	global	ICU_GENBL1	dword	C	group BL1 enable (bit3 SDHI card detect)
+sub	8ac00	global	SDHI_SDCMD	dword	C	SD command
+sub	8ac08	global	SDHI_SDARG	dword	C	SD command argument
+sub	8ac10	global	SDHI_SDSTOP	dword	C	stop / SEC enable
+sub	8ac14	global	SDHI_SDBLKCNT	dword	C	block count
+sub	8ac18	global	SDHI_SDRSP10	dword	C	response 0-31
+sub	8ac20	global	SDHI_SDRSP32	dword	C	response
+sub	8ac28	global	SDHI_SDRSP54	dword	C	response
+sub	8ac30	global	SDHI_SDRSP76	dword	C	response
+sub	8ac38	global	SDHI_SDSTS1	dword	C	status 1 (resp end, access end, CD in/out, CD level)
+sub	8ac3c	global	SDHI_SDSTS2	dword	C	status 2 (errors, BRE/BWE, CBSY, SCLKDIVEN)
+sub	8ac40	global	SDHI_SDIMSK1	dword	C	interrupt mask 1
+sub	8ac44	global	SDHI_SDIMSK2	dword	C	interrupt mask 2
+sub	8ac48	global	SDHI_SDCLKCR	dword	C	clock control
+sub	8ac4c	global	SDHI_SDSIZE	dword	C	transfer data length
+sub	8ac50	global	SDHI_SDOPT	dword	C	option (bus width bit15)
+sub	8ac60	global	SDHI_SDBUFR	dword	C	data buffer (DMA source/destination)
+sub	8adb0	global	SDHI_SDDMAEN	dword	C	DMA enable (bit1)
+sub	8adc0	global	SDHI_SDRST	dword	C	software reset
+sub	820c0	global	DMAC3_DMSAR	dword	C	DMAC3 source address
+sub	820c4	global	DMAC3_DMDAR	dword	C	DMAC3 destination address
+sub	820c8	global	DMAC3_DMCRA	dword	C	DMAC3 transfer count / block size
+sub	820cc	global	DMAC3_DMCRB	word	C	DMAC3 block count
+sub	820d0	global	DMAC3_DMTMD	word	C	DMAC3 transfer mode
+sub	820d3	global	DMAC3_DMINT	byte	C	DMAC3 interrupt setting
+sub	820d4	global	DMAC3_DMAMD	word	C	DMAC3 address mode
+sub	820dc	global	DMAC3_DMCNT	byte	C	DMAC3 transfer enable
+sub	820de	global	DMAC3_DMSTS	byte	C	DMAC3 status (ACT bit7, DTIF bit4)
+sub	820df	global	DMAC3_DMCSL	byte	C	DMAC3 activation source flag control
+sub	82200	global	DMAC_DMAST	byte	C	DMAC module start
+sub	8740c	global	ICU_DMRSR3	byte	C	DMAC3 activation source (=44)

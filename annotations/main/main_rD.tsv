@@ -1,0 +1,205 @@
+program	address	kind	name	type	confidence	comment
+# Range D: MAIN fffa2000..fffabfff (range agent D). Key tables: fff85ac8 per-mode key handlers [mode*7+key], fff85b38 per-mode scan tick, fff85b4c per-mode dial, fff85b60 adjust items, fff85bb8/fff85bd0 link status-frame builders.
+main	fffa204c	func	ui_pcmode_reset_band_modes	void ui_pcmode_reset_band_modes(void)	I	Called by fffa1eb0 only when [0x397CC].4 (PC mode): VFO bands A=1/B=3, both modes VFO, clears WX/PMG/PMS/scan bits in state block
+main	fffa20b3	func	txrx_ptt_event	void txrx_ptt_event(void)	I	0x393FB bit6 event (set by fff943e0, dispatched by fffa189d), probably PTT/TX request: TX-prohibit check (txrx_tx_prohibit_reject), calls fffa22bc/fffa2208/fffa2223, clears 0x38A07/0x38A81 spectrum-like buffers (0x3D bytes)
+main	fffa2208	func	txrx_tx_prohibit_reject	void txrx_tx_prohibit_reject(void)	I	disp_popup_tx_prohibit2 (0x30 "TX PROHIBIT") + snd_beep_0d + txrx_ptt_finish
+main	fffa2214	func	txrx_ptt_finish	void txrx_ptt_finish(void)	I	fffa23e6 + fffa23d9, then g_sys_flags.4 (redraw)
+main	fffa2223	func	txrx_ptt_home_transition	void txrx_ptt_home_transition(void)	I	If 0x39834[band].1: mode := 2 (Home), sets g_sys_flags 0x90; else if .0 sets 0x30503.7/0x30504.0; then fff899a2
+main	fffa22bc	func	txrx_ptt_change_sequence	void txrx_ptt_change_sequence(void)	I	snd_beep_stop, fff95d98(0), 100x delay_short, fff89319, sets 0x3951A from settings_blk[0x59] (10/20/40); callers fffa20b3, fff8d81b
+main	fffa23d9	func	ui_clear_397a2_flags	void ui_clear_397a2_flags(void)	C	[0x397A2] &= 0x75
+main	fffa23e6	func	ui_dualwatch_cancel	void ui_dualwatch_cancel(void)	I	If 0x3983C.4: clears bit6 in 0x30504/05/14/15, fff952a7, clears 0x3983C.4, toggles main band (g_main_band_flags.6), fff8fcb2/fff89275
+main	fffa2442	func	dial_evt_393fd_handler	void dial_evt_393fd_handler(void)	I	Clears 0x393FD.7, sets 0x397BE.5; if [0x39743] calls dial_on_rotate (third encoder source)
+main	fffa246c	func	dial_evt_band_a	void dial_evt_band_a(void)	C	0x393FB bit1 event: selects band A (g_sys_flags.5=1), runs dial_on_rotate if step count 0x3058C != 0
+main	fffa2488	func	dial_evt_band_b	void dial_evt_band_b(void)	C	0x393FB bit0 event (set by encoder decoder fff91aad): selects band B, runs dial_on_rotate if 0x3059C != 0
+main	fffa24a4	func	dial_on_rotate	void dial_on_rotate(void)	I	Encoder rotation router: info screen/adjust/menu (fffb2f69, fffb3632, fffb1261), dealer edit fff9e688, dual-watch band follow, else dial_dispatch_by_mode
+main	fffa272f	func	dial_dispatch_by_mode	void dial_dispatch_by_mode(void)	C	Calls ROM table fff85b4c[mode*4]: 0 VFO dial_vfo_step, 1 MEM dial_mem_step, 2 HOME dial_home_step, 3 WX dial_wx_step, 4 (menu level != 0) fffb1261
+main	fffa280a	func	key_evt_press_a	void key_evt_press_a(void)	I	0x393FB bit5: key code [0x393D9] -> vreg 0x30183, clears 0x39798.3, calls key press handler fff9a945
+main	fffa2821	func	key_evt_press_b	void key_evt_press_b(void)	I	0x393FB bit4: key code [0x393DA], sets 0x39798.3, key press handler fff9a945
+main	fffa2838	func	key_evt_hold_a	void key_evt_hold_a(void)	I	0x393FB bit3: key code [0x393D9], long/held-key handler fff9b9d5
+main	fffa284f	func	key_evt_hold_b	void key_evt_hold_b(void)	I	0x393FB bit2: key code [0x393DA], held-key handler fff9b9d5
+main	fffa2866	func	ui_main_band_toggle	void ui_main_band_toggle(void)	I	Toggles main band (g_main_band_flags.6, 0x39796.3, g_sys_flags.5), copies PMG idx, then ui_main_band_apply; rejects (beep 0d) in PMS mode; callers key handlers fff9a949/fff9b474
+main	fffa2947	func	ui_main_band_toggle_adj	void ui_main_band_toggle_adj(void)	I	From adj_key_dispatch: toggles 0x39796.3 then ui_main_band_apply
+main	fffa295f	func	ui_main_band_apply	void ui_main_band_apply(void)	I	Leaves PMS mode on the band (g_band_flags4 bit0 clear, restores mode from 0x39813/0x39823), fff89275/fff89409, fffa58ea, beep_01 or fffaf11a
+main	fffa2a51	func	ui_is_menu_or_edit_active	uchar ui_is_menu_or_edit_active(void)	C	Returns 1 if [0x393F2] != 0 or [0x397A1].1, else 0
+main	fffa2a77	func	ui_toggle_band_function	void ui_toggle_band_function(void)	I	Held-key (fff9b9d5) toggle of 0x30503 bit4 (VFO/MT) or bit0 (memory) with 60-tick timer 0x3056F, beep 01 on / 02 off
+main	fffa2d75	func	key_vfo_vm	void key_vfo_vm(void)	C	Key table fff85ac8 [VFO][3] (V/M key 0x15): clears 0x30503.7 of band, ui_enter_mem_mode
+main	fffa2d8d	func	key_wx_vm	void key_wx_vm(void)	C	Key table [WX][3]: clears WX bit (g_band_flags1.3) and returns to VFO/MEM/HOME per g_mode
+main	fffa2dd2	func	key_mem_vm	void key_mem_vm(void)	C	Key table [MEM][3]: leaves memory-tune (flags4.4) -> memory, PMG mode -> fff9e9a4, else ui_enter_vfo_mode
+main	fffa2e21	func	key_home_vm	void key_home_vm(void)	C	Key table [HOME][3]: back to memory if 0x3981C[band] (previous mode) else VFO
+main	fffa2e43	func	key_home_toggle	void key_home_toggle(void)	I	Key 0xDF handler (fff9a949): clears WX, enters Home (home_select) or leaves it back to previous mode
+main	fffa2e9f	func	ui_enter_mem_mode	void ui_enter_mem_mode(void)	I	fffa664a (switch band to memory mode) + beep_01 when ui_beep_gate allows
+main	fffa2eae	func	ui_enter_vfo_mode	void ui_enter_vfo_mode(void)	I	fff96848 + fffa67b9 (switch band to VFO) + beep_02 when ui_beep_gate allows
+main	fffa2ec1	func	ui_enter_home_mode	void ui_enter_home_mode(void)	I	fff96848 + home_select + beep_01 when ui_beep_gate allows
+main	fffa3235	func	mem_save_last_ch_slot	void mem_save_last_ch_slot(void)	I	Stores current g_mem_ch_a/b into a u16 slot of g_settings_blk (0x00/0x10, 0x0A/0x1A, or 0x02+2*bank/0x12 when flags3.6) chosen by scan-limit flags3 bits 6/5
+main	fffa32cc	func	mem_find_next_in_band	uchar mem_find_next_in_band(uchar vfo_band)	I	Searches g_mem_used_cache from [0x38777] (wrap 0x44A) for a used channel whose band bits == vfo_band (4 also matches 2), or M-GRP bit3 when flags3.5; PMG mode scans g_pmg_list
+main	fffa3406	func	mem_find_next_used	void mem_find_next_used(void)	C	Advances [0x38777] to the next channel with bit7 in g_mem_used_cache (wrap at 0x44A = 1098)
+main	fffa343b	func	ui_beep_gate	uchar ui_beep_gate(void)	I	Returns 1 (beep allowed) unless sub task active with [0x39800]==2, in which case fffaf10e is called and 0 returned
+main	fffa3518	func	key_err_beep	void key_err_beep(void)	C	snd_beep_0d; key table entries [HOME][0],[HOME][6] (digit keys not allowed in Home)
+main	fffa351d	func	key_nop	void key_nop(void)	C	RTS; key table [WX][0],[WX][6]
+main	fffa351e	func	key_vfo_digit_hold	void key_vfo_digit_hold(void)	I	Key table [VFO][6]: sets 0x393CD.0 then vfo_direct_entry
+main	fffa352a	func	key_vfo_digit	void key_vfo_digit(void)	C	Key table [VFO][0]: clears 0x393CD.0 then vfo_direct_entry
+main	fffa3536	func	vfo_direct_entry	void vfo_direct_entry(void)	I	Direct frequency entry by digit keys: digit buffer 0x386ED[6], count [0x3942F], validates with fff894f7/fff8979b, beep_00 per digit, beep_0e at end
+main	fffa376f	func	key_mem_digit_hold	void key_mem_digit_hold(void)	I	Key table [MEM][6]: sets 0x393CD.0 then mem_direct_entry
+main	fffa377b	func	key_mem_digit	void key_mem_digit(void)	C	Key table [MEM][0]: clears 0x393CD.0 then mem_direct_entry
+main	fffa3787	func	mem_direct_entry	void mem_direct_entry(void)	I	Memory channel number entry: digits into 0x386ED, channel = d0*100+bcd -> g_memop_index, fffa57ea/mem_recall_by_index; error beep if >999 or empty
+main	fffa3951	func	ui_entry_abort	void ui_entry_abort(void)	I	fff898dc + fffabc32 + ui_entry_error
+main	fffa395d	func	ui_entry_error	void ui_entry_error(void)	C	snd_beep_0d, clears 0x3979C.1 (entry in progress), redraw
+main	fffa3972	func	key_home_nop	void key_home_nop(void)	C	RTS; key table [HOME][4],[HOME][5]
+main	fffa3973	func	key_vfo_scan_hold_b	void key_vfo_scan_hold_b(void)	C	Key table [VFO][5] (held key 0x12): if scanning scan_stop, else sets direction bit 0x39834.3, beep_07, scan_vfo_begin
+main	fffa39a6	func	key_vfo_scan_hold_a	void key_vfo_scan_hold_a(void)	C	Key table [VFO][4] (held key 0x11): if scanning scan_stop, else clears 0x39834.3, beep_06, scan_vfo_begin
+main	fffa39d9	func	scan_vfo_begin	void scan_vfo_begin(void)	I	Sets 0x39834[band] scan bit2, resume timer 0x3058D=100, fff94583/fff9458f, first scan step scan_tick_vfo
+main	fffa3a6d	func	scan_stop	void scan_stop(void)	I	fff8e322 + beep_07 + redraw; called when a scan key is pressed while scanning (9 callers)
+main	fffa3a7e	func	key_mem_scan_hold_b	void key_mem_scan_hold_b(void)	C	Key table [MEM][5]: stop if scanning, else set scan bits 0x39834 |=0xC, timer 100, beep_07, scan_mem_begin
+main	fffa3b2f	func	key_mem_scan_hold_a	void key_mem_scan_hold_a(void)	C	Key table [MEM][4]: memory scan start (other direction), beep_06, scan_mem_begin
+main	fffa3be0	func	scan_mem_begin	void scan_mem_begin(void)	I	Memory scan first step via mem_step_next_used (or dial_vfo_step in memory-tune mode)
+main	fffa3c20	func	disp_popup_no_memory_beep	void disp_popup_no_memory_beep(void)	I	disp_popup_no_memory (fffabc2c) + snd_beep_0d
+main	fffa3c29	func	key_wx_scan_hold_b	void key_wx_scan_hold_b(void)	C	Key table [WX][5]: WX channel scan start (dir bit set), beep_07, scan_wx_begin; stop if scanning
+main	fffa3c6b	func	key_wx_scan_hold_a	void key_wx_scan_hold_a(void)	C	Key table [WX][4]: WX scan start other direction, beep_06
+main	fffa3cad	func	key_wx_scan_toggle	void key_wx_scan_toggle(void)	I	From fff93ca5: starts WX scan (beep_01) or stops it
+main	fffa3ce4	func	scan_wx_begin	void scan_wx_begin(void)	I	If fff8f74a != 1 sets scan bit 0x39834.2 and steps fff8903a, else rejects
+main	fffa3d26	func	key_mem_up	void key_mem_up(void)	I	Key table [MEM][1] (key 0x11): beep_06, direction +1, mem_key_step
+main	fffa3d36	func	key_mem_down	void key_mem_down(void)	I	Key table [MEM][2] (key 0x12): beep_07, direction -1, mem_key_step
+main	fffa3d46	func	mem_key_step	void mem_key_step(void)	I	Sets step count 0x3058C/0x3059C to +-1 from 0x3979F.3, stops scan, memlist_open if list mode, then dial_mem_step
+main	fffa3e2c	func	dial_mem_step	void dial_mem_step(void)	C	Dial table fff85b4c[1] (MEM): memory-tune VFO step, PMS handling, then mem_step_next_used
+main	fffa4251	func	mem_step_next_used	void mem_step_next_used(void)	I	Steps g_mem_ch_a/b (or PMG idx) by +-1/+-9 to the next used channel (skip bit5 when skip scan), loads it (fffa5fca, fff88fba, fffa6222); falls back to VFO when none
+main	fffa478f	func	key_home_up	void key_home_up(void)	I	Key table [HOME][1]: step +1, beep_06, dial_home_step
+main	fffa47b3	func	key_home_down	void key_home_down(void)	I	Key table [HOME][2]: step -1, beep_07, dial_home_step
+main	fffa47d7	func	dial_home_step	void dial_home_step(void)	I	Dial table [HOME]: switches band to VFO at the Home frequency (copies rec +2..+4 from g_home_rec) then dial_vfo_step
+main	fffa4952	func	key_vfo_up	void key_vfo_up(void)	I	Key table [VFO][1] (key 0x11): stop scan, beep_06, key_vfo_step
+main	fffa4992	func	key_vfo_down	void key_vfo_down(void)	I	Key table [VFO][2] (key 0x12): stop scan, beep_07, key_vfo_step
+main	fffa49d2	func	key_vfo_step	void key_vfo_step(void)	I	Sets step count 0x3058C/0x3059C = +1 or -1 from 0x3979F.3, then dial_vfo_step
+main	fffa4a17	func	dial_vfo_step	void dial_vfo_step(void)	C	Dial table fff85b4c[0] (VFO): PMS-edge handling, then vfo_step_band_a / vfo_step_band_b
+main	fffa4b1a	func	vfo_step_band_a	void vfo_step_band_a(void)	I	Band-A frequency step by the dial count (fff88ccf twice when fast), band-edge handling fff8e587/fff8e63a/fff8e514/fff8e649, fff89409 retune
+main	fffa4c26	func	vfo_step_band_b	void vfo_step_band_b(void)	I	Band-B twin of vfo_step_band_a (0x30513/0x30582/0x3059C)
+main	fffa4d32	func	key_wx_up	void key_wx_up(void)	I	Key table [WX][1]: beep_06, wx_key_step
+main	fffa4d42	func	key_wx_down	void key_wx_down(void)	I	Key table [WX][2]: beep_07, wx_key_step
+main	fffa4d52	func	wx_key_step	void wx_key_step(void)	I	If not scanning: next WX channel fff8903a + fffa5ff7; else scan_stop-like
+main	fffa4d89	func	dial_wx_step	void dial_wx_step(void)	C	Dial table fff85b4c[3] (WX): stops scan direction, fff966c9, next WX channel fff8903a, fffa5ff7
+main	fffa4de4	func	scan_tick_vfo	void scan_tick_vfo(void)	C	Scan-tick table fff85b38[0] (VFO, called by fffa1996): if scanning, priority-revert to 0x39817 when timer 0x3058D expires, then scan_vfo_step
+main	fffa4e4e	func	scan_vfo_step	void scan_vfo_step(void)	I	fff88c9b once (twice when 0x3979E.7 fast) + redraw
+main	fffa4e6f	func	scan_tick_mem	void scan_tick_mem(void)	C	Scan-tick table fff85b38[1] (MEM): direction from 0x39834.3, priority handling, scan_mem_step
+main	fffa4eee	func	scan_mem_step	void scan_mem_step(void)	C	mem_step_next_used + redraw
+main	fffa4efa	func	scan_tick_nop	void scan_tick_nop(void)	C	RTS; scan-tick table fff85b38[2] (HOME)
+main	fffa4efb	func	scan_tick_wx	void scan_tick_wx(void)	I	Scan-tick table fff85b38[3] (WX): steps WX index 0x39817 0..9 skipping fff8f716 entries, timer 100
+main	fffa500f	func	scan_tick_pms_list	void scan_tick_pms_list(void)	I	From fffa1996 when the non-main band is in PMS (flags4.0): steps index 0x3058A within [0x3058E..0x3058F], loads u16 from 0x39910/0x39880 list into 0x39A98, fff89000
+main	fffa510c	func	scan_tick_tone_search	void scan_tick_tone_search(void)	C	Scan-tick table fff85b38[4]: tone search; if 0x397B5 bit7/6 active steps CTCSS (0x30506.6) and/or DCS (0x30506.5)
+main	fffa514b	func	tone_search_step_ctcss	void tone_search_step_ctcss(void)	C	Steps CTCSS index (record +9 bits0-5, 0..49 wrap) up/down by 0x39834.3, fff89454 retune
+main	fffa51cd	func	tone_search_step_dcs	void tone_search_step_dcs(void)	C	Steps DCS code index (record +10 bits0-6, 0..103 wrap), fff89454
+main	fffa524c	func	pmg_monitor_start	void pmg_monitor_start(void)	I	PMG sweep: timer 0x3951A from settings_blk[0x59] (10/20/40), loads PMG entry [0x39745] on the sub band (fff8f775, fff89409), pmg_bargraph_shift, then pmg_monitor_load; callers fffa1abd/fffa1ae5
+main	fffa53da	func	pmg_monitor_load	void pmg_monitor_load(void)	I	Reads PMG entry [0x39745] record (ee_read_band_mem_record) into the 0x30278/0x30288 scratch, sets 0x30505.1, retune; 0x39549=5
+main	fffa5511	func	pmg_monitor_retune	void pmg_monitor_retune(void)	I	Selects non-main band, fff8e476, 0x397BF.4, fff89409, reload timer 0x3951A from settings_blk[0x59]
+main	fffa5563	func	pmg_monitor_next	void pmg_monitor_next(void)	I	Loads PMG idx [0x39745] on main band, then shifts bar graph and retunes the sub band (like pmg_monitor_start without timer setup)
+main	fffa562e	func	pmg_bargraph_shift	void pmg_bargraph_shift(uchar new_idx, uchar old_idx)	I	Shifts the 9-byte per-channel bar-graph rows (0x38A21/0x38B15 band A, 0x38A9B/0x38B8F band B) left/right by new-old positions, clearing vacated cells
+main	fffa57ea	func	mem_find_used_from_index	void mem_find_used_from_index(void)	I	Scans g_mem_used_cache from g_memop_index upward (to 1099) for a used channel, result in g_memop_index (0 if none)
+main	fffa581f	func	mem_recall_memop_index	char mem_recall_memop_index(void)	I	mem_recall_channel(g_memop_index); on success ui_save_undo_record
+main	fffa583e	func	mem_recall_channel	uchar mem_recall_channel(ushort ch)	I	Sets band to memory mode at channel ch (beep_0d if unused), bank byte 0x39839/0x39849, fffa5fca/fff88fba/fffa5ff7, beep_0e; callers mem_direct_entry, pccmd_30_handler
+main	fffa58ea	func	adj_item_refresh	void adj_item_refresh(void)	I	Adjust mode: clears 0x39799.3, sets 0x3979A.6 (display only, no change) and runs adj_item_dispatch; 8 callers incl. adj_key_dispatch, pccmd_fd_handler
+main	fffa58fe	func	adj_item_on_dial	void adj_item_on_dial(void)	I	Adjust mode dial: clears 0x3979A.6 (allow change), fff966c9, adj_item_dispatch; caller dial_on_rotate
+main	fffa5911	func	adj_item_dispatch	void adj_item_dispatch(void)	C	On main band calls ROM table fff85b60[[0x39442]] (12 adjust items), restores band select
+main	fffa5962	func	adj_item10_adc_offset_nop	void adj_item10_adc_offset_nop(void)	C	RTS; adjust table fff85b60[10] ADCOFFSET
+main	fffa5963	func	adj_item_nop_11	void adj_item_nop_11(void)	C	RTS; adjust table fff85b60[11]
+main	fffa5964	func	adj_item0_reference	void adj_item0_reference(void)	I	Adjust item 0 REFERENCE (label table fff81e71): +-1 on EE block2 byte 0x2C/0x2D (by 0x397BE.1, then fff90643) or 0x2F (sub [0x39443]==2, clamp 0..0xE, fff8b03b); saves block (EE 0x400+)
+main	fffa5a17	func	adj_item1_tune	void adj_item1_tune(void)	I	Adjust item 1 TUNE: +-1 on block2[0/3/5/8] picked by band and 0x3808C range bits, fff8b077 apply, ee_write_block2
+main	fffa5ac1	func	adj_item2_tx_power	void adj_item2_tx_power(void)	C	Adjust item 2 POWER: +-1 on TX-power drive block2[10 + power(+bit5 UHF)] = 0x30332..; band 1 or 3 only (else 0x39799.3); fff8dfb0 when transmitting; ee_write_block2
+main	fffa5b5d	func	adj_item3_deviation	void adj_item3_deviation(void)	I	Adjust item 3 DEVIATION: +-1 on block2[0x12] (VHF) / [0x13] (UHF), fff8dd2f when band task state 4 (TX), ee_write_block2
+main	fffa5be2	func	adj_item4_dcs_dev	void adj_item4_dcs_dev(void)	I	Adjust item 4 DCS DEV: +-1 on block2[0x14]/[0x15]; when in TX with 0x30507.5 scales x0xD1 into 0x393DF (DAC level); ee_write_block2
+main	fffa5c82	func	adj_item5_ctcss_dev	void adj_item5_ctcss_dev(void)	I	Adjust item 5 CTCSS DEV: +-1 on block2[0x16]/[0x17]; in TX with 0x30507.6 scales x0xD1 into 0x393DF; ee_write_block2
+main	fffa5d22	func	adj_item6_smeter	void adj_item6_smeter(void)	I	Adjust item 6 SMETER: display only; shows block2[0x18..0x1E] (or 0x36..0x3C with 0x3984A.0) pair in 0x393D5/0x393D6 (captured elsewhere, e.g. adj_change_value)
+main	fffa5e1f	func	adj_item7_sql	void adj_item7_sql(void)	I	Adjust item 7 SQL: display only; shows block2[0x20..0x26] (or 0x3E..0x44) pair in 0x393D5/0x393D6
+main	fffa5f0e	func	adj_item8_battery_nop	void adj_item8_battery_nop(void)	C	RTS; adjust table fff85b60[8] BATTERY (display only)
+main	fffa5f0f	func	adj_item9_rf_bias	void adj_item9_rf_bias(void)	I	Adjust item 9 RF BIAS: +-1 on block2[0x30]/[0x31] (by 0x3984A.0), fff95dba(value), ee_write_block2
+main	fffa5f71	func	ui_entry_buf_clear	void ui_entry_buf_clear(void)	C	Fills 0x386ED[0..0x53] with 0xCA (blank glyph) and clears count [0x3942F]
+main	fffa5f9d	func	ui_entry_buf_zero	void ui_entry_buf_zero(void)	C	Zeroes 0x386ED[0..0x55] (u16 steps), clears [0x3942F]/[0x39430]; caller fffa0139
+main	fffa5fca	func	band_clear_rec_flag7	void band_clear_rec_flag7(void)	I	If 0x39834/0x39844 bit7 set, clears 0x30503/0x30513 bit7 for the selected band
+main	fffa5ff7	func	pms_refresh_other_band	void pms_refresh_other_band(void)	I	If the selected band's flags4.0 (PMS) is set, retunes the other band (fff8e3b9, fff89409) and switches back
+main	fffa6043	func	key_recall_undo	void key_recall_undo(void)	I	Key 0x1A: restores the record/channel saved in 0x3975A (VFO record or mem ch), 0xFE = return to Home, 0xFF = nothing (beep_0d)
+main	fffa613e	func	ui_save_undo_record	void ui_save_undo_record(void)	I	Saves the current VFO record (masked) or memory channel into 0x3974A..0x39759, marks 0x3975A invalid; 11 callers
+main	fffa6222	func	ui_commit_undo_record	void ui_commit_undo_record(void)	I	Copies 0x3974A..0x39759 into 0x3975A..0x39769 (undo slot) and sets timer 0x3951B=100
+main	fffa627c	func	ui_save_undo_on_main	void ui_save_undo_on_main(void)	I	Like ui_save_undo_record for the main band (caller fff9216f), timer 0x3951B=100 while scanning
+main	fffa635d	func	wx_load_channel	void wx_load_channel(void)	C	Sets WX flag (flags1.3) and builds g_wx_rec[band] from ROM fff85b90[4*idx] (idx g_wx_ch_a). BUG: skip bit for WX ch 0-7 is read from 0x39820 (high byte of g_pmg_idx_a) instead of 0x3981F, so ch 1-8 never show SKIP; scanning uses wx_ch_is_skipped and is correct
+main	fffa645e	func	wx_select_channel	void wx_select_channel(void)	C	wx_load_channel + band_apply_mode_change
+main	fffa6545	func	pmg_mode_enter_from_home	void pmg_mode_enter_from_home(void)	I	If not in PMG, ui-switch to memory (fffa664a) then pmg_mode_enter
+main	fffa6566	func	pmg_mode_enter	void pmg_mode_enter(void)	I	Sets 0x3984D.1 and flags3.7 (PMG), PMS state saved in 0x39837.2, timer from settings_blk[0x59], band_to_memory_both, 0x397CA.4
+main	fffa6639	func	band_to_memory_both	void band_to_memory_both(void)	I	band_to_memory_a if band A selected, then band_to_memory_b
+main	fffa664a	func	band_enter_mem_mode	void band_enter_mem_mode(void)	I	pmg_mode_exit, clears PMG bit flags3.7 and 0x30503/13.6, then band_to_memory_a/b
+main	fffa66a4	func	band_to_memory_a	void band_to_memory_a(void)	C	g_mode_a=1, prev-mode 0x3981C=1, fff8f775 unless memory-tune, band_apply_mode_change
+main	fffa66c0	func	band_to_memory_b	void band_to_memory_b(void)	C	g_mode_b=1, 0x3982C=1, band_apply_mode_change
+main	fffa66dc	func	pmg_mode_exit	void pmg_mode_exit(void)	I	If 0x3984D.1: clears it, restores PMS bit from 0x39837.2, stops PMG monitor (fff952a7, fff9d977, fff8f506)
+main	fffa67b9	func	band_enter_vfo_mode	void band_enter_vfo_mode(void)	C	pmg_mode_exit, g_mode=0 and prev-mode 0, clears memory-tune bit4, band_apply_mode_change
+main	fffa67ed	func	band_apply_mode_change	void band_apply_mode_change(void)	I	After a mode change: timer 0x3950D=10, clears scan bit 0x39834.2, PMS bits, fff8e24b/fff8e261, fff89409 retune, fff88615, pms_refresh_other_band, ui_save_undo_record
+main	fffa7170	func	disp_build_frame_a_meters	void disp_build_frame_a_meters(void)	I	Status frame A (0x36AA0/0x36C44) per-band S/PO-meter bar level +0x0F (smoothed 0x3056D toward 0x3056E by <=2) and busy/TX state +0x04, from fff9607b/fff960c2; caller link_schedule_tx
+main	fffa77cc	func	disp_build_popup_text	void disp_build_popup_text(void)	C	Writes the 0x22-byte popup text at frame A +0x9B from ROM tables fff8099f[0x3955F] (delete confirms) or fff80e45[0x39560] (messages: Not Completed, LOCK, MUTE...), sets 0x3979D.1
+main	fffa79c0	func	disp_popup_lock	void disp_popup_lock(void)	C	Popup message 0x5E "LOCK" (0x39560), timer 0x3954F=40, 0x397A5.1
+main	fffa79d4	func	disp_popup_unlock	void disp_popup_unlock(void)	C	Popup message 0x5F "UNLOCK", timer 40; caller pwrkey_poll
+main	fffa79e8	func	disp_popup_mute	void disp_popup_mute(void)	C	Popup message 0x60 "MUTE", no timer
+main	fffa79fc	func	disp_build_frame_b_scope	void disp_build_frame_b_scope(void)	I	Frame B (0x36B68/0x36D0C, kind 0xF120): copies 0x3E bytes of per-channel bar data (0x389E9/0x38A63 window from 0x39747) to +8, cursor +4, band/step info +0x45..; band-scope/PMG graph screen
+main	fffa7d91	func	disp_build_frame_b	void disp_build_frame_b(void)	I	Frame B dispatcher from link_tick: variant-entry screen disp_build_variant_entry, menu screen fffb6a96, edit screens disp_build_edit_screen ([0x393F2] != 0)
+main	fffa7df5	func	disp_build_edit_screen	void disp_build_edit_screen(void)	I	Large frame-B builder for edit modes [0x393F2] (3 = digit entry from g_entry_buf, name/memory edit with 0x38965 record, WX names, memory list page 0x39A90)
+main	fffa9068	func	disp_expand_text_cells	void disp_expand_text_cells(void)	I	Expands a text string at vreg 0x3018C (flags word in 0x3017C) into 16 two-byte LCD cells at 0x386C1, stopping at codes >= 0xF0; callers disp_build_edit_screen, disp_put_name, fffa0139
+main	fffa918a	func	disp_pack_text_cells	void disp_pack_text_cells(void)	I	Inverse of disp_expand_text_cells: packs 2-byte cells at 0x3018C into a 16-bit wide/narrow layout word (0x3017C) and byte string; caller fffa0ca1 (name edit)
+main	fffa92d9	func	disp_build_variant_entry	void disp_build_variant_entry(void)	I	When 0x397A1.1 (code/variant entry): shows 3 entered digits of g_entry_buf at frame B +0x2E (cursor 0x58), else default cells
+main	fffa93d0	func	disp_build_frame_header	void disp_build_frame_header(void)	I	Sets frame kind bytes (+0/+1: 0xF0 normal, 0xF3 menu with item byte from ROM 0xFFF81C22+[0x3941F], etc.) for frames A/B, link_frames_init on 0x397AD.3
+main	fffa97b4	func	disp_select_screen_layout	void disp_select_screen_layout(void)	I	Chooses the screen id (1 normal, 3 PMS, 0xB/0xC PMG/...) into frame B +2 and calls keyguide table fff85bcc[id]; also from sys_init_and_run
+main	fffa99c4	func	disp_keyguide_layout2	void disp_keyguide_layout2(void)	I	ROM table fff85bd4 (screen id 2): sets bits in key-guide map 0x39393/0x39399, disp_copy_keyguide
+main	fffa99da	func	disp_keyguide_layout3	void disp_keyguide_layout3(void)	I	Table fff85bd8 (screen 3): key-guide bits 0x3938E/0x39393, disp_copy_keyguide
+main	fffa99f0	func	disp_keyguide_layout4	void disp_keyguide_layout4(void)	I	Table fff85bdc (screen 4): key-guide bits 0x3939A/0x39393, disp_copy_keyguide
+main	fffa9a12	func	disp_keyguide_layout1	void disp_keyguide_layout1(void)	I	Table fff85bd0 (screen 1): fills key-guide map 0x39383..0x3938D by menu/edit state, disp_copy_keyguide
+main	fffa9ac8	func	disp_copy_keyguide	void disp_copy_keyguide(void)	C	Copies 0x28 bytes 0x39379.. to frame B +0xA0 (both copies)
+main	fffa9b00	func	key_decode_sub_frame	uchar key_decode_sub_frame(void)	I	From fff92c3f: decodes front-panel key/encoder bits from the SUB frame (rx +5..+6 u16, masks 0x8000/0xE000/0xF800/0xFC00, ROM maps fff81cc3/fff81da0/fff81de1..) into a key code; popup-dismiss handling
+main	fffa9e83	func	disp_build_status_icons	void disp_build_status_icons(void)	I	Frame A +2/+3 icon bits: main band (1/2), SD ready (+3 bit6: g_link_state >= 3, blinking via src_a2 in 3/4/7), dual watch 0x3983C.7, APO icon (g_apo_setting, blink when timer > 0xB3), 0x39808; +0x78 banner 1..4 (M-ADJ/A-ADJ/FCTRY/X-RPT)
+main	fffa9fb7	func	disp_build_frame_a	void disp_build_frame_a(void)	I	Main status-frame builder (link_tick): header, layout, icons, band A area via g_disp_band_a_mode_tbl fff85bb8[mode] (band B: disp_band_b_area, fff85bc4), S-meter symbol, lock/mute bits
+main	fffaa3d6	func	disp_band_a_home_thunk	void disp_band_a_home_thunk(void)	C	Tail-calls disp_band_a_home
+main	fffaa3da	func	disp_band_a_home	void disp_band_a_home(void)	C	Table fff85bb8[2]: band A Home screen (frame A +6 |=0x20, |=4 if Home rec +0x0B bit7), then disp_band_a_label
+main	fffaa416	func	disp_band_a_memory	void disp_band_a_memory(void)	I	Table fff85bb8[1]: band A memory screen: channel number/PMG/PMS tag (disp_put_mem_number), name or frequency, flags
+main	fffaa727	func	disp_band_a_vfo	void disp_band_a_vfo(void)	C	Table fff85bb8[0]: band A VFO screen (+6 |=8), disp_band_a_label
+main	fffaa741	func	disp_band_a_label	void disp_band_a_label(void)	C	Writes the 3-char VFO band label from ROM fff81b27[4*g_vfo_band_a] into cells 0x13..0x15, then disp_band_a_freq
+main	fffaa78a	func	disp_band_a_freq	void disp_band_a_freq(void)	I	Band A frequency area: shift/AM/NFM bits +8, disp_shift_icon_a, disp_tone_icon_a, frequency or name (disp_freq_digits / disp_put_name)
+main	fffaa8df	func	disp_band_b_area	void disp_band_b_area(void)	I	Selects band B, adjust screen disp_build_adjust_screen when adjust mode, S-meter symbol bits +0x0B (g_smeter_symbol), dispatches band B via fff85bc4..
+main	fffaaa5a	func	disp_band_b_home_thunk	void disp_band_b_home_thunk(void)	C	Table fff85bcc entry: tail-calls disp_band_b_home
+main	fffaaa5e	func	disp_band_b_home	void disp_band_b_home(void)	C	Band B Home screen (g_home_rec_b +0x0B bit7), disp_band_b_label
+main	fffaaa9a	func	disp_band_b_memory	void disp_band_b_memory(void)	I	Table fff85bc8: band B memory screen (twin of disp_band_a_memory)
+main	fffaada2	func	disp_band_b_vfo	void disp_band_b_vfo(void)	C	Table fff85bc4: band B VFO screen, disp_band_b_label
+main	fffaadbc	func	disp_band_b_label	void disp_band_b_label(void)	C	3-char band label fff81b27[4*g_vfo_band_b] into cells 0x16..0x18, then disp_band_b_freq
+main	fffaae05	func	disp_band_b_freq	void disp_band_b_freq(void)	I	Band B frequency area (twin of disp_band_a_freq)
+main	fffaaf6e	func	disp_shift_icon_a	void disp_shift_icon_a(void)	I	Band A repeater-shift icon bits (+/-/split 0x20/0x40/0x60) into frame A +8 from working rec 0x304F8 bits 0-3
+main	fffaafb9	func	disp_shift_icon_b	void disp_shift_icon_b(void)	I	Band B shift icon into frame A +9
+main	fffab004	func	disp_tone_icon_a	void disp_tone_icon_a(void)	I	Band A squelch-type icon code 0..10 at frame A +0x1B from u16 0x30506 pattern (0x40 TONE, 0x4040 TSQL, 0x800 DCS ...)
+main	fffab11d	func	disp_tone_icon_b	void disp_tone_icon_b(void)	I	Band B squelch-type icon (0x30516) at frame A +0x1C..
+main	fffab236	func	disp_put_name	void disp_put_name(void)	I	Expands a channel name (disp_expand_text_cells) into 8 cells at frame A +0x20 (band A) / +0x40 (band B)
+main	fffab2b8	func	disp_clear_name	void disp_clear_name(void)	C	Fills the 8 name cells (+0x20 / +0x40) with 0x20
+main	fffab2fa	func	disp_put_mem_number	void disp_put_mem_number(void)	I	Memory channel number / tag display for the selected band (+6 = 0x44/0x46, +0x0C, digits via disp_put_freq_digit*)
+main	fffab440	func	disp_freq_from_entry	void disp_freq_from_entry(void)	I	Shows the direct-entry digits g_entry_buf[0..] in the frequency cells (disp_put_freq_digit0..7)
+main	fffab4ea	func	disp_freq_digits	void disp_freq_digits(void)	I	Converts the current frequency (fff96103/fff96145, ROM fff81b3b fraction table) into the frequency cells
+main	fffab768	func	disp_scan_icon	void disp_scan_icon(void)	I	Sets bit3 of frame A +8/+9 (scan/busy icon), blinking copy only when not scanning
+main	fffab7a9	func	disp_build_adjust_screen	void disp_build_adjust_screen(void)	C	Adjust-mode screen: item label from ROM fff81e71 (REFERENCE, TUNE, POWER, DEVIATION, DCS DEV, CTCSS DEV, SMETER, SQL, BATTERY, RF BIAS, ADCOFFSET) by [0x39442], value 0x393D5/0x393D6 via bin_to_bcd into 0x3847D, sub-labels fff81eea/fff81f16
+main	fffabbc7	func	disp_clear_frame_b_text	void disp_clear_frame_b_text(void)	C	Fills 0x3847D[0x42] with 0x6464 (blank) and copies it to frame B +0x0A
+main	fffabc1e	func	disp_popup_sd_full	void disp_popup_sd_full(void)	C	disp_popup_short(0x1F "SD Card Full"); caller link_sm_poll
+main	fffabc25	func	disp_popup_heat	void disp_popup_heat(void)	C	disp_popup_short(0x1C "HEAT" overheat); caller fff93905
+main	fffabc2c	func	disp_popup_no_memory	void disp_popup_no_memory(void)	C	disp_popup_short(0x0E "No Memory")
+main	fffabc32	func	disp_popup_rx_freq_error	void disp_popup_rx_freq_error(void)	C	disp_popup_short(0x2F "RX FREQ Error")
+main	fffabc39	func	disp_popup_tx_prohibit	void disp_popup_tx_prohibit(void)	C	disp_popup_short(0x08 "TX PROHIBIT"); caller fff93e11
+main	fffabc3f	func	disp_popup_short	void disp_popup_short(uchar msg)	C	Popup message msg -> 0x39560, 0x397B2.6, timer 0x39551=30, redraw
+main	fffabc5b	func	disp_popup_connected	void disp_popup_connected(void)	C	disp_popup_long(5 "Connected")
+main	fffabc61	func	disp_popup_disconnected	void disp_popup_disconnected(void)	C	disp_popup_long(0x17 "Disconnected")
+main	fffabc68	func	disp_popup_long	void disp_popup_long(uchar msg)	C	Popup message msg -> 0x39560, timer 0x39551=40, redraw
+main	fffabc84	func	disp_popup_tx_prohibit2	void disp_popup_tx_prohibit2(void)	C	Popup 0x30 "TX PROHIBIT" with timer 0x39552=30
+main	fffabc9b	func	disp_put_band_char0	void disp_put_band_char0(void)	C	Writes char vreg 0x3017F to frame A cell 0x13 (band A) / 0x16 (band B); blank (0x64) in the blink copy when g_ee_ctl_flags.4
+main	fffabcd1	func	disp_put_band_char1	void disp_put_band_char1(void)	C	Cell 0x14 / 0x17 (see disp_put_band_char0)
+main	fffabd07	func	disp_put_band_char2	void disp_put_band_char2(void)	C	Cell 0x15 / 0x18
+main	fffabd3d	func	disp_put_freq_digit0	void disp_put_freq_digit0(void)	C	Frequency cell 0x60 (band A) / 0x6C (band B), char in vreg 0x3017F, blink blanking via g_ee_ctl_flags.4
+main	fffabd73	func	disp_put_freq_digit1	void disp_put_freq_digit1(void)	C	Frequency cell 0x61 / 0x6D
+main	fffabda9	func	disp_put_freq_digit2	void disp_put_freq_digit2(void)	C	Frequency cell 0x62 / 0x6E
+main	fffabddf	func	disp_put_freq_digit3	void disp_put_freq_digit3(void)	I	Frequency cell 0x63 / 0x6F
+main	fffabe15	func	disp_put_freq_digit4	void disp_put_freq_digit4(void)	I	Frequency cell 0x64 / 0x70
+main	fffabe4b	func	disp_put_freq_digit5	void disp_put_freq_digit5(void)	C	Frequency cell 0x65 / 0x71
+main	fffabe81	func	disp_put_freq_digit6	void disp_put_freq_digit6(void)	C	Frequency cell 0x66 / 0x72
+main	fffabeb7	func	disp_put_freq_digit7	void disp_put_freq_digit7(void)	C	Frequency cell 0x67 / 0x73
+main	fffabeed	func	disp_init_frame_a_tail	void disp_init_frame_a_tail(void)	C	Writes constant 25 03 13 00 00 00 at frame A +0x80..+0x85 (both copies)
+main	3058c	global	g_dial_steps_a		C	Signed dial/step count for band A (+1/-1/0xFF), consumed by dial_on_rotate and step handlers
+main	3059c	global	g_dial_steps_b		C	Signed dial/step count for band B
+main	39442	global	g_adj_item	byte	C	Current adjust-mode item 0..11 (index into fff85b60 / labels fff81e71)
+main	393d5	global	g_adj_value	byte	C	Adjust-mode value shown on screen (disp_build_adjust_screen); second value at 0x393D6
+main	3974a	global	g_undo_pending	byte[16]	I	Pending undo record (VFO record or memory ch) saved by ui_save_undo_record
+main	3975a	global	g_undo_rec	byte[16]	I	Committed undo record restored by key_recall_undo (byte0 0xFF none, 0xFE Home)
+main	39551	global	g_popup_timer	byte	I	Popup message timer (30/40) set by disp_popup_short/long
+main	39379	global	g_keyguide_map	byte[40]	I	Key-guide/softkey map copied to frame B +0xA0 by disp_copy_keyguide

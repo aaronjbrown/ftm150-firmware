@@ -1,0 +1,103 @@
+program	address	kind	name	type	confidence	comment
+sub	9234	global	g_in_init_9234	byte	I	Only written: cleared by in_init next to the startup timer [0x9235]; no reader found
+sub	9235	global	g_in_startup_tmr	byte	I	Input startup down-counter: in_init sets 0x0B, in_tick_timers decrements while non-zero (no other user)
+sub	9237	global	g_sd_index_ready	byte	I	Set 1 by sd_index_rebuild when the $index rebuild is done, cleared by sd_task on card removal; returned by sd_get_status_byte for link_build_reply
+sub	923a	global	g_sd_append_active	byte	I	Append-stream active: set 1 by sd_job_append_stream_check after sd_append_stream_open, cleared by sd_append_stream_done/sd_stream_job_close/sd_task reset (other 'writes' are strcpy SMOVU artefacts on the path at 0x923B)
+sub	963b	global	g_sd_append_slot	byte	C	Index of the job slot (g_sd_job_slots, stride 0x24) that owns the append stream; set in sd_job_append_stream_check, used by sd_append_stream_done; cleared by sd_job_tables_init
+sub	963d	global	g_sd_stream_open	byte	I	1 while the append/stream job is open (sd_job_append_stream_check sets, sd_stream_job_close clears); sd_task then polls soft timer 6
+sub	963e	global	g_sd_stream_tmr_state	byte	I	Stream timer state: 2 at sd_job_tables_init, 1 when sd_task sees soft timer 6 still running while the stream is open
+sub	9642	global	g_sd_reply_43	byte	C	Copied by link_build_reply into reply byte +0x43 (after g_sd_state/flags/job_result at +0x40..+0x42); never written (B-section zero; no direct, base+disp, block or pointer writer), so SUB always sends 0; MAIN copies it to g_sub_frame_43 only when non-zero and never reads it
+sub	9743	global	g_sd_job2_dir	char[256]	C	Directory strings of the second job-slot table 0x22F1C (4 x 0x40, template ffe37384..: 0x9743/0x9783/0x97C3/0x9803); follows g_sd_job_dir (0x9643, first table)
+sub	9cc3	global	g_sd_job_data1	byte[1024]	C	Data buffer of job slot 1 (template ffe37318 +0x20); zeroed by sd_job_submit; slots 0..3 use 0x98C3/0x9CC3/0xA0C3/0xA4C3, both slot tables share them
+sub	a0c3	global	g_sd_job_data2	byte[1024]	C	Data buffer of job slot 2 (template ffe3733c +0x20); zeroed by sd_job_submit
+sub	a4c3	global	g_sd_job_data3	byte[1024]	C	Data buffer of job slot 3 (template ffe37360 +0x20); zeroed by sd_job_submit
+sub	a8c3	global	g_play_path	char[256]	C	Path of the file to play: sd_job_read copies g_sd_path here; rec_ctl_dispatch passes it to play_start/resume/ff/rew_req
+sub	a9c3	global	g_bt_peer	sb_bt_dev_t	C	BT peer from MAIN (bt_set_peer_info: addr12 -> +1, name16 -> +0xE, from frame F3/0x11 bytes +0xB0/+0xA0); used by bt_connect_req/bt_show_connected/bt_hfp_event_text; +0 flag cleared by bt_clear_peer_info
+sub	a9e2	global	g_bt_status_text	sb_bt_status_t	C	BT status text for MAIN: +0 icon, +1 line2 (13, addr), +0xE line1 (17, name); written by bt_set_status_text, read by bt_get_status_text/_icon
+sub	aa01	global	g_bt_mic_req	byte	C	Mic-enable request from MAIN (bt_apply_main_settings frame +0xC1 bit3, bt_set_mic_flag); bt_mic_update sends AT+MICEN when it changes
+sub	aa02	global	g_bt_mic_sent	byte	C	Last AT+MICEN value sent (0/1, 0xFF = none yet; bt_reset_flags sets 0xFF); bt_mic_update
+sub	aa03	global	g_bt_scan_mode	byte	I	1 while a scan is requested (bt_scan_start_req; bt_on_devstat sends AT+SCAN=1 on DEVSTAT '1' after '9'); cleared by bt_send_scan_stop/bt_reset_flags
+sub	aa04	global	g_bt_hfpaudio_tmo	byte	C	AT+HFPAUDIO wait timeout (0x1E ticks, 0xFF/0 idle); bt_send_hfpaudio, bt_tick_timeouts, bt_hfpaudio_timeout_clear
+sub	aa05	global	g_bt_mic_hold_tmo	byte	C	Mic-off hold timer (0x1E ticks, 0xFF/0 idle): delays AT+MICEN=0 in bt_mic_update; bt_tick_timeouts
+sub	aa06	global	g_bt_restore_tmo	byte	C	AT+RESTORE timeout (0xFA ticks, 0xFF/0 idle); bt_send_restore, bt_tick_timeouts, bt_restore_timeout
+sub	aa07	global	g_bt_restore_pending	byte	C	1 while AT+RESTORE waits for OK/ERROR (bt_send_restore); bt_on_ok_error -> bt_show_connected/bt_restore_done
+sub	aa08	global	g_bt_scan_stop_seq	byte	C	Scan-stop sequence: 1 AT+SCAN=0 sent (bt_send_scan_stop), 2 OK, 3 AT+AUTOLINK=1 sent (bt_send_scan_seq), 4 OK
+sub	aa09	global	g_bt_scan_seq	byte	C	Scan-start sequence: 1 AT+AUTOLINK=0 sent (bt_scan_start_req), 2 OK, 3 AT+SCAN=1 sent (bt_send_scan_seq), 4 OK
+sub	aa0a	global	g_bt_init_skip_gain	byte	I	Set 1 by bt_send_scan_stop; bt_send_init_seq state 3 then jumps to 0x0B instead of sending the MICGAIN/SPKGAIN steps
+sub	aa0b	global	g_bt_init_seq	byte	C	Module init sequence state 1..0x0B (bt_on_devstat starts it on DEVSTAT '1'): AT+AUTOLINK=1, AT+MICGAIN=8, AT+SPKGAIN=11, AT+HFPCONN, advanced by bt_on_ok_error
+sub	aa0c	global	g_bt_hfpaudio_resp	byte	C	+HFPAUDIO response (bt_on_hfpaudio: 1 when '0'); 2 set on HFPSTAT '3'; bt_on_hfpstat then re-requests audio
+sub	aa0d	global	g_bt_hfpaudio_seq	byte	C	AT+HFPAUDIO command state: 1 sent and waiting for OK, 2 done (bt_on_ok_error, bt_send_hfpaudio, bt_send_init_seq)
+sub	aa0e	global	g_bt_hfpaudio_pending	byte	C	1 while an AT+HFPAUDIO=1 request is pending (bt_send_hfpaudio); cleared by bt_hfpaudio_timeout_clear
+sub	aa0f	global	g_bt_hfp_audio_on	byte	I	6 when +HFPSTAT=6 (audio connected), 0 when HFPSTAT < '3'; bt_send_hfpaudio only requests audio when 0
+sub	aa10	global	g_bt_hfpstat	char	C	Last +HFPSTAT digit '1'..'6' ('1' disconnected, '3' connected, '6' audio); bt_on_hfpstat; bt_mic_update needs '6'
+sub	aa11	global	g_bt_devstat	char	C	Last +DEVSTAT digit (bt_on_devstat)
+sub	aa12	global	g_bt_hfpdev_result	byte	C	+HFPDEV parse result: 1 bad format, 2 device already stored, 3 stored (bt_on_hfpdev); 0 on HFPSTAT < '3'
+sub	aa13	global	g_bt_plist_state	byte	C	Paired-list read state: 1 send AT+PLIST, 2 receiving, 3 end seen, 4 cycling entries (bt_plist_req/_step, bt_on_plist); link_build_reply reports the index in state 4
+sub	aa14	global	g_bt_plist_count	byte	C	Number of +PLIST entries received (1..8); bt_on_plist, bt_plist_step, link_build_reply
+sub	aa15	global	g_bt_plist_idx	byte	C	Entry shown in the status text while cycling (bt_plist_step); link_build_reply sends idx+1
+sub	aa16	global	g_bt_at_txbuf	char[256]	C	AT command text buffer: bt_send_at formats into it (bt_vsprintf) and serial_write(2, ...) sends it
+sub	ab16	global	g_bt_at_tx_count	byte	I	bt_send_at counter: when [0xE302] != 0 and the count reaches it, the next command's first byte is replaced by 'Z' (fault injection / test) and the count restarts
+sub	ab17	global	g_usb_enabled	byte	C	USB vendor upload enabled (usb_set_enabled, from MAIN bit6); request 0xD1 is accepted only when 1
+sub	ab18	global	g_usb_report_flag	byte	C	Interrupt report byte 1 (usb_set_report from MAIN bit2), sent by usb_pipe6_tx
+sub	ab19	global	g_usb_report_level	byte	C	Interrupt report byte 2: level 10/50/90 (clamped to 100) from usb_set_report; sent by usb_pipe6_tx
+sub	ab1a	global	g_usb_upload_done	byte	C	Set 1 by vendor request 0xD2 (usb_set_upload_done); cleared by usb_init
+sub	ab1b	global	g_bt_hfp_dev	sb_bt_dev_t	C	Device of the current HFP link (bt_on_hfpdev: +0 flag 1 = stored, +1 addr 12 chars + ',', +0xE name 16 chars); cleared on HFPSTAT '1'; shown by bt_hfp_event_text(1)
+sub	ab3a	global	g_bt_dev_list	sb_bt_dev_t[8]	C	Scan / paired device list, 8 x 0x1F (bt_on_scan, bt_on_plist, bt_clear_dev_list, bt_scan_start_req clears 0xF8 bytes); count g_bt_dev_count
+sub	ac32	global	g_bt_dev_count	byte	C	Number of devices in g_bt_dev_list found by +SCAN (max 8); bt_on_scan, bt_scan_start_req, bt_init
+sub	ad2d	global	g_disp_rx_p2_pending_flag	byte	C	1 after disp_frame_store2 saved a page-2 frame in g_disp_rx_p2_pending; disp_frame_store consumes it; cleared by link_unk_ffe402f8
+sub	ad2e	global	g_disp_rx_p2_pending	byte[220]	C	Page-2 (MAIN status frame B, first frame of a pair, link buffer 0x103) waiting for its page-1 partner; disp_frame_store copies it to g_disp_rx_p2
+sub	ae0a	global	g_disp_rx_p1	sb_disp_p1_t	C	Last received page 1 = MAIN status frame A (0x36AA0/0x36C44, with SD-job trailer; link buffer 0x1DF) via disp_frame_store; disp_frame_diff copies it to g_disp_p1. io_set_outputs_from_link drives LED/port bits from busy_tx_a/b (+4/+5)
+sub	aee6	global	g_disp_rx_p2	byte[220]	C	Last received page 2 = MAIN status frame B (screen-specific), from g_disp_rx_p2_pending; disp_update runs only when its byte 0 equals g_disp_rx_p1 byte 0. +2 ==1 on F3/0x11 makes link_handle_frame call bt_set_peer_info(+0xA0 name, +0xB0 addr)
+sub	afc2	global	g_disp_p1	sb_disp_p1_t	C	Shadow of page 1 (MAIN frame A) used by every screen drawer (code loads #0xafc2 and indexes it; also +0xDC/+0xDD reach page 2). Byte 0 frame kind, +1 layout (F0/F3); band A/B fields; popup at +0x9B; written only by disp_frame_diff
+sub	b09e	global	g_disp_p2	byte	C	Page 2 (MAIN frame B) shadow, 0xDC bytes; byte 0 = frame kind F0/F1/F3 (ui_screen_dispatch); rest is a per-screen union, see findings/sub_vSB.md
+sub	b09f	global	g_disp_p2_screen_id	byte	C	F1 screen id (ui_screen_dispatch table ffe8f922, 0x20..0x60): 0x20/0x21 scope, 0x22 entry, 0x23 mem list, 0x24 adjust, 0x25 fkey, 0x26/0x27 op screens, 0x28 mono, 0x29 list, 0x2A single band, 0x60 dual
+sub	b0a0	global	g_disp_p2_kbd_page	byte	C	Keypad/keyboard page 1..4 for F1/0x22 entry, mem-tag edit and F3/0x10 keyboard (1 = edit field active with key 14 bits)
+sub	b0a1	global	g_disp_p2_softkey_sel	byte	I	F3/0x11 BT list softkey cursor 1..3 (>3 none); F1/0x25 level-column mode (2/3/5)
+sub	b0a2	global	g_disp_p2_cursor_x	byte	I	Union: scope cursor channel (0x18..0x24 draws marker), mem-tag field cursor (<0x16), BT-list softkey 1 enable bits, F1/0x25 column param
+sub	b0a3	global	g_disp_p2_popup_sel	byte	I	Union: mem-list MR/GRP popup selection 0/1, scope centre marker, BT-list softkey 2 enable bits
+sub	b0a4	global	g_disp_p2_sub_mode	byte	I	Union: mem-list mode 0..2 (disp_memlist_draw), scope step label 1..10, BT-list softkey 3 enable bits
+sub	b0a5	global	g_disp_p2_subband	byte	I	F1/0x25 sub-band area: 1/2 draw sub-band freq/name, 2 = inverse fkey; mem-list popup selector
+sub	b0a6	global	g_disp_p2_level_cols	byte	I	F1/0x25: 5 level-column values b0a6..b0aa with peaks b0ab..b0af (disp_draw_level_column)
+sub	b0a8	global	g_disp_p2_text_lines	byte	I	F1/0x24: 5 text lines x 11 chars at b0a8/b0b3/b0be/b0c9/b0d4 (disp_s24_draw_text_line1..5)
+sub	b0aa	global	g_disp_p2_set_sel	byte	C	F3/1 SET-mode category grid selection 1..12 (DISPLAY..RESET/CLONE); per-button flags follow at b0ab..b0b6 (bit4 tested)
+sub	b0ab	global	g_disp_p2_list_cursor	byte	C	Cursor row/key index: mem list, lay02/07/08/0b/13 lists, F1/0x29 rows, m04 soft keys, BT list (41 refs); also SET button 1 flags
+sub	b0ac	global	g_disp_p2_memlist_rows	byte	I	F1/0x23 mem list: 4 rows x 0x23 at b0ac/b0cf/b0f2/b115 (disp_memlist_draw_row, extra byte at +0x1B)
+sub	b0ad	global	g_disp_p2_scope_bars	byte	I	Scope bar heights (scope_draw_bars uses b0ad, b0b9 or b0be by width mode b0e3)
+sub	b0b1	global	g_disp_p2_kbd_cursor	byte	I	F3/0x10 text-entry keyboard cursor (disp_lay10_kbd_field)
+sub	b0b2	global	g_disp_p2_kbd_field	byte	I	F3/0x10 text-entry field, 20 chars (disp_lay10_kbd_field)
+sub	b0b7	global	g_disp_p2_title_num	byte	I	List-screen header number (2 chars b0b7/b0b8; 'd' 'd' = blank) for lay07/08/0b/13, m10, sdinfo, F1/0x29 row 0
+sub	b0b8	global	g_disp_p2_title_flags	byte	I	Header 2nd char / message-bar flags (bit1, bit2) for lay02/m04; BT-list header index (<=0x12)
+sub	b0b9	global	g_disp_p2_title_text	byte	I	Header text/flags: bit1 inverse, bit5 marker, bit6 hidden; m04/lay02 message bar text (<=0x17); also scope bar set 2
+sub	b0ba	global	g_disp_p2_msgbar_icon	byte	I	Message bar symbol 0xC0..0xC2 (disp_m04_draw_message_bar, disp_lay02_draw_msgbar)
+sub	b0cc	global	g_disp_p2_entry_digits	byte	I	F1/0x22 entry header digits ('K' marks cursor) (disp_s22_draw_entry_header)
+sub	b0da	global	g_disp_p2_rows	byte	I	List rows: lay02/07/0b stride 0x23 (index 2 chars, flags +2: bit1, bit4, bit5, bit6 hidden; text +3, 18 chars), lay08/13 stride 0x16, sdinfo stride 0x17, m04 keys stride 0x0A from b0db, m10 lines, BT list rows
+sub	b118	global	g_disp_p2_memtag_field	byte	I	Mem-tag edit field, 11 chars ('K' = cursor) (disp_memtag_kbd_draw_field)
+sub	b138	global	g_disp_p2_memlist_popup	byte[4]	I	Mem-list popup flags b138..b13b (bit6 tested by disp_memlist_popup_mr/_grp)
+sub	b13e	global	g_disp_p2_key_flags	byte[40]	C	Per-key flags for the 40-key entry/keyboard grids (scr22, memtag, lay10); key 14 (b14c) &7 = layout variant, key 26 (b158) &3 tested on pages 3/4
+sub	b17a	global	g_disp_chg_p1	sb_disp_p1_t	C	Change mask of page 1: byte i = g_disp_p1[i] old XOR new (disp_frame_diff); every *_need_/*_dirty predicate tests its field here. Any change in +0/+1 or popup bytes +0x9B..+0xBC sets g_disp_full_redraw
+sub	b256	global	g_disp_chg_p2	byte	C	Change mask of page 2 (0xDC bytes, b256 = chg of b09e); a change in +0/+1 forces a full redraw (disp_update)
+sub	b257	global	g_disp_chg_p2_screen_id	byte	C	Change mask of g_disp_p2_screen_id (disp_update -> full redraw)
+sub	b258	global	g_disp_chg_p2_kbd_page	byte	C	Change mask of g_disp_p2_kbd_page (scr22/memtag/lay10 dirty tests)
+sub	b259	global	g_disp_chg_p2_softkey_sel	byte	C	Change mask of g_disp_p2_softkey_sel
+sub	b25a	global	g_disp_chg_p2_cursor_x	byte	C	Change mask of g_disp_p2_cursor_x
+sub	b25b	global	g_disp_chg_p2_popup_sel	byte	C	Change mask of g_disp_p2_popup_sel
+sub	b25c	global	g_disp_chg_p2_sub_mode	byte	C	Change mask of g_disp_p2_sub_mode
+sub	b25d	global	g_disp_chg_p2_subband	byte	C	Change mask of g_disp_p2_subband
+sub	b25e	global	g_disp_chg_p2_level_cols	byte	C	Change mask of g_disp_p2_level_cols (disp_s25_dirty_level_columns)
+sub	b260	global	g_disp_chg_p2_text_lines	byte	C	Change mask of g_disp_p2_text_lines (disp_s24_dirty_text_line1)
+sub	b262	global	g_disp_chg_p2_set_sel	byte	C	Change mask of g_disp_p2_set_sel (disp_set_dirty_btn, disp_s22_draw_screen)
+sub	b263	global	g_disp_chg_p2_list_cursor	byte	C	Change mask of g_disp_p2_list_cursor (all list row dirty tests)
+sub	b264	global	g_disp_chg_p2_memlist_rows	byte	C	Change mask of g_disp_p2_memlist_rows (row 0, 0x1C bytes)
+sub	b265	global	g_disp_chg_p2_scope_bars	byte	C	Change mask of g_disp_p2_scope_bars (scope_need_bars)
+sub	b269	global	g_disp_chg_p2_kbd_cursor	byte	C	Change mask of g_disp_p2_kbd_cursor
+sub	b26a	global	g_disp_chg_p2_kbd_field	byte	C	Change mask of g_disp_p2_kbd_field
+sub	b26f	global	g_disp_chg_p2_title_num	byte	C	Change mask of g_disp_p2_title_num (list header dirty tests)
+sub	b270	global	g_disp_chg_p2_title_flags	byte	C	Change mask of g_disp_p2_title_flags
+sub	b284	global	g_disp_chg_p2_entry_digits	byte	C	Change mask of g_disp_p2_entry_digits (disp_scr22_field_dirty, 10 bytes)
+sub	b292	global	g_disp_chg_p2_rows	byte	C	Change mask of g_disp_p2_rows (row dirty tests use b292 + row*stride)
+sub	b29b	global	g_disp_chg_p2_scope_width	byte	I	Change mask of page-2 byte b0e3 (scope bar width mode 13/23/47 bars; also F1/0x29 row 2)
+sub	b2d0	global	g_disp_chg_p2_memtag_field	byte	C	Change mask of g_disp_p2_memtag_field
+sub	b2f0	global	g_disp_chg_p2_memlist_popup	byte[4]	C	Change mask of g_disp_p2_memlist_popup
+sub	b2f6	global	g_disp_chg_p2_key_flags	byte[40]	C	Change mask of g_disp_p2_key_flags (keypad dirty tests); b304 = key 14
+sub	b332	global	g_disp_rx_p2_f3_1b	byte[220]	I	When page 1 arrives as F3/0x1B, link_unk_ffe402f8 copies the page-2 frame (link buffer 0x103) here instead of to the display, and copies page-1 body bytes +2.. into g_disp_rx_p1+2 (screen kept)
+sub	b40e	global	g_disp_pixbuf	byte[10368]	C	1-byte-per-pixel LCD buffer 192 x 54 (rows of 0xC0); disp_fill_rect/disp_draw_bitmap write, disp_pack_framebuffer packs 8 rows per byte into 0xDC8E

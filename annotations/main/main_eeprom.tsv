@@ -1,0 +1,167 @@
+program	address	kind	name	type	confidence	comment
+# main_eeprom: MAIN bit-banged I2C serial-EEPROM driver layer (fff966c4, fff96bd9-fff982f1, fff98692, fff9903d, fff99399).
+# Convention: [0x39AA4]=EE word address, [0x30180]=RAM pointer (compiler vreg, not named), [0x3017F]=byte shift reg (vreg), [0x39797].2=direction (0 read/1 write), [0x397A0].0=A16/device select (0xA0/0xA2).
+# Pattern for wrappers: <x>_read sets [0x39797].2=0, <x>_write sets it =1, both call <x>_access which sets address+pointer and calls a fixed-length xfer.
+# --- I2C bit-level primitives ---
+main	fff966c4	func	io_delay_4nop	void io_delay_4nop(void)	C	4xNOP+RTS; I2C half-bit delay. Also used by fff8a6e2, fff95e71 || also: stub_nop (main_core.tsv): 4 NOPs + RTS; empty placeholder called from 16 places
+main	fff96bd9	func	i2c_start_poll500	uchar i2c_start_poll500(void)	C	i2c_start_ack_poll(500): START+0xA0/0xA2 repeated until ACK (EEPROM write-cycle polling). Ret 0=ACK, 1=timeout
+main	fff96bec	func	i2c_start_ack_poll	uchar i2c_start_ack_poll(ushort tries)	C	START (SDA high->low while SCL high), send 0xA0|(([0x397A0]&1)<<1), sample ACK on PIDRC.2; on NACK STOP+retry. Ret 0=ACK, 1=all tries NACKed
+main	fff96ca4	func	i2c_restart_read	void i2c_restart_read(void)	C	repeated START + control 0xA1|(cs<<1); spins until ACK
+main	fff96d23	func	i2c_send_word_addr	void i2c_send_word_addr(void)	C	sends [0x39AA4] then [0x39AA5] (EE address MSB first), waits for ACK after each
+main	fff96dac	func	ee_begin_read	void ee_begin_read(void)	C	sets [0x393CC].6 (EE busy, defers power-fail save) then ee_begin_read_nobusy
+main	fff96db8	func	ee_begin_read_nobusy	void ee_begin_read_nobusy(void)	C	i2c_start_poll500 + i2c_send_word_addr + i2c_restart_read; used directly by the per-record cache loaders fff98692/fff9903d
+main	fff96dc2	func	ee_begin_write	void ee_begin_write(void)	C	sets [0x393CC].6 busy, START+ctrl(poll 500), word address, leaves SDA driven (PDRC=6) for data bytes
+main	fff96de1	func	i2c_recv_byte	void i2c_recv_byte(void)	C	clocks 8 bits MSB first from PIDRC bit2 into byte vreg [0x3017F]; no ACK
+main	fff96fed	func	i2c_send_byte	void i2c_send_byte(void)	C	shifts [0x3017F] out MSB first on PODRC bit2, SCL=PODR7 bit7; no ACK handling
+main	fff971cd	func	i2c_ack_store_byte	void i2c_ack_store_byte(void)	C	master ACK (SDA low, SCL pulse, release PDRC=2), then *[0x30180]=[0x3017F] and pointer++
+main	fff97252	func	i2c_wait_ack_load_next	void i2c_wait_ack_load_next(void)	C	release SDA, SCL high, spin until slave ACK, pointer++, drive SDA, preload [0x3017F]=*[0x30180] (next byte to send)
+main	fff981ac	func	i2c_stop	void i2c_stop(void)	C	STOP: SCL high, SDA low->high, release SDA (PDRC=2), SCL low
+main	fff982f1	func	ee_bus_recover	uchar ee_bus_recover(void)	C	boot bus recovery: up to 256x (dummy START, clock 0xFF, extra clocks, START/STOP, probe i2c_start_ack_poll(1)); STOP on ACK. Ret 0=EEPROM answered, 1=fail. Caller fff8fda9
+# --- unrolled byte-run building blocks (read: recv+ACK+store; write: send+wait ACK) ---
+main	fff97190	func	ee_rd8	void ee_rd8(void)	C	reads 8 bytes with master ACK into *[0x30180]++ (4 inline + ee_rd4)
+main	fff971ac	func	ee_rd4	void ee_rd4(void)	C	reads 4 bytes with ACK (1 + ee_rd3)
+main	fff971b6	func	ee_rd3	void ee_rd3(void)	C	reads 3 bytes with ACK (2 + ee_rd1)
+main	fff971c6	func	ee_rd1	void ee_rd1(void)	C	reads 1 byte with ACK
+main	fff97215	func	ee_wr8	void ee_wr8(void)	C	sends 8 bytes from *[0x30180]++ (3 inline + ee_wr5)
+main	fff9722b	func	ee_wr5	void ee_wr5(void)	C	sends 5 bytes (1 + ee_wr4)
+main	fff97235	func	ee_wr4	void ee_wr4(void)	C	sends 4 bytes (2 + ee_wr2)
+main	fff97245	func	ee_wr2	void ee_wr2(void)	C	sends 2 bytes
+# --- read tail chain (fall-through, ends in NACK+STOP) ---
+main	fff98058	func	ee_rd_tail128	void ee_rd_tail128(void)	C	read 128 bytes then NACK+STOP (4x ee_rd8 + ee_rd_tail96)
+main	fff98068	func	ee_rd_tail96	void ee_rd_tail96(void)	C	read 96 bytes then NACK+STOP
+main	fff98072	func	ee_rd_tail80	void ee_rd_tail80(void)	C	read 80 bytes then NACK+STOP
+main	fff98079	func	ee_rd_tail72	void ee_rd_tail72(void)	C	read 72 bytes then NACK+STOP
+main	fff98080	func	ee_rd_tail64	void ee_rd_tail64(void)	C	read 64 bytes then NACK+STOP
+main	fff9808d	func	ee_rd_tail40	void ee_rd_tail40(void)	C	read 40 bytes then NACK+STOP
+main	fff98094	func	ee_rd_tail32	void ee_rd_tail32(void)	C	read 32 bytes then NACK+STOP
+main	fff9809e	func	ee_rd_tail16	void ee_rd_tail16(void)	C	read 16 bytes then NACK+STOP
+main	fff980a5	func	ee_rd_tail8	void ee_rd_tail8(void)	C	read 8 bytes then NACK+STOP
+main	fff980ac	func	ee_rd_tail5	void ee_rd_tail5(void)	C	read 5 bytes then NACK+STOP
+main	fff980b3	func	ee_rd_tail4	void ee_rd_tail4(void)	C	read 4 bytes then NACK+STOP
+main	fff980ba	func	ee_rd_tail2	void ee_rd_tail2(void)	C	read 2 bytes then NACK+STOP
+main	fff980c1	func	ee_rd_last_nack_stop	void ee_rd_last_nack_stop(void)	C	reads final byte, sends NACK, stores it, then ee_stop_finish
+# --- write tail chain (fall-through, ends in STOP) ---
+main	fff9810d	func	ee_wr_tail128	void ee_wr_tail128(void)	C	write 128 bytes then STOP (4x ee_wr8 + ee_wr_tail96)
+main	fff9811d	func	ee_wr_tail96	void ee_wr_tail96(void)	C	write 96 bytes then STOP
+main	fff98127	func	ee_wr_tail80	void ee_wr_tail80(void)	C	write 80 bytes then STOP
+main	fff9812e	func	ee_wr_tail72	void ee_wr_tail72(void)	C	write 72 bytes then STOP
+main	fff98135	func	ee_wr_tail64	void ee_wr_tail64(void)	C	write 64 bytes then STOP
+main	fff98142	func	ee_wr_tail40	void ee_wr_tail40(void)	C	write 40 bytes then STOP
+main	fff98149	func	ee_wr_tail32	void ee_wr_tail32(void)	C	write 32 bytes then STOP
+main	fff98153	func	ee_wr_tail16	void ee_wr_tail16(void)	C	write 16 bytes then STOP
+main	fff9815a	func	ee_wr_tail8	void ee_wr_tail8(void)	C	write 8 bytes then STOP
+main	fff98161	func	ee_wr_tail5	void ee_wr_tail5(void)	C	write 5 bytes then STOP
+main	fff98168	func	ee_wr_tail4	void ee_wr_tail4(void)	C	write 4 bytes then STOP
+main	fff9816f	func	ee_wr_tail2	void ee_wr_tail2(void)	C	write 2 bytes then STOP
+main	fff98176	func	ee_wr_tail1	void ee_wr_tail1(void)	C	write 1 byte then STOP
+main	fff98180	func	ee_stop_finish	void ee_stop_finish(void)	C	i2c_stop, clear [0x393CC].6 busy; if power-fail pending [0x39797].3: save resume block (fff981e3) when [0x393CC].7 set, else ee_powerfail_finish
+main	fff982d6	func	ee_powerfail_finish	void ee_powerfail_finish(void)	C	clears [0x393CC].7/.6; if [0x39797].3 (power-fail pending) calls fff90695 (power-off/reset path)
+# --- direction-from-flag fixed-length transfers (caller sets [0x39AA4],[0x30180],[0x39797].2) ---
+main	fff977d8	func	ee_xfer16	void ee_xfer16(void)	C	16-byte read or write at [0x39AA4] <-> *[0x30180]; dir = [0x39797].2. Main record accessor
+main	fff977fd	func	ee_xfer8	void ee_xfer8(void)	C	8-byte read/write, dir from [0x39797].2. Callers fff88740, fff888cc
+main	fff97822	func	ee_xfer4	void ee_xfer4(void)	C	4-byte read/write, dir from [0x39797].2
+main	fff97847	func	ee_xfer2	void ee_xfer2(void)	C	2-byte read/write (name layout words), dir from [0x39797].2
+main	fff97951	func	ee_xfer1	void ee_xfer1(void)	C	1-byte read/write, dir from [0x39797].2
+main	fff97e0f	func	ee_xfer64	void ee_xfer64(void)	C	64-byte read/write, dir from [0x39797].2
+main	fff97f19	func	ee_xfer96	void ee_xfer96(void)	C	96-byte read/write, dir from [0x39797].2
+main	fff97f6d	func	ee_xfer80	void ee_xfer80(void)	C	80-byte read/write, dir from [0x39797].2
+main	fff97f92	func	ee_xfer180	void ee_xfer180(void)	C	180-byte read/write (6x8+4+128), dir from [0x39797].2; single write crosses a 128-byte boundary at 0x6880
+main	fff9800c	func	ee_xfer128	void ee_xfer128(void)	C	128-byte read/write, dir from [0x39797].2
+# --- fixed-address block accessors ---
+main	fff97976	func	ee_read_id5	void ee_read_id5(void)	C	read A0:0x478 (5 B) -> 0x393CE. Write twin at fff97982 is dead code (no caller)
+main	fff9798e	func	ee_access_id5	void ee_access_id5(void)	C	A0:0x0478 <-> RAM 0x393CE, 5 bytes
+main	fff9786c	func	ee_read_dest_code	void ee_read_dest_code(void)	C	read A0:0x47D -> 0x3942D
+main	fff97881	func	ee_write_dest_code	void ee_write_dest_code(void)	C	merges strap [0x397B6].5 into 0x3942D bit7, writes A0:0x47D
+main	fff978a9	func	ee_access_dest_code	void ee_access_dest_code(void)	C	A0:0x047D <-> 0x3942D (1 B); after read copies bit7 to [0x397B6].4 and clears it
+main	fff978df	func	ee_read_stamp_47e	void ee_read_stamp_47e(void)	C	read A0:0x47E -> 0x393D3
+main	fff978f4	func	ee_write_stamp_47e	void ee_write_stamp_47e(void)	C	write ROM byte fff807fc to A0:0x47E (full init)
+main	fff9790a	func	ee_access_stamp_47e	void ee_access_stamp_47e(void)	C	sets [0x39AA4]=0x47E, ee_xfer1
+main	fff97918	func	ee_read_model_stamp	void ee_read_model_stamp(void)	C	read A0:0x47F -> 0x393D4
+main	fff9792d	func	ee_write_model_stamp	void ee_write_model_stamp(void)	C	write ROM byte fff807fd to A0:0x47F
+main	fff97943	func	ee_access_model_stamp	void ee_access_model_stamp(void)	C	sets [0x39AA4]=0x47F, ee_xfer1
+main	fff97db3	func	ee_read_pmg	void ee_read_pmg(void)	C	read PMG list A0:0x5600 (80 B) -> 0x304A8
+main	fff97dbf	func	ee_write_pmg	void ee_write_pmg(void)	C	write 0x304A8 -> A0:0x5600 (80 B)
+main	fff97dcb	func	ee_access_pmg	void ee_access_pmg(void)	C	A0:0x5600 <-> 0x304A8, ee_xfer80
+main	fff97de1	func	ee_read_blk64	void ee_read_blk64(void)	C	read 64 B A0:[0x39AC0] -> 0x37F2E. Caller fffad5c0 (PC link)
+main	fff97ded	func	ee_write_blk64	void ee_write_blk64(void)	C	write 64 B 0x37F2E -> A0:[0x39AC0]. Caller fffad635
+main	fff97df9	func	ee_access_blk64	void ee_access_blk64(void)	C	[0x39AA4]=[0x39AC0], ptr=0x37F2E, ee_xfer64
+main	fff97e34	func	ee_read_blk128	void ee_read_blk128(void)	C	read 128 B A0:[0x39AC0] -> 0x37F2E (backup). Callers fffad8d2 fffadf1d fffaea80 fffadc4d
+main	fff97e40	func	ee_write_blk128	void ee_write_blk128(void)	C	write 128 B 0x37F2E -> A0:[0x39AC0] (restore). Callers fffadf1d fffae7da
+main	fff97e4c	func	ee_access_blk128	void ee_access_blk128(void)	C	[0x39AA4]=[0x39AC0], ptr=0x37F2E, ee_xfer128 on chip A0
+main	fff97e62	func	ee_write_blk16	void ee_write_blk16(void)	C	write 16 B 0x37F2E -> A0:[0x39AC0] via ee_xfer16. Caller fffadf1d
+main	fff97e7c	func	ee_write_blk52	void ee_write_blk52(void)	C	write 52 B 0x37F2E -> A0:[0x39AC0] (4+4x8+16). Caller fffadf1d
+main	fff97eb1	func	ee_read_blk128_a2	void ee_read_blk128_a2(void)	C	read 128 B A2:[0x39AC0] -> 0x37F2E. Callers fffad8d2 fffaea80
+main	fff97ebd	func	ee_write_blk128_a2	void ee_write_blk128_a2(void)	C	write 128 B 0x37F2E -> A2:[0x39AC0]. Callers fffadf1d fffae7da
+main	fff97ec9	func	ee_access_blk128_a2	void ee_access_blk128_a2(void)	C	sets [0x397A0].0 (A2), ee_xfer128 at [0x39AC0] <-> 0x37F2E, clears it
+main	fff97eeb	func	ee_read_block2	void ee_read_block2(void)	C	read A0:0x400 (96 B) -> 0x30328 (RF/alignment block). Caller fff983f8
+main	fff97ef7	func	ee_write_block2	void ee_write_block2(void)	C	write 0x30328 -> A0:0x400 (96 B)
+main	fff97f03	func	ee_access_block2	void ee_access_block2(void)	C	A0:0x0400 <-> 0x30328, ee_xfer96
+main	fff97f3e	func	ee_read_wx_names	void ee_read_wx_names(void)	C	read A0:0x6800 (180 B) -> 0x399A0
+main	fff97f4a	func	ee_write_wx_names	void ee_write_wx_names(void)	C	write 0x399A0 -> A0:0x6800 (180 B). Callers fff990e9 fff9f958
+main	fff97f56	func	ee_access_wx_names	void ee_access_wx_names(void)	C	A0:0x6800 <-> 0x399A0, ee_xfer180
+main	fff97fe1	func	ee_read_settings1	void ee_read_settings1(void)	C	read A0:0x280 (128 B) -> 0x30000
+main	fff97fed	func	ee_write_settings1	void ee_write_settings1(void)	C	write 0x30000 -> A0:0x280 (128 B); called by menu code
+main	fff97ff9	func	ee_access_settings1	void ee_access_settings1(void)	C	A0:0x0280 <-> 0x30000, ee_xfer128
+main	fff9803e	func	ee_read_resume_block	void ee_read_resume_block(void)	C	read A0:0x80 (128 B) -> 0x397D2..0x39851. Callers fff983f8 fff8fda9
+main	fff981e3	func	ee_write_resume_block	void ee_write_resume_block(void)	C	write A0:0x80: 16 B band A rec (0x30198+16*[0x39816] or 0x302C8 if [0x39836].4) + 16 B band B (0x301E8+16*[0x39826] or 0x302D8) + 96 B 0x397F2; STOP, ee_powerfail_finish
+# --- indexed record accessors ---
+main	fff9729c	func	ee_read_dtmf_mem	void ee_read_dtmf_mem(void)	C	read DTMF memory slot (A0:0x300+16*slot) of current band
+main	fff972a8	func	ee_write_dtmf_mem	void ee_write_dtmf_mem(void)	C	write DTMF memory slot of current band
+main	fff972b4	func	ee_access_dtmf_mem	void ee_access_dtmf_mem(void)	C	A0:0x300+16*([0x39819] band A / [0x39829] band B; [0x393CC].5 = band A) <-> 0x30388 / 0x30398
+main	fff97307	func	ee_read_vfo_record	void ee_read_vfo_record(void)	C	read current-band VFO record; if VFO band 2 holds 174.000 (01 74 00) patches byte2 to 0x81 (174.005)
+main	fff973af	func	ee_write_vfo_record	void ee_write_vfo_record(void)	C	write current-band VFO record
+main	fff973bb	func	ee_access_vfo_record	void ee_access_vfo_record(void)	C	A0:0x100+16*[0x39816] <-> 0x30198+16*b (band A) or 0x150+16*[0x39826] <-> 0x301E8+16*b (band B)
+main	fff97422	func	ee_read_home_record	void ee_read_home_record(void)	C	read current-band Home record
+main	fff9742e	func	ee_write_home_record	void ee_write_home_record(void)	C	write current-band Home record
+main	fff9743a	func	ee_access_home_record	void ee_access_home_record(void)	C	A0:0x1A0+16*[0x39816] <-> 0x30298 (A) or 0x1F0+16*[0x39826] <-> 0x302A8 (B)
+main	fff9748b	func	ee_read_mem_record_cur	void ee_read_mem_record_cur(void)	C	read channel [0x39A98] (A0:0x800+16n, or via PMG entry/inline PMG record) -> 0x30278 (A) / 0x30288 (B). Callers fff89000 fff8eb30
+main	fff97598	func	ee_read_mem_freq_cur	void ee_read_mem_freq_cur(void)	C	read 4 B at A0:0x802+16n (record +2..+5) for PMG entry [0x39A98] -> 0x3875D (inline PMG: copied from 0x304AA)
+main	fff97605	func	ee_read_edit_record	void ee_read_edit_record(void)	C	read channel [0x39A8E] record -> edit buffer 0x302B8
+main	fff97611	func	ee_write_edit_record	void ee_write_edit_record(void)	C	write edit buffer 0x302B8 -> channel [0x39A8E]
+main	fff9761d	func	ee_access_edit_record	void ee_access_edit_record(void)	C	A0:0x800+16*[0x39A8E] <-> 0x302B8
+main	fff97646	func	ee_write_mem_record_alt	void ee_write_mem_record_alt(void)	C	write 0x38965 -> A0:0x800+16*[0x39A8E]. Callers fffa165d fffa04a0
+main	fff97674	func	ee_read_band_mem_record	void ee_read_band_mem_record(void)	C	read current band's memory/PMG record -> 0x302C8 (A) / 0x302D8 (B)
+main	fff97680	func	ee_write_band_mem_record	void ee_write_band_mem_record(void)	C	write current band's memory/PMG record
+main	fff9768c	func	ee_access_band_mem_record	void ee_access_band_mem_record(void)	C	chan [0x39814]/[0x39824] (or PMG idx [0x39820]/[0x39830] when [0x39835]/[0x39845].7) -> A0:0x800+16n; inline PMG records go via 0x304A8 + ee_write_pmg
+main	fff979c0	func	ee_read_home_name	void ee_read_home_name(void)	C	read current-band Home name
+main	fff979cc	func	ee_write_home_name	void ee_write_home_name(void)	C	write current-band Home name
+main	fff979d8	func	ee_access_home_name	void ee_access_home_name(void)	C	A0:0x480+16*[0x39816] <-> 0x30258 (A) or 0x3B0+16*[0x39826] <-> 0x30268 (B)
+main	fff97a38	func	ee_read_home_layout	void ee_read_home_layout(void)	C	read current-band Home name layout word
+main	fff97a44	func	ee_write_home_layout	void ee_write_home_layout(void)	C	write current-band Home name layout word
+main	fff97a50	func	ee_access_home_layout	void ee_access_home_layout(void)	C	A0:0x4D0+2*[0x39816] <-> 0x39856 (A) or 0x4E0+2*[0x39826] <-> 0x39858 (B), ee_xfer2
+main	fff97abe	func	ee_write_edit_name	void ee_write_edit_name(void)	C	write channel name 0x302F8 -> A2:16*[0x39A8E]. Caller fffa01cd
+main	fff97aca	func	ee_access_edit_name	void ee_access_edit_name(void)	C	A2:16*[0x39A8E] <-> 0x302F8 ([0x397A0].0 set around the transfer)
+main	fff97af9	func	ee_write_mem_name_alt	void ee_write_mem_name_alt(void)	C	write 0x38975 -> A2:16*[0x39A8E]. Caller fffa165d
+main	fff97b39	func	ee_write_edit_layout	void ee_write_edit_layout(void)	C	write layout word 0x3985A -> A0:0x4CB0+2*[0x39A8E]. Caller fffa01cd
+main	fff97b45	func	ee_access_edit_layout	void ee_access_edit_layout(void)	C	A0:0x4CB0+2*[0x39A8E] <-> 0x3985A, ee_xfer2
+main	fff97b6f	func	ee_write_layout_alt	void ee_write_layout_alt(void)	C	write 0x39ACA -> A0:0x4CB0+2*[0x39A8E]. Caller fffa165d
+main	fff97b9d	func	ee_read_band_mem_name	void ee_read_band_mem_name(void)	C	read current band's channel name (A2) -> 0x30308 (A) / 0x30318 (B)
+main	fff97ba9	func	ee_write_band_mem_name	void ee_write_band_mem_name(void)	C	write current band's channel name to A2. Caller fff98757
+main	fff97bb5	func	ee_access_band_mem_name	void ee_access_band_mem_name(void)	C	A2:16n (n from band chan or PMG link) <-> 0x30308/0x30318; inline PMG record or no channel -> name = 16x0xFF on read
+main	fff97cbc	func	ee_read_band_mem_layout	void ee_read_band_mem_layout(void)	C	read current band's channel name layout word -> 0x39852 (A) / 0x39854 (B)
+main	fff97cc8	func	ee_write_band_mem_layout	void ee_write_band_mem_layout(void)	C	write current band's channel name layout word. Caller fff98757
+main	fff97cd4	func	ee_access_band_mem_layout	void ee_access_band_mem_layout(void)	C	A0:0x4CB0+2n <-> 0x39852/0x39854; inline PMG -> 0xFFFF on read
+main	fff98692	func	ee_load_chan_used_cache	void ee_load_chan_used_cache(void)	C	for n<1099: read byte 0 of A0:0x800+16n -> 0x305A4[n] (one START/STOP per byte); checks power (PIDRC.0) each step
+main	fff9903d	func	ee_load_dtmf_empty_cache	void ee_load_dtmf_empty_cache(void)	C	for k<9: byte 0 of A0:0x300+16k -> 0x312A0[k], then fff990b6 (all-empty flag)
+main	fff99399	func	ee_read_dtmf_list3	void ee_read_dtmf_list3(void)	C	reads 3 consecutive DTMF memories from slot [0x39412] (A0:0x300+16k) -> 0x3881B/0x3882B/0x3883B. Callers fffb312a fffb305a || also: dtmf_list_load_page (main_settings.tsv): Reads 3 DTMF records EE 0x300+16*([0x39412]+i) into list cache 0x3881B
+main	fff97982	comment				[C] Uncalled write twin of ee_read_id5 (MOV.L #0x39797,R14; BSET #2; BSR fff9798e; RTS), not a function in Ghidra
+# --- driver globals ---
+main	39aa4	global	g_ee_addr	word	C	EEPROM 16-bit word address (big-endian, sent MSB first by i2c_send_word_addr); written by every accessor
+main	39ac0	global	g_ee_blk_addr	word	C	EE address for backup/PC-link block I/O (copied to g_ee_addr by ee_access_blk64/128/_a2, blk16, blk52); set by fffad5c0..fffaea80
+main	39797	global	g_ee_ctl_flags	ee_ctl_flags_t	C	bit2 = EE transfer direction (0 read, 1 write); bit3 = power-fail pending (set by ISR fff8fd7a, tested by ee_stop_finish). Other bits (0,1) used by unrelated code
+main	397a0	global	g_ee_dev_sel	byte	C	bit0 = I2C device/A16 select: control byte 0xA0|(bit0<<1) -> 0xA2 space holds channel names
+main	37f2e	global	g_ee_blk_buf	byte[128]	C	block buffer for ee_*_blk16/52/64/128(_a2) (backup, restore, PC-link peek/poke)
+main	393ce	global	g_ee_id5	byte[5]	C	mirror of A0:0x478..0x47C (5 ASCII chars, sanitised at boot by fff983f8)
+#dup-resolved main	397d2	global	g_ee_resume_records	byte[32]	C	mirror of A0:0x80..0x9F (band A + band B current records), loaded by ee_read_resume_block
+#dup-resolved main	397f2	global	g_ee_state_block	byte[96]	C	mirror of A0:0xA0..0xFF operating-state block (0x39851 = init magic 0xAA/0x55)
+#dup-resolved main	30000	global	g_ee_settings1	byte[128]	C	mirror of A0:0x280..0x2FF (menu/global settings); RAM default area is 256 B but only 128 B are stored
+main	30328	global	g_ee_block2	byte[96]	C	mirror of A0:0x400..0x45F (RF/TX-power parameters)
+#dup-resolved main	304a8	global	g_ee_pmg_list	byte[80]	C	mirror of A0:0x5600..0x564F, 5 x 16-byte PMG entries
+main	399a0	global	g_ee_wx_names	byte[180]	C	mirror of A0:0x6800..0x68B3: 10x16 names + 10x2 layout words at 0x39A40
+#dup-resolved main	305a4	global	g_chan_used_cache	byte[1099]	C	byte 0 of each memory-channel record (A0:0x800+16n), filled by ee_load_chan_used_cache
+main	312a0	global	g_dtmf_empty_cache	byte[9]	C	byte 0 of each DTMF memory (A0:0x300+16k); 0xFF = empty
+# --- port registers used for I2C ---
+main	8c027	global	PORT7_PODR	byte	C	bit7 = EEPROM SCL (output)
+main	8c02c	global	PORTC_PODR	byte	C	bit2 = EEPROM SDA output level
+main	8c04c	global	PORTC_PIDR	byte	C	bit2 = EEPROM SDA input; bit0 = supply-present sense (tested by fff98692, fff8fda9, fff90695)
+main	8c00c	global	PORTC_PDR	byte	C	written whole: 6 = SDA (bit2) driven, 2 = SDA released (open-drain emulation)

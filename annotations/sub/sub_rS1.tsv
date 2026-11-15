@@ -1,0 +1,288 @@
+program	address	kind	name	type	confidence	comment
+sub	ffe3c284	comment			I	function removed 2026-11-15 (not code, inside a glyph table): not code: lies inside 12-byte glyph/icon descriptors {w=0x0C,h=0x11,ptr} at FFE3C238.. referenced by tables FFE3E108..; bogus function (single RTS byte)
+sub	ffe3c760	comment			I	function removed 2026-11-15 (not code, inside a glyph table): not code: decompiles to garbage INT sequences; only ref is a const-data word at FFE3EB5C
+sub	ffe3f9d4	func	nonfunc_section_end_ffe3f9d4		I	not code: FFE3F9D4 is the end address in the C-runtime section-copy table at FFE3D930 {FFE3DF40,FFE3F9D4,0x5A23C}
+sub	ffe3fcbd	func	rt_sbrk		C	heap break: grows [0x5A250] by n, fails (-1) past 0xE724+0x400; called by ffe8e734 (malloc)
+sub	ffe3ff36	func	link_byte_to_hex	void link_byte_to_hex(uchar *dst, uchar b)	C	writes 2 ASCII hex chars of b via table FFE00100 "0123456789ABCDEF"; used by link_build_reply
+sub	ffe401e1	func	link_init		C	clears link state, g_sd_request, reply flags; registers callbacks ffe41728/ffe4173e, a 3-entry soft timer group (0xE390, reloads FFE2F336), opens serial port 0 (SCI2) TX+RX; called from ffe71990 (main init)
+sub	ffe402f8	func	link_unk_ffe402f8		I	when [0xF060]==2: copies blocks 0x103/0x1E1 via ffe727c7/ffe721ee/ffe72198 (retry if [0x2E] set), clears [0xF060]; called from ffe71b48
+sub	ffe41710	func	link_delay_loop	void link_delay_loop(ushort n)	C	empty busy loop n iterations; called by link_task
+sub	ffe41728	func	link_cb_op13_clear		I	callback registered via ffe718b4 (slot 0x5A3FC): [0xF064]=result of ffe71870, [0x2C3]=0 (op 0x13 ack flag, link_protocol.md)
+sub	ffe4173e	func	link_cb_op13_set		I	callback registered via ffe718f1 (slot 0x5A400): sets [0x2C3]=1 (op 0x13 ack flag)
+sub	ffe4203f	func	serial_hw_init		C	sets IPR/IR/IER for the SCI1/SCI2/SCI6/SCIFA10 interrupts and module setup; first call of serial_init_all
+sub	ffe4239b	func	scifa10_set_format	void scifa10_set_format(short *cfg)	C	port 1 = SCIFA10 (regs 0xD0040..: SCR+4, FTDR+6, FSR+8, FRDR+0xA, LSR+0x12); config word FFE2F342; BRR table FFE0012E
+sub	ffe4252f	func	scifa10_tx_enable		C	serial_open port 1 TX; stores callback in [0xF0DC]
+sub	ffe4258b	func	scifa10_tx_disable		C	serial_close port 1 TX
+sub	ffe425bb	func	scifa10_rx_enable		C	serial_open port 1 RX; callback [0xF0E0]
+sub	ffe42614	func	scifa10_rx_disable		C	serial_close port 1 RX
+sub	ffe42644	func	scifa10_tx_start		C	serial_write port 1 kick (FTDR 0xD0046)
+sub	ffe426a0	func	scifa10_eri_handler		C	clears FSR ER/BRK/DR and LSR ORER of SCIFA10; from isr_groupal0 (GRPAL0 bit 9)
+sub	ffe4272c	func	scifa10_rxi_isr		C	vector 104; reads FRDR 0xD004A into rx callback [0xF0E0]
+sub	ffe42868	func	scifa10_txi_isr		C	vector 105; fetches next byte from tx callback [0xF0DC] into FTDR
+sub	ffe428bd	func	scifa10_tei_handler		C	from isr_groupal0 (GRPAL0 bit 8); refill from tx callback or disable TIE/TEIE
+sub	ffe4291b	func	sci6_set_format	void sci6_set_format(short *cfg)	C	port 2 = SCI6 (0x8A0C0); config word FFE2F348
+sub	ffe42ab6	func	sci6_tx_enable		C	serial_open port 2 TX; callback [0xF0E8]
+sub	ffe42b14	func	sci6_tx_disable		C	serial_close port 2 TX
+sub	ffe42b45	func	sci6_rx_enable		C	serial_open port 2 RX; callback [0xF0EC]
+sub	ffe42ba3	func	sci6_rx_disable		C	serial_close port 2 RX
+sub	ffe42bd2	func	sci6_tx_start		C	serial_write port 2 kick (TDR 0x8A0C3)
+sub	ffe42c2a	func	sci6_rxi_isr		C	vector 86; RDR 0x8A0C5 -> rx callback [0xF0EC]
+sub	ffe42ca0	func	sci6_txi_isr		C	vector 87; tx callback -> TDR 0x8A0C3
+sub	ffe42cf4	func	sci6_tei_handler		C	from isr_groupbl0; refill or clear TIE/TEIE of SCI6
+sub	ffe42d40	func	sci6_eri_handler		C	from isr_groupbl0; clears SSR ORER/FER/PER of SCI6
+sub	ffe431d8	func	sci1_set_format	void sci1_set_format(short *cfg)	C	port 3 = SCI1 (0x8A020); config word FFE2F34E
+sub	ffe4332b	func	sci1_tx_enable		C	serial_open port 3 TX; callback [0xF0F4]
+sub	ffe43383	func	sci1_tx_disable		C	serial_close port 3 TX
+sub	ffe433b1	func	sci1_rx_enable		C	serial_open port 3 RX; callback [0xF0F8]
+sub	ffe43409	func	sci1_rx_disable		C	serial_close port 3 RX
+sub	ffe43438	func	sci1_tx_start		C	serial_write port 3 kick (TDR 0x8A023)
+sub	ffe4348a	func	sci1_eri_handler		C	from isr_groupbl0; clears SSR error bits of SCI1
+sub	ffe434bb	func	sci1_rxi_isr		C	vector 60; RDR 0x8A025 -> rx callback [0xF0F8]
+sub	ffe4352b	func	sci1_txi_isr		C	vector 61; tx callback -> TDR 0x8A023
+sub	ffe43579	func	sci1_tei_handler		C	from isr_groupbl0; refill or clear TIE/TEIE of SCI1
+sub	ffe4363b	func	isr_groupal0		C	vector 112; GRPAL0 (0x87830) bit 8 -> scifa10_tei_handler, bit 9 -> scifa10_eri_handler
+sub	ffe4366d	func	sys_port_init		C	calls sys_port_init_regs (ffe4387f) then an empty stub; from ffe71990 (main init)
+sub	ffe43674	func	sys_module_stop_release		C	PRCR=0xA50B, clears MSTPCRA/B/C/D (0x80010..0x8001C) bits for the used peripherals, PRCR=0xA500; via ffe4387b
+sub	ffe43746	func	sys_clock_init		C	called by reset_entry; PRCR unlock, oscillator/PLL (0x8C293..0x8C298, 0x8C426) and SCKCR/SCKCR3 (0x80020..0x80026) setup
+sub	ffe4387b	func	sys_module_stop_init		C	thin wrapper -> sys_module_stop_release; from ffe71990
+sub	ffe4387f	func	sys_port_init_regs		C	writes PDR/PODR/PMR/PCR of ports 0x8C000..0x8C14x (initial pin directions/levels)
+sub	ffe43b46	func	sys_port_init_stub		C	empty RTS, called after sys_port_init_regs
+sub	ffe43b47	func	sys_extbus_init		C	SYSCR0=0x5A03 (external bus enable), BSC CS1 (0x83012..0x83068, CS1MOD/WCR/CR), PFxCSE pins 0x8C100..; external buffer 0x070E1000 lives here; called from ffe71990 and sd_task
+sub	ffe43ca1	func	sys_enter_deep_standby		C	Enters deep software standby: SBYCR.SSBY (0x8000C b15), DPSBYCR.DPSBY (0x8C280 b7), DPSIER/IRQ wake setup, MPC pin parking; from ffe71990. Renamed by coordinator from sys_pin_init_misc (S7 review). Orig: after ffe6ff2e: PRCR/MPC (0x8C11F PWPR) pin functions on P.., IRQ IR/IER (0x87041/0x87208), 10x50000-loop delay; from ffe71990
+sub	ffe43e24	func	sys_delay_loop	void sys_delay_loop(ushort n)	C	empty busy loop n iterations
+sub	ffe43e3c	func	sys_reg_87a00_set		I	writes 1 to 0x87A00 and spins until it reads 1; from ffe71990
+sub	ffe43ed0	func	tmr_tpu0_init		C	TPU0: TCR=0x21, TGRA=59999, TIER=0x41, starts TSTR bit0; IPR/IER for its interrupt; clears tick count [0xE396]
+sub	ffe43f60	func	tmr_get_pending_ticks		C	returns [0xE396]
+sub	ffe43f6f	func	tmr_dec_pending_ticks		C	[0xE396]-- if non-zero
+sub	ffe43f89	func	isr_tpu0_tgia		C	vector 135: clears TPU0 TSR TGFA, [0xE396]++, then calls ffe71bbd (main scheduler step)
+sub	ffe43fb4	func	tmr_soft_init		C	clears the 4 soft-timer groups at 0xF100 (stride 0xC: u16 count, ptr counters, ptr reloads) and calls tmr_tpu0_init
+sub	ffe43ffa	func	tmr_soft_register		C	registers a soft-timer group (count, counter array, reload array) in the first free 0xF100 slot, zeroes counters; returns slot in R1 (link_init stores it in [0xF068])
+sub	ffe4407d	func	tmr_soft_reload	void tmr_soft_reload(int group, ushort idx)	C	counters[idx] = reloads[idx] for a soft-timer group
+sub	ffe440f2	func	tmr_soft_tick_task		C	waits for pending ticks, decrements every non-zero counter of all groups once per tick; from ffe71bbd
+sub	ffe4417b	func	fs_cache_lock		C	stub returning 0 (no RTOS); paired with fs_cache_unlock around data-cache users
+sub	ffe44186	func	fs_cache_unlock		C	stub returning 0
+sub	ffe44191	func	fs_cache_lock_create		I	stub returning 0; called once by fs_init
+sub	ffe441a3	func	fs_fat_lock		C	stub returning 0; around FAT access
+sub	ffe441ae	func	fs_fat_unlock		C	stub returning 0
+sub	ffe441b9	func	fs_fat_lock_create		I	stub returning 0; called by fs_init
+sub	ffe441cb	func	fs_dev_lock		C	stub returning 0; fs_dev_read/write
+sub	ffe441d6	func	fs_dev_unlock		C	stub returning 0
+sub	ffe441e1	func	fs_vol_lock		I	stub returning 0; fs_attach_drive (volume list)
+sub	ffe441ec	func	fs_vol_unlock		I	stub returning 0
+sub	ffe441f7	func	fs_filetab_lock		I	stub returning 0; fs_fopen_lookup (FILE table)
+sub	ffe44202	func	fs_filetab_unlock		I	stub returning 0
+sub	ffe4420d	func	fs_filetab_lock_create		I	stub returning 0; called by fs_init
+sub	ffe44221	func	fs_dirtab_lock		I	stub; used by ffe5a3ca (DIR table)
+sub	ffe4422c	func	fs_dirtab_unlock		I	stub
+sub	ffe44237	func	fs_dirtab_lock_create		I	stub returning 0; called by fs_init
+sub	ffe44287	func	fs_journal_lock_create		I	stub returning 0; called by fs_init, next to fs_journal_begin/end
+sub	ffe4431e	func	fs_os_init_stub		C	empty RTS; first call in fs_init
+sub	ffe4433b	func	fs_lock_create		I	stub returning 0; fs_init errno -0x1E if <0; next to fs_lock/fs_unlock
+sub	ffe4434d	func	fs_get_time	int fs_get_time(int *tm)	C	copies a 9-int struct tm from *[0x20764] (system clock) into tm, returns 1; used for directory-entry timestamps (ffe4eaa5)
+sub	ffe45515	func	fs_file_update_dirent_locked		C	cache-lock wrapper around fs_file_update_dirent; called by fs_fwrite_core, fs_file_flush, fs_file_flush_close
+sub	ffe4554a	func	fs_file_update_dirent		C	rewrites an open file's 32-byte directory entry (size +0x1C, attr +0xB, mtime +0x16/+0x18, first cluster) in the root or cached dir sector
+sub	ffe467e1	func	fs_fread_sectors		I	sector-level read loop of fs_fread_core: flushes the file's dirty sector buffer, follows clusters (fs_next_sector_read), reads whole sectors directly / partial via buffer
+sub	ffe46b77	func	fs_fwrite_chunked		I	fwrite inner: if the request exceeds 32 clusters it calls fs_fwrite_core in 32-cluster pieces, stopping on a short write
+sub	ffe46e1a	func	fs_fwrite_sectors		I	sector-level write loop (allocates clusters via fs_next_sector_alloc, errno -0x3B when size would exceed 4 GiB-1); from fs_fwrite_core and ffe56e2d
+sub	ffe47748	func	fs_fset_cluster_map	void fs_fset_cluster_map(int *fp, uint *map, int count)	I	stores a caller-supplied cluster-link map (fp+0x448..0x460) for fast seek and zeroes it; used by sd helpers ffe6c779/ffe6d0e0
+sub	ffe47ff3	func	fs_fcheck		I	public wrapper of fs_fcheck_inner; called by ffe6d0e0
+sub	ffe48002	func	fs_fcheck_inner		I	validates init state and FILE*, then fs_fcheck_core
+sub	ffe4804b	func	fs_fcheck_core		I	only clears errno on the FILE (fs_set_errno(0,fp)); no other effect
+sub	ffe4833f	func	fs_rename_core		C	rename: refuses if an open FILE (table [0x20974], 0x468 each, path +0x23C) matches; then volume lookup/mounted/write-protect checks and fs_rename_do under the cache lock
+sub	ffe48435	func	fs_rename_do		I	walks old path components (fs_dir_find), creates the new entry (fs_dir_create_entry), copies the 32-byte entry and deletes the old one; FAT12/16 vs FAT32 root handling
+sub	ffe489a7	func	fs_remove_core		C	remove: refuses open files, volume checks, finds the entry, frees its cluster chain (fs_fat_free_chain_locked), marks the entry deleted, updates FSInfo
+sub	ffe4b36d	func	fs_fat_cache_flush_locked		C	fs_fat_lock + fs_fat_cache_flush + unlock; from fs_sync_volume
+sub	ffe4b398	func	fs_data_cache_flush_locked		C	fs_cache_lock + fs_data_cache_flush + unlock; from fs_sync_volume
+sub	ffe4d5df	func	fs_dir_create_entry_locked		C	cache-lock wrapper of fs_dir_create_entry (same 7 args); used by mkdir/remove/stat/chmod/rmdir
+sub	ffe4db9a	func	fs_dir_find_locked		C	cache-lock wrapper of fs_dir_find (same 8 args)
+sub	ffe4e6c3	func	fs_path_depth_len		I	sums component lengths (+1 each) of a "X:\a\b" path via fs_path_next_component; used by fs_rename_inner (path-length check)
+sub	ffe4eaa5	func	fs_dirent_set_time	void fs_dirent_set_time(int ent, int fp, uchar which)	C	builds FAT time/date from fs_get_time (sec/2, min<<5, hour<<11; mday, mon+1<<5, (year-80)<<9); bit0 -> create +0x0E/+0x10, bit1 -> modify +0x16/+0x18 (also fp+0x234/0x236), bit2 -> access date
+sub	ffe4eb62	func	fs_dirent_get_cluster	uint fs_dirent_get_cluster(int ent, char fstype)	C	first cluster from +0x1A (and high word +0x14 unless FAT12/16)
+sub	ffe4ebae	func	fs_dirent_set_cluster	void fs_dirent_set_cluster(int ent, uint clus, char fstype)	C	stores first cluster at +0x1A (+0x14 high word for FAT32)
+sub	ffe4ebfe	func	fs_fattime_to_tm	void fs_fattime_to_tm(int *tm, ushort time, ushort date)	C	FAT time/date -> struct tm (sec, min, hour, mday, mon-1, year+80)
+sub	ffe4ec67	func	fs_sfn_to_str	int fs_sfn_to_str(char *dst, int sfn, uchar ntflags)	C	11-byte 8.3 name -> "NAME.EXT" with NT-case flags 0x08 (lower base) / 0x10 (lower ext); used by fs_readdir_core
+sub	ffe4ed39	func	fs_stub_ffe4ed39		C	empty function; called by fs_fopen_lookup and fs_mkdir_core
+sub	ffe4ed55	func	fs_str_to_sfn		C	"name.ext" -> space-padded 11-byte 8.3 field (+0x0B cleared)
+sub	ffe4eddc	func	fs_lfn_checksum	uchar fs_lfn_checksum(uchar *sfn)	C	standard rotate-right-add checksum over the 11 SFN bytes (for LFN slots)
+sub	ffe4ef0c	func	sjis_fullwidth_upcase		C	SJIS full-width lower-case -> upper: Latin 0x8281-0x829A (-0x21), Greek 0x83BF-0x83D6, Cyrillic 0x8470-0x8491; used by fs_make_short_name
+sub	ffe4f400	func	fs_dir_add_cluster		C	allocates one more cluster for a directory (fs_fat_alloc_cluster_locked), zero-fills all its sectors; errno -0xB when the disk is full
+sub	ffe4f4ac	func	fs_sfn_tail_number		I	compares two SFNs (ext equal, base up to "~"), extracts the numeric ~N tail; used for unique short names
+sub	ffe4f692	func	fs_sfn_make_numeric_tail		I	tracks the highest ~N seen (fs_sfn_tail_number) and writes "~N+1" with fs_itoa into the short name; from fs_dir_find
+sub	ffe4f728	func	fs_lfn_build_slot		C	fills one 32-byte LFN slot: zero, 0xFF padding, name chars at +1 (5), +0x0E (6), +0x1C (2)
+sub	ffe4f8df	func	fs_lfn_get_slot_chars		C	extracts the 13 UCS-2 chars of an LFN slot (+1, +0x0E, +0x1C) to a buffer, NUL-terminated
+sub	ffe4fa34	func	ucs2_char_ieq		I	case-insensitive equality of two 2-byte characters (ASCII 'A'-'Z' vs +0x20, plus other ranges); used by LFN compare ffe507b1/ffe501e8
+sub	ffe4b3c3	func	fs_chk_count_chain		C	repair/check: walks a cluster chain via fs_fat_access_locked counting clusters up to the volume's cluster count (0xFFF/0xFFFF/0x0FFFFFFF per FAT type), errors on loop/bad link; from fs_chk_fix_dirent
+sub	ffe4b5a7	func	fs_chk_scan_dir		I	repair/check: iterates the 32-byte entries of a directory over sectors/clusters (fs_dev_read into work buf +0x60C, fs_sector_to_cluster/fs_fat_access_locked); from fs_chk_fix_dirent
+sub	ffe4c535	func	fs_chk_fix_dirent		C	repair/check of one directory entry: compares file size (+0x1C) with chain length (fs_chk_count_chain), truncates size or chain, clears bad first cluster, counts fixes in [0x2096C]; from ffe544c9 (LMREPAIR replay/check)
+sub	ffe4fe22	func	fs_dir_write_entries_root		C	writes the LFN slots (fs_lfn_build_slot, checksum fs_lfn_checksum) plus SFN entry into the fixed FAT12/16 root directory (fs_read/write_root_sector)
+sub	ffe500d5	func	fs_dir_delete_entry_root		C	marks an SFN entry and its preceding LFN slots (attr 0x0F) 0xE5 in the FAT12/16 root directory
+sub	ffe501e8	func	fs_lfn_match_root		C	compares a UCS-2 long name against the LFN slots preceding a root-directory entry (fs_lfn_get_slot_chars, ucs2_char_ieq)
+sub	ffe503ca	func	fs_sfn_equal		I	builds an 8.3 field from a name (fs_str_to_sfn) and compares it with a directory entry
+sub	ffe50413	func	fs_dir_write_entries		C	same as fs_dir_write_entries_root for a cluster-chained directory (fs_read/write_sector_cached)
+sub	ffe506fc	func	fs_dir_delete_entry		C	marks an SFN entry and its LFN slots 0xE5 in a cluster directory, crossing up to 3 cached sectors
+sub	ffe507b1	func	fs_lfn_match		C	LFN match for a cluster directory: checks slot checksums (fs_lfn_checksum) and chars (ucs2_char_ieq)
+sub	ffe5088f	func	fs_sfn_equal_sjis		C	SFN compare honouring SJIS lead bytes; first byte 0xE5 compared as 0x05 (FAT escape)
+sub	ffe5090c	func	sjis_fullwidth_upcase2		C	same SJIS full-width upcase table as sjis_fullwidth_upcase (0x8281-0x829A, 0x83BF.., 0x8470..), used for path compares
+sub	ffe509d6	func	fs_path_iequal		C	case-insensitive SJIS-aware string compare (fs_toupper / sjis_fullwidth_upcase2), 0 = equal; used to detect open files by path (fopen, rename, remove)
+sub	ffe50a9e	func	fs_path_iprefix		I	length-limited variant of fs_path_iequal (prefix compare); used by fs_rename_core to refuse renaming a dir that contains open files
+sub	ffe5334c	func	fs_fat_find_prev_locked		I	fat-lock wrapper: finds the cluster whose FAT link points to the given cluster; result through *out
+sub	ffe5339f	func	fs_fat_find_prev		I	FAT12/16 linear search for the predecessor cluster (fs_fat_access 'r'); FAT32 -> fs_fat32_find_prev
+sub	ffe5349c	func	fs_fat32_find_prev		I	FAT32 predecessor search reading FAT sectors directly (fs_fat_read_sector, ld_le32)
+sub	ffe53da8	func	fs_file_flush_sector_buf		C	writes a file's dirty sector buffer (fp+4, sector fp+0x20) with fs_dev_write and marks the dirent dirty (fp+0x44C); from fs_fwrite_core
+sub	ffe53e0c	func	fs_fat_find_free_run_locked		I	fat-lock wrapper of fs_fat_find_free_run2; used by fs_repair_journal_create (contiguous space for LMREPAIR)
+sub	ffe53e45	func	fs_fat_find_free_run2		I	scans the FAT from the next-free hint (vol+0x28) for a run of free clusters (FAT12/16/32)
+sub	ffe544c9	func	fs_journal_replay		C	LMREPAIR replay/check: reads each journal sector (vol+0x64 start, vol+0x68 count), for every logged record re-reads the directory sector, fixes the entry (fs_journal_fix_entry, fs_chk_fix_dirent, fs_journal_fix_lfn), writes it back; then fs_journal_finish; from fs_repair_journal_setup_inner
+sub	ffe547cd	func	fs_journal_read_sector		C	reads one journal sector (bounds-checked against vol+0x14) and checks the 0xAA55 marks at both ends (R1 = 0 when valid)
+sub	ffe5484d	func	fs_journal_find_free_slot		C	scans the journal sectors for an all-zero 0x20-byte record slot (from +0x10); stores sector/slot index in work+0x1631/+0x1632
+sub	ffe5490a	func	fs_journal_log_op		C	writes a journal record before a directory change: sector header {AA55, 0x01004006, fstype}, record {dir sector, entry index, time, date, op 1/2, first name byte} (or the 2nd half for phase 2), trailing AA55, fs_dev_write
+sub	ffe54a23	func	fs_journal_clear_slot		C	zeroes one 0x20-byte journal record and rewrites the sector; called when fclose/fflush/mkdir/rmdir/rename/remove/chmod complete
+sub	ffe54a89	func	fs_journal_fix_entry		C	repair of a logged entry: undeletes (0xE5 -> saved first byte) when time/date match the record, fixes bogus attribute values, counts repairs (work+4); uses fs_get_time
+sub	ffe54e5f	func	fs_journal_fix_lfn		I	repair of the LFN slots around a logged entry (checksum fs_lfn_checksum, previous-cluster lookup fs_fat_find_prev_locked), across sector/cluster boundaries
+sub	ffe55174	func	fs_journal_locate		C	fs_stat(work+0x100C = "X:\LMREPAIR") and sets vol+0x64 = first sector of its first cluster
+sub	ffe551bb	func	fs_path_level	uchar fs_path_level(char *path)	C	counts backslashes in a path, clamped to 2 (journal record phase selector stored at work+0x1630)
+sub	ffe55c4c	func	fs_stat_core		C	stat: volume lookup, walks the path (fs_dir_find_locked), fills size (+0x1C), attributes, times (fs_fattime_to_tm), first cluster; root returns synthetic entry
+sub	ffe55fa2	func	fs_chmod_core		C	chmod: refuses open files, journals (fs_journal_log_op), finds the entry and changes attributes via fs_dirent_set_attr_locked / fs_dirent_set_mtime_locked
+sub	ffe562a4	func	fs_dirent_set_attr_locked		C	cache-lock wrapper of fs_dirent_set_attr
+sub	ffe562fe	func	fs_dirent_set_attr		C	sets attribute byte +0x0B (only if the DIR/VOLUME bits 0x18 are unchanged) and first cluster in a root or cached directory sector
+sub	ffe56402	func	fs_dirent_set_mtime_locked		C	cache-lock wrapper of fs_dirent_set_mtime
+sub	ffe5645c	func	fs_dirent_set_mtime		C	writes a struct tm as FAT modify time/date (+0x16/+0x18) and first cluster into an entry
+sub	ffe57f7e	func	fs_journal_finish		C	after replay with repairs: if vol+0x6C bit0/bit4, journal_begin, fs_journal_update_fsinfo, journal_end; errno -0x3F on lock failure
+sub	ffe58032	func	fs_journal_update_fsinfo		C	FAT32 only: recounts free clusters (fs_fat32_count_free_locked) and rewrites FSInfo (fs_fsinfo_write)
+sub	ffe56da1	func	fs_ftruncate_inner		C	validates init/FILE, fs_ftruncate_core under cache lock (ffe56df4), then fs_sync_volume; called by fs_ftruncate
+sub	ffe56df4	func	fs_ftruncate_locked		C	cache-lock wrapper of fs_ftruncate_core
+sub	ffe56e2d	func	fs_ftruncate_core		C	set file size: growing writes zero sectors (fs_fwrite_sectors) / allocates clusters, shrinking frees the chain tail (fs_fat_free_chain_locked); not for read-only handles (fp+0x442)
+sub	ffe571d6	func	fs_fgetsize_inner	void fs_fgetsize_inner(int fp, uchar *out)	C	validates FILE, errno -0xD on NULL out, else copies size via fs_fgetsize_core
+sub	ffe57241	func	fs_fgetsize_core	int fs_fgetsize_core(int fp, uchar *out)	C	memcpy(out, fp+0x2C, 4) (file size); returns 0
+sub	ffe57275	func	fs_get_total_space_inner		C	volume lookup/mounted checks for fs_get_total_space, then fs_total_space_core
+sub	ffe57325	func	fs_total_space_core		C	data-cluster count (bounded by FAT size per FAT12/16/32) -> 64-bit bytes via fs_clusters_to_bytes64
+sub	ffe57458	func	fs_get_free_space_inner		C	volume checks then fs_count_free_clusters for fs_get_free_space
+sub	ffe5758f	func	fs_fat12_count_free_locked		C	fat-lock wrapper of fs_fat12_count_free
+sub	ffe575c8	func	fs_fat12_count_free		C	FAT12: counts zero 12-bit entries (fs_fat_read_sector), returns free bytes
+sub	ffe57743	func	fs_fat16_count_free_locked		C	fat-lock wrapper of fs_fat16_count_free
+sub	ffe5777c	func	fs_fat16_count_free		C	FAT16: counts zero 16-bit entries, returns free bytes
+sub	ffe57882	func	fs_fat32_count_free_locked		C	fat-lock wrapper of fs_fat32_count_free; also used by fs_journal_update_fsinfo
+sub	ffe578c7	func	fs_fat32_count_free		C	FAT32: counts zero 28-bit entries (ld_le32), result as 64-bit bytes (fs_clusters_to_bytes64), updates the free count
+sub	ffe57a5b	func	fs_clusters_to_bytes64	void fs_clusters_to_bytes64(uint n, uint *hi, int *lo, uint clus_bytes)	C	splits n*cluster_bytes into a 4 GiB count (hi) and remainder (lo)
+sub	ffe57ae0	func	fs_format_inner		C	volume lookup for fs_format then fs_format_core
+sub	ffe57b5e	func	fs_format_core		C	quick format: rewrites boot-sector tail by FAT type, zeroes both FATs (media byte + EOC in entries 0/1), clears root dir / root cluster, FAT32 FSInfo (fs_fsinfo_write)
+sub	ffe59bd1	func	fs_mkdir_init_cluster		C	zero-fills a new directory cluster and writes the "." and ".." entries (fs_dirent_init, attr 0x10)
+sub	ffe59ccb	func	fs_dirent_init		C	builds a 32-byte entry: 11-byte name, attribute, all timestamps now (fs_dirent_set_time 7), first cluster, size 0
+sub	ffe59f1f	func	fs_rmdir_core		C	rmdir: walks path, checks the directory is empty, journals, deletes the entry and frees its chain, updates FSInfo
+sub	ffe5a317	func	fs_opendir_locked		C	opendir front: path starting '\' or '/' -> fs_opendir_core directly, else volume lookup + cache lock; called by fs_opendir_inner and fs_rmdir_inner
+sub	ffe5a3ca	func	fs_opendir_core		C	allocates a DIR slot (table [0x20978], 0x24C each, count [0xE39A]; errno -0xF when full), resolves the path (fs_dir_find) and sets start cluster/sector
+sub	ffe5a765	func	fs_closedir_core		C	clears the DIR slot in-use byte (+4); from fs_closedir_inner
+sub	ffe5a805	func	fs_readdir_locked		C	cache-lock wrapper of fs_readdir_core (errno -0x25 if the lock fails); used by readdir and rmdir (empty check)
+sub	ffe5ab83	func	fs_readdir_next_raw		I	advances a DIR (+4 state 0xFE/1/0xFF) to the next raw 32-byte entry (fs_readdir_load_entry, fs_next_sector_read), end of directory at a 0 byte
+sub	ffe5ace8	func	fs_readdir_load_entry		C	copies the 32-byte entry #idx of a cached directory sector to out
+sub	ffe611d8	func	sd_tmr_tpu1_init		C	TPU1 (0x88150..): TCR=0x22, TGRA=3000, TIER=1, start TSTR bit4; IPR/IER for its compare interrupt (SD millisecond timebase); from sd_subsystem_init
+#dup-resolved sub	ffe6124b	func	isr_tpu1_tgia		C	vector 128: [0x5A2C0]++ (SD timeout tick), clears TPU1 TSR TGFA
+sub	ffe61264	func	sd_wait_ticks	void sd_wait_ticks(uint n)	C	busy-waits until [0x5A2C0] advanced by n (disasm: SUB start, CMP, BLTU)
+sub	ffe61459	func	sd_clock_ctrl		C	on==1: host ops+0 (sdhi_set_clock, speed card+0x2C4); else ops+4 (sdhi_clock_stop)
+sub	ffe61adc	func	sd_csd_decode_sd		C	SD CSD check/decode from card+0x201 (CSD_STRUCTURE 0/1 else -5); from sd_read_csd_cid
+sub	ffe61b9b	func	sd_csd_decode_mmc		C	MMC variant of the CSD decode (card type card+0x2C6 == 1)
+sub	ffe61caa	func	sd_cid_decode		I	CID decode/check of card+0x211 after CMD10
+sub	ffe62355	func	sd_switch_high_speed		C	CMD6 query (0xFFFFFF) then switch group1 to high speed (0xFFFFF1), polling up to 0x40000 times while busy
+sub	ffe6246d	func	sd_switch_driver_strength		I	UHS: CMD6 query, if supported (card+0x272 & FFE00144) selects driver type from FFE370A8 via host ops+0x18
+sub	ffe625d7	func	sd_switch_uhs_mode		I	UHS: picks SDR104/DDR50/SDR50/SDR25 from switch status card+0x276 bits 0x10/8/4/2 and switches (host ops+0x3C)
+sub	ffe64493	func	sdhi_write_sdsize		C	SDSIZE (0x8AC4C) = R1; from sdhi_set_block_len
+sub	ffe644a0	func	sdhi_write_sdblkcnt		C	SDBLKCNT (0x8AC14) = R1
+sub	ffe644ad	func	sdhi_write_sdstop		C	SDSTOP (0x8AC10) = R1 (16-bit)
+sub	ffe644e1	func	sdhi_op_unsupported_10		C	host ops table FFE37008+0x10: returns -9 (unsupported)
+sub	ffe644eb	func	sdhi_op_unsupported_14		C	host ops +0x14: returns -10
+sub	ffe644f5	func	sdhi_op_get_type_18		I	host ops +0x18: ignores its byte arg, returns 4
+sub	ffe64500	func	sdhi_op_get_type_1c		I	host ops +0x1C: returns 5
+sub	ffe64526	func	sdhi_op_nop_24		C	host ops +0x24: returns 0
+sub	ffe6452f	func	sdhi_op_clock_stop_28		C	host ops +0x28: tail call to sdhi_clock_stop
+sub	ffe64552	func	sdhi_op_nop_30		C	host ops +0x30: empty (byte arg)
+sub	ffe64558	func	sdhi_op_nop_34		C	host ops +0x34: empty (byte arg); called by sd_switch_driver_strength
+sub	ffe6455e	func	sdhi_op_nop_38		C	host ops +0x38: empty
+sub	ffe6455f	func	sdhi_op_nop_3c		C	host ops +0x3C: empty (word arg); called by sd_switch_uhs_mode
+sub	ffe64565	func	sdhi_op_unsupported_40		C	host ops +0x40: returns -9
+sub	ffe64dad	func	sdhi_bufreq_hook		C	empty hook called from sdhi_bufreq_handler
+sub	ffe64dae	func	sdhi_hw_init_hook		C	stub returning 0, called from sdhi_hw_init
+sub	ffe64faa	func	dmac3_cache_hook		C	empty 2-arg hook called by sdhi_dma_read/sdhi_dma_write (buffer, length)
+sub	ffe65171	func	in_init		C	panel input module init: ADC copies 0xE39C..0xE3B0 = 0xFFFF, debounce counters (0x921A.. even) = 5, states (0x921B.. odd) = 0, filters 0xE3BA..0xE3D0 = 0, in_pin_init; from ffe71990
+sub	ffe65343	func	in_encoders_reset		C	[0x22E84]=1 (encoders armed), clears the 4 encoder counters 0xE3B2..0xE3B8 and last-phase bytes 0x922E..0x9231 (0xFF)
+sub	ffe6543b	func	in_get_key0	uchar in_get_key0(void)	C	returns debounced state [0x921B] (ADC ladder key); read by link_build_reply
+sub	ffe6544a	func	in_get_key1	uchar in_get_key1(void)	C	returns [0x921D] (pin PJ5); read by link_build_reply
+sub	ffe65459	func	in_get_key2	uchar in_get_key2(void)	C	returns [0x921F] (port 5 pin); read by link_build_reply
+sub	ffe65468	func	in_get_key3	uchar in_get_key3(void)	C	returns [0x9221] (ADC 0xE3A6 < 0x537); read by link_build_reply
+sub	ffe65477	func	in_get_key4	uchar in_get_key4(void)	C	returns [0x9223]; read by link_build_reply
+sub	ffe65486	func	in_get_key5	uchar in_get_key5(void)	C	returns [0x9225]; read by link_build_reply
+sub	ffe65495	func	in_get_key6	uchar in_get_key6(void)	C	returns [0x9227]; read by link_build_reply
+sub	ffe654a4	func	in_get_key7	uchar in_get_key7(void)	C	returns [0x9229]; read by link_build_reply
+sub	ffe654b3	func	in_get_key8	uchar in_get_key8(void)	C	returns [0x922B]; read by link_build_reply
+sub	ffe654c2	func	in_get_key9	uchar in_get_key9(void)	C	returns [0x922D]; read by link_build_reply
+sub	ffe654ef	func	enc0_read_delta	uchar enc0_read_delta(void)	C	when armed ([0x22E84]==2): IRQ14 off, returns [0xE3B2]&0x7F and clears it, IRQ14 on; for link_build_reply
+sub	ffe65523	func	enc1_read_delta	uchar enc1_read_delta(void)	C	same for encoder 1 ([0xE3B4], IRQ8)
+sub	ffe65557	func	enc2_read_delta	uchar enc2_read_delta(void)	C	same for encoder 2 ([0xE3B6], IRQ4)
+sub	ffe6558b	func	enc3_read_delta	uchar enc3_read_delta(void)	C	same for encoder 3 ([0xE3B8], IRQ15)
+sub	ffe65609	func	in_get_key10	uchar in_get_key10(void)	C	returns [0x9233] (pin P2 0x8C042); read by link_build_reply
+sub	ffe65618	func	in_get_adc_filt0	ushort in_get_adc_filt0(void)	C	returns filtered ADC value [0xE3BA]; read by link_build_reply
+sub	ffe65627	func	in_get_adc_filt1	ushort in_get_adc_filt1(void)	C	returns filtered ADC value [0xE3C6]; read by link_build_reply
+sub	ffe65636	func	in_scan_task		C	periodic (from ffe71bbd): reads ADC, debounces 11 keys, filters 2 ADC channels; first time armed samples P0.7 19x to set encoder-0 direction flag [0x9236] and enables the 4 encoder IRQs
+sub	ffe656d3	func	in_tick_timers		C	decrements [0x9235] and [0xE3D2] when non-zero
+sub	ffe65705	func	in_adc_read_all		C	copies S12AD0 ADDR0-7 (0x89020..0x8902E) and S12AD1 (0x89144..0x89148) results to 0xE39C..0xE3B0
+sub	ffe657c9	func	in_debounce_key0		C	key0 pressed when ADC [0xE3AC] in 0x9B6-0xB2A or 0x5C3-0x74F (resistor ladder); 5-sample debounce -> [0x921B]
+sub	ffe65875	func	in_debounce_key1		C	key1 = PJ5 (PIDR 0x8C052 bit5) low; debounce -> [0x921D]
+sub	ffe658cc	func	in_debounce_key2		C	key2 = port 5 input pin (PIDR 0x8C045) low; debounce -> [0x921F]
+sub	ffe65923	func	in_debounce_key3		C	key3 = ADC [0xE3A6] < 0x537; debounce -> [0x9221]
+sub	ffe65980	func	in_debounce_key4		C	key4 = ADC [0xE3AC] in a ladder window (0x784-0x91E ...); debounce -> [0x9223]
+sub	ffe65a2c	func	in_debounce_key5		C	key5 = another PJ pin (PIDR 0x8C052); debounce -> [0x9225]
+sub	ffe65a83	func	in_debounce_key6		C	key6 = another port 5 pin (PIDR 0x8C045); debounce -> [0x9227]
+sub	ffe65ada	func	in_debounce_key7		C	key7 = ADC [0xE3B0] ladder window 0x784-0x91E; debounce -> [0x9229]
+sub	ffe65b86	func	in_debounce_key8		C	key8 = ADC [0xE3AE] ladder window 0x784-0x91E; debounce -> [0x922B]
+sub	ffe65c32	func	in_debounce_key9		C	key9 = ADC [0xE3B0] ladder window 0x9B6-0xB2A; debounce -> [0x922D]
+sub	ffe65cde	func	in_debounce_key10		C	key10 = port 2 pin (PIDR 0x8C042); debounce -> [0x9233]
+sub	ffe65d35	func	in_adc_filter0		C	5-sample history of ADC [0xE3A2]&0xFFF, drops min/max, mean of 3 -> [0xE3BA] when spread <= 0x10
+sub	ffe65e41	func	in_adc_filter1		C	same filter for ADC [0xE3A0] -> [0xE3C6]
+sub	ffe65f4d	func	isr_irq4_enc2		C	vector 68 (IRQ4): quadrature step of encoder 2 from P1 (0x8C041) bits 4/5 -> [0xE3B6] +/-1 || also: isr_irq4_encoder (sub_rS7.tsv): INTB vector 68 = IRQ4: quadrature decode from PIDR1 bits4/5 (P14/P15); counts +/-1 into 0xE3B6 (last phase 0x9230) - rotary encoder
+sub	ffe65fd0	func	isr_irq14_enc0		C	vector 78 (IRQ14): encoder 0 from PC0 (0x8C04C) / P7.3 (0x8C047) -> [0xE3B2] +/-1, sense reversed when [0x9236] || also: isr_irq14_encoder (sub_rS7.tsv): INTB vector 78 = IRQ14: quadrature decode PIDR7/PIDRC pins; counter 0xE3B2 (phase 0x922E, shared 0x9236) - rotary encoder
+sub	ffe6607a	func	isr_irq8_enc1		C	vector 72 (IRQ8): encoder 1 (P1/P2 pins) -> [0xE3B4] +/-1 || also: isr_irq8_encoder (sub_rS7.tsv): INTB vector 72 = IRQ8: quadrature decode PIDR1/PIDR2 pins; counts into 0xE3B4 (last phase 0x922F) - rotary encoder
+sub	ffe660f9	func	isr_irq15_enc3		C	vector 79 (IRQ15): encoder 3 (P6/P7 pins) -> [0xE3B8] +/-1, reversed by [0x9236] || also: isr_irq15_encoder (sub_rS7.tsv): INTB vector 79 = IRQ15: quadrature decode PIDR6/PIDR7 pins; counter 0xE3B8 (phase 0x9231, shared 0x9236) - rotary encoder
+sub	ffe661a3	func	in_pin_init		C	PWPR/MPC pin functions for the analog inputs (PFS 0x8C14C..0x8C1A0, AN pins), IRQ pin filters/IPR (0x87344.., 0x87504..), PDR/PMR of the key pins
+sub	ffe662b6	func	enc2_irq_enable		C	IRQ4: clears IR (0x87044), sets IER 0x87208 bit4
+sub	ffe662c7	func	enc2_irq_disable		C	IRQ4: clears IER 0x87208 bit4
+sub	ffe662cf	func	enc0_irq_enable		C	IRQ14: clears IR (0x8704E), sets IER 0x87209 bit
+sub	ffe662e0	func	enc0_irq_disable		C	IRQ14: clears IER 0x87209 bit
+sub	ffe662e8	func	enc1_irq_enable		C	IRQ8: clears IR (0x87048), sets IER 0x87209 bit
+sub	ffe662f9	func	enc1_irq_disable		C	IRQ8: clears IER 0x87209 bit
+sub	ffe66301	func	enc3_irq_enable		C	IRQ15: clears IR (0x8704F), sets IER 0x87209 bit
+sub	ffe66312	func	enc3_irq_disable		C	IRQ15: clears IER 0x87209 bit
+sub	ffe6631a	func	dac_setup		C	[0x22E88]=0, levels 0xE3D4/0xE3D6 = 0xFFF, writes DA1, dac_hw_init; from ffe71990
+sub	ffe66346	func	dac_hw_init		C	MSTPCRA bit19 (DA) release, P05 as analog output (PFS 0x8C145), DACR (0x88044) enable DA1
+sub	ffe663c0	func	dac_enable_link_control		C	[0x22E88]=2 (accept levels from MAIN); from ffe71990
+sub	ffe663d4	func	dac_set_level_from_link	void dac_set_level_from_link(uchar lvl)	C	from link_handle_frame: level 0..0x40 -> 12-bit (x64, max 0xFFF) into [0xE3D4] when [0x22E88]==2 (likely LCD backlight/dimmer, I)
+sub	ffe6641f	func	dac_update_task		C	from ffe71b3a: writes [0xE3D4] to DA1 when it changed ([0xE3D6] last value)
+sub	ffe6645d	func	dac_write_da1	void dac_write_da1(ushort v)	C	DADR1 (0x88042) = v & 0xFFF
+sub	ffe66470	func	io_set_outputs_from_link	void io_set_outputs_from_link(uchar bits)	I	from link_handle_frame: drives P2/P3/P5/P8 output bits (PODR 0x8C023..0x8C028) from the frame byte and flags [0xAE0E]/[0xAE0F] (LEDs / control lines)
+sub	e396	global	g_tick_pending	word	C	TPU0 tick count not yet processed: ++ in isr_tpu0_tgia, -- in tmr_soft_tick_task
+sub	f100	global	g_soft_timer_groups	byte[48]	C	4 soft-timer groups x 0xC {u16 count, ptr counters, ptr reloads}; tmr_soft_register/reload/tick_task
+sub	f068	global	g_link_timer_group	dword	C	soft-timer group index returned by tmr_soft_register in link_init; used by link_task/link_handle_frame
+sub	f064	global	g_link_op13_value	dword	I	set by link_cb_op13_clear (from ffe71870), sent by link_build_reply
+sub	2c3	global	g_link_op13_flag	byte	I	op 0x13 acknowledge flag: link_cb_op13_set=1, link_cb_op13_clear=0, read by link_build_reply
+sub	f0dc	global	g_scifa10_tx_cb	dword	C	SCIFA10 (serial port 1) TX byte-source callback
+sub	f0e0	global	g_scifa10_rx_cb	dword	C	SCIFA10 RX byte-sink callback
+sub	f0e8	global	g_sci6_tx_cb	dword	C	SCI6 (port 2) TX callback
+sub	f0ec	global	g_sci6_rx_cb	dword	C	SCI6 RX callback
+sub	f0f4	global	g_sci1_tx_cb	dword	C	SCI1 (port 3) TX callback
+sub	f0f8	global	g_sci1_rx_cb	dword	C	SCI1 RX callback
+sub	5a250	global	g_heap_brk	dword	C	rt_sbrk heap break (heap 0xE724, 0x400 bytes)
+sub	5a2c0	global	g_sd_ms_ticks	dword	C	incremented by isr_tpu1_tgia; used by sd_wait_ticks and sd_evt_wait for SD timeouts
+sub	20764	global	g_sys_time_ptr	dword	C	pointer to the system clock struct tm (9 ints), set in ffe71990; read by fs_get_time for FAT timestamps
+sub	2096c	global	g_fs_repair_count	dword	C	number of directory-entry fixes made by fs_chk_fix_dirent during LMREPAIR replay
+sub	e398	global	g_fs_nfiles	word	C	FILE table size set by fs_init (open-file scans in fopen/rename/remove/chmod)
+sub	e39a	global	g_fs_ndirs	word	C	DIR table size set by fs_init (fs_opendir_core)
+sub	e39c	global	g_in_adc	word[11]	C	raw ADC results copied by in_adc_read_all (0xE39C..0xE3B0)
+sub	921a	global	g_in_keys	byte[26]	C	pairs {debounce counter, debounced state} for the 11 panel keys (0x921A..0x9233); states read via in_get_key*
+sub	e3b2	global	g_enc0_count	word	C	encoder 0 step accumulator (isr_irq14_enc0, enc0_read_delta)
+sub	e3b4	global	g_enc1_count	word	C	encoder 1 accumulator (isr_irq8_enc1)
+sub	e3b6	global	g_enc2_count	word	C	encoder 2 accumulator (isr_irq4_enc2)
+sub	e3b8	global	g_enc3_count	word	C	encoder 3 accumulator (isr_irq15_enc3)
+sub	9236	global	g_enc_reverse	byte	C	encoder direction flag sampled from P0.7 at arming (in_scan_task); reverses enc0/enc3
+sub	22e84	global	g_in_state	byte	C	input module state: 0 init, 1 armed request (in_encoders_reset), 2 encoders running
+sub	e3ba	global	g_in_adc_filt0	word	C	filtered ADC channel (in_adc_filter0)
+sub	e3c6	global	g_in_adc_filt1	word	C	filtered ADC channel (in_adc_filter1)
+sub	22e88	global	g_dac_mode	byte	C	DA1 control mode: 0 init, 2 levels accepted from MAIN (dac_enable_link_control)
+sub	e3d4	global	g_dac_level	word	C	requested 12-bit DA1 level (dac_set_level_from_link)
+sub	e3d6	global	g_dac_level_last	word	C	last DA1 level written (dac_update_task)

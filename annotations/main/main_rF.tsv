@@ -1,0 +1,223 @@
+program	address	kind	name	type	confidence	comment
+main	fffb8f61	func	menu_scr_keypad	void menu_scr_keypad(void)	C	SET item 0 "KEYPAD" screen builder (ROM 0xFFF85FDC[0] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb7622	func	menu_disp_keypad	void menu_disp_keypad(void)	C	SET item 0 "KEYPAD" value-display handler (ROM 0xFFF861DC[0], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb8f62	func	menu_scr_lcd_dimmer	void menu_scr_lcd_dimmer(void)	C	SET item 1 "LCD DIMMER" screen builder (ROM 0xFFF85FDC[1] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb7677	func	menu_disp_lcd_dimmer	void menu_disp_lcd_dimmer(void)	C	SET item 1 "LCD DIMMER" value-display handler (ROM 0xFFF861DC[1], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb8f66	func	menu_scr_lcd_contrast	void menu_scr_lcd_contrast(void)	C	SET item 2 "LCD CONTRAST" screen builder (ROM 0xFFF85FDC[2] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb76bb	func	menu_disp_lcd_contrast	void menu_disp_lcd_contrast(void)	C	SET item 2 "LCD CONTRAST" value-display handler (ROM 0xFFF861DC[2], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb8f6a	func	menu_scr_band_scope	void menu_scr_band_scope(void)	C	SET item 3 "BAND SCOPE" screen builder (ROM 0xFFF85FDC[3] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb7701	func	menu_disp_band_scope	void menu_disp_band_scope(void)	C	SET item 3 "BAND SCOPE" value-display handler (ROM 0xFFF861DC[3], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb8f6e	func	menu_scr_s_meter_symbol	void menu_scr_s_meter_symbol(void)	C	SET item 4 "S-METER SYMBOL" screen builder (ROM 0xFFF85FDC[4] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb7769	func	menu_disp_s_meter_symbol	void menu_disp_s_meter_symbol(void)	C	SET item 4 "S-METER SYMBOL" value-display handler (ROM 0xFFF861DC[4], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb8f72	func	menu_scr_backlight_color	void menu_scr_backlight_color(void)	C	SET item 5 "BACKLIGHT COLOR" screen builder (ROM 0xFFF85FDC[5] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb77ab	func	menu_disp_backlight_color	void menu_disp_backlight_color(void)	C	SET item 5 "BACKLIGHT COLOR" value-display handler (ROM 0xFFF861DC[5], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb8f76	func	menu_scr_tx_power	void menu_scr_tx_power(void)	C	SET item 6 "TX POWER" screen builder (ROM 0xFFF85FDC[6] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb77ed	func	menu_disp_tx_power	void menu_disp_tx_power(void)	C	SET item 6 "TX POWER" value-display handler (ROM 0xFFF861DC[6], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb8f7a	func	menu_scr_mic_gain	void menu_scr_mic_gain(void)	C	SET item 7 "MIC GAIN" screen builder (ROM 0xFFF85FDC[7] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb7904	func	menu_disp_mic_gain	void menu_disp_mic_gain(void)	C	SET item 7 "MIC GAIN" value-display handler (ROM 0xFFF861DC[7], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb8f7e	func	menu_scr_vox	void menu_scr_vox(void)	C	SET item 8 "VOX" screen builder (ROM 0xFFF85FDC[8] 8-byte entry, flag 00000000; via menu_build_screen): builds sub-menu screen in 0x3847d
+main	fffb7979	func	menu_disp_vox	void menu_disp_vox(void)	C	SET item 8 "VOX" value-display handler (ROM 0xFFF861DC[8], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb90c6	func	menu_scr_auto_dialer	void menu_scr_auto_dialer(void)	C	SET item 9 "AUTO DIALER" screen builder (ROM 0xFFF85FDC[9] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb7996	func	menu_disp_auto_dialer	void menu_disp_auto_dialer(void)	C	SET item 9 "AUTO DIALER" value-display handler (ROM 0xFFF861DC[9], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb90ca	func	menu_scr_tot	void menu_scr_tot(void)	C	SET item 10 "TOT" screen builder (ROM 0xFFF85FDC[10] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb79c8	func	menu_disp_tot	void menu_disp_tot(void)	C	SET item 10 "TOT" value-display handler (ROM 0xFFF861DC[10], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb90ce	func	menu_scr_fm_bandwidth	void menu_scr_fm_bandwidth(void)	C	SET item 11 "FM BANDWIDTH" screen builder (ROM 0xFFF85FDC[11] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb7a27	func	menu_disp_fm_bandwidth	void menu_disp_fm_bandwidth(void)	C	SET item 11 "FM BANDWIDTH" value-display handler (ROM 0xFFF861DC[11], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb90d2	func	menu_scr_rx_mode	void menu_scr_rx_mode(void)	C	SET item 12 "RX MODE" screen builder (ROM 0xFFF85FDC[12] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb7a79	func	menu_disp_rx_mode	void menu_disp_rx_mode(void)	C	SET item 12 "RX MODE" value-display handler (ROM 0xFFF861DC[12], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb90d6	func	menu_scr_sub_band	void menu_scr_sub_band(void)	C	SET item 13 "SUB BAND" screen builder (ROM 0xFFF85FDC[13] 8-byte entry, flag 00000000; via menu_build_screen): builds sub-menu screen in 0x3847d
+main	fffb7b2c	func	menu_disp_sub_band	void menu_disp_sub_band(void)	C	SET item 13 "SUB BAND" value-display handler (ROM 0xFFF861DC[13], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb91e4	func	menu_scr_home_ch	void menu_scr_home_ch(void)	C	SET item 14 "HOME CH" screen builder (ROM 0xFFF85FDC[14] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb7b51	func	menu_disp_home_ch	void menu_disp_home_ch(void)	C	SET item 14 "HOME CH" value-display handler (ROM 0xFFF861DC[14], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb91e5	func	menu_scr_memory_list	void menu_scr_memory_list(void)	C	SET item 15 "MEMORY LIST" screen builder (ROM 0xFFF85FDC[15] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb7bcf	func	menu_disp_memory_list	void menu_disp_memory_list(void)	C	SET item 15 "MEMORY LIST" value-display handler (ROM 0xFFF861DC[15], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb91e6	func	menu_scr_memory_list_mode	void menu_scr_memory_list_mode(void)	C	SET item 16 "MEMORY LIST MODE" screen builder (ROM 0xFFF85FDC[16] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb7bff	func	menu_disp_memory_list_mode	void menu_disp_memory_list_mode(void)	C	SET item 16 "MEMORY LIST MODE" value-display handler (ROM 0xFFF861DC[16], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb91ea	func	menu_scr_pmg	void menu_scr_pmg(void)	C	SET item 17 "PMG" screen builder (ROM 0xFFF85FDC[17] 8-byte entry, flag 00000000; via menu_build_screen): builds sub-menu screen in 0x3847d
+main	fffb7c31	func	menu_disp_pmg	void menu_disp_pmg(void)	C	SET item 17 "PMG" value-display handler (ROM 0xFFF861DC[17], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb92df	func	menu_scr_beep	void menu_scr_beep(void)	C	SET item 18 "BEEP" screen builder (ROM 0xFFF85FDC[18] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb7c4e	func	menu_disp_beep	void menu_disp_beep(void)	C	SET item 18 "BEEP" value-display handler (ROM 0xFFF861DC[18], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb92e3	func	menu_scr_band_skip	void menu_scr_band_skip(void)	C	SET item 19 "BAND SKIP" screen builder (ROM 0xFFF85FDC[19] 8-byte entry, flag 00000000; via menu_build_screen): builds sub-menu screen in 0x3847d
+main	fffb7cc7	func	menu_disp_band_skip	void menu_disp_band_skip(void)	C	SET item 19 "BAND SKIP" value-display handler (ROM 0xFFF861DC[19], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9484	func	menu_scr_rpt_ars	void menu_scr_rpt_ars(void)	C	SET item 20 "RPT ARS" screen builder (ROM 0xFFF85FDC[20] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb7ce4	func	menu_disp_rpt_ars	void menu_disp_rpt_ars(void)	C	SET item 20 "RPT ARS" value-display handler (ROM 0xFFF861DC[20], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9488	func	menu_scr_rpt_shift	void menu_scr_rpt_shift(void)	C	SET item 21 "RPT SHIFT" screen builder (ROM 0xFFF85FDC[21] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb7d32	func	menu_disp_rpt_shift	void menu_disp_rpt_shift(void)	C	SET item 21 "RPT SHIFT" value-display handler (ROM 0xFFF861DC[21], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb948c	func	menu_scr_rpt_shift_freq	void menu_scr_rpt_shift_freq(void)	C	SET item 22 "RPT SHIFT FREQ" screen builder (ROM 0xFFF85FDC[22] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb7dc0	func	menu_disp_rpt_shift_freq	void menu_disp_rpt_shift_freq(void)	C	SET item 22 "RPT SHIFT FREQ" value-display handler (ROM 0xFFF861DC[22], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9490	func	menu_scr_rpt_reverse	void menu_scr_rpt_reverse(void)	C	SET item 23 "RPT REVERSE" screen builder (ROM 0xFFF85FDC[23] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb7e66	func	menu_disp_rpt_reverse	void menu_disp_rpt_reverse(void)	C	SET item 23 "RPT REVERSE" value-display handler (ROM 0xFFF861DC[23], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9491	func	menu_scr_mic_program_key	void menu_scr_mic_program_key(void)	C	SET item 24 "MIC PROGRAM KEY" screen builder (ROM 0xFFF85FDC[24] 8-byte entry, flag 00000000; via menu_build_screen): builds sub-menu screen in 0x3847d
+main	fffb7eed	func	menu_disp_mic_program_key	void menu_disp_mic_program_key(void)	C	SET item 24 "MIC PROGRAM KEY" value-display handler (ROM 0xFFF861DC[24], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb956b	func	menu_scr_step	void menu_scr_step(void)	C	SET item 25 "STEP" screen builder (ROM 0xFFF85FDC[25] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb7efa	func	menu_disp_step	void menu_disp_step(void)	C	SET item 25 "STEP" value-display handler (ROM 0xFFF861DC[25], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb956f	func	menu_scr_clock_type	void menu_scr_clock_type(void)	C	SET item 26 "CLOCK TYPE" screen builder (ROM 0xFFF85FDC[26] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb7fcb	func	menu_disp_clock_type	void menu_disp_clock_type(void)	C	SET item 26 "CLOCK TYPE" value-display handler (ROM 0xFFF861DC[26], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9573	func	menu_scr_apo	void menu_scr_apo(void)	C	SET item 27 "APO" screen builder (ROM 0xFFF85FDC[27] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb8013	func	menu_disp_apo	void menu_disp_apo(void)	C	SET item 27 "APO" value-display handler (ROM 0xFFF861DC[27], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9577	func	menu_scr_rear_sp_out	void menu_scr_rear_sp_out(void)	C	SET item 28 "REAR SP OUT" screen builder (ROM 0xFFF85FDC[28] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb8096	func	menu_disp_rear_sp_out	void menu_disp_rear_sp_out(void)	C	SET item 28 "REAR SP OUT" value-display handler (ROM 0xFFF861DC[28], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb957b	func	menu_scr_front_sp_mute	void menu_scr_front_sp_mute(void)	C	SET item 29 "FRONT SP MUTE" screen builder (ROM 0xFFF85FDC[29] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb8108	func	menu_disp_front_sp_mute	void menu_disp_front_sp_mute(void)	C	SET item 29 "FRONT SP MUTE" value-display handler (ROM 0xFFF861DC[29], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb957f	func	menu_scr_dtmf	void menu_scr_dtmf(void)	C	SET item 30 "DTMF" screen builder (ROM 0xFFF85FDC[30] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb816b	func	menu_disp_dtmf	void menu_disp_dtmf(void)	C	SET item 30 "DTMF" value-display handler (ROM 0xFFF861DC[30], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9583	func	menu_scr_dtmf_memory	void menu_scr_dtmf_memory(void)	C	SET item 31 "DTMF MEMORY" screen builder (ROM 0xFFF85FDC[31] 8-byte entry, flag 00000000; via menu_build_screen): builds sub-menu screen in 0x3847d
+main	fffb82eb	func	menu_disp_dtmf_memory	void menu_disp_dtmf_memory(void)	C	SET item 31 "DTMF MEMORY" value-display handler (ROM 0xFFF861DC[31], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb970d	func	menu_scr_sql_type	void menu_scr_sql_type(void)	C	SET item 32 "SQL TYPE" screen builder (ROM 0xFFF85FDC[32] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb8301	func	menu_disp_sql_type	void menu_disp_sql_type(void)	C	SET item 32 "SQL TYPE" value-display handler (ROM 0xFFF861DC[32], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9711	func	menu_scr_tone_sql_freq	void menu_scr_tone_sql_freq(void)	C	SET item 33 "TONE SQL FREQ" screen builder (ROM 0xFFF85FDC[33] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb8397	func	menu_disp_tone_sql_freq	void menu_disp_tone_sql_freq(void)	C	SET item 33 "TONE SQL FREQ" value-display handler (ROM 0xFFF861DC[33], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9715	func	menu_scr_sql_expansion	void menu_scr_sql_expansion(void)	C	SET item 34 "SQL EXPANSION" screen builder (ROM 0xFFF85FDC[34] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb85f5	func	menu_disp_sql_expansion	void menu_disp_sql_expansion(void)	C	SET item 34 "SQL EXPANSION" value-display handler (ROM 0xFFF861DC[34], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9719	func	menu_scr_pager_code	void menu_scr_pager_code(void)	C	SET item 35 "PAGER CODE" screen builder (ROM 0xFFF85FDC[35] 8-byte entry, flag 00000000; via menu_build_screen): builds sub-menu screen in 0x3847d
+main	fffb8620	func	menu_disp_pager_code	void menu_disp_pager_code(void)	C	SET item 35 "PAGER CODE" value-display handler (ROM 0xFFF861DC[35], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9856	func	menu_scr_pr_frequency	void menu_scr_pr_frequency(void)	C	SET item 36 "PR FREQUENCY" screen builder (ROM 0xFFF85FDC[36] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb8633	func	menu_disp_pr_frequency	void menu_disp_pr_frequency(void)	C	SET item 36 "PR FREQUENCY" value-display handler (ROM 0xFFF861DC[36], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb985a	func	menu_scr_bell_ringer	void menu_scr_bell_ringer(void)	C	SET item 37 "BELL RINGER" screen builder (ROM 0xFFF85FDC[37] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb870d	func	menu_disp_bell_ringer	void menu_disp_bell_ringer(void)	C	SET item 37 "BELL RINGER" value-display handler (ROM 0xFFF861DC[37], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb985e	func	menu_scr_wx_alert	void menu_scr_wx_alert(void)	C	SET item 38 "WX ALERT" screen builder (ROM 0xFFF85FDC[38] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb8755	func	menu_disp_wx_alert	void menu_disp_wx_alert(void)	C	SET item 38 "WX ALERT" value-display handler (ROM 0xFFF861DC[38], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9862	func	menu_scr_scan	void menu_scr_scan(void)	C	SET item 39 "SCAN" screen builder (ROM 0xFFF85FDC[39] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb879c	func	menu_disp_scan	void menu_disp_scan(void)	C	SET item 39 "SCAN" value-display handler (ROM 0xFFF861DC[39], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9863	func	menu_scr_dual_receive_mode	void menu_scr_dual_receive_mode(void)	C	SET item 40 "DUAL RECEIVE MODE" screen builder (ROM 0xFFF85FDC[40] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb87f2	func	menu_disp_dual_receive_mode	void menu_disp_dual_receive_mode(void)	C	SET item 40 "DUAL RECEIVE MODE" value-display handler (ROM 0xFFF861DC[40], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9867	func	menu_scr_dual_rx_interval	void menu_scr_dual_rx_interval(void)	C	SET item 41 "DUAL RX INTERVAL" screen builder (ROM 0xFFF85FDC[41] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb8853	func	menu_disp_dual_rx_interval	void menu_disp_dual_rx_interval(void)	C	SET item 41 "DUAL RX INTERVAL" value-display handler (ROM 0xFFF861DC[41], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb986b	func	menu_scr_priority_revert	void menu_scr_priority_revert(void)	C	SET item 42 "PRIORITY REVERT" screen builder (ROM 0xFFF85FDC[42] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb889c	func	menu_disp_priority_revert	void menu_disp_priority_revert(void)	C	SET item 42 "PRIORITY REVERT" value-display handler (ROM 0xFFF861DC[42], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb986f	func	menu_scr_scan_resume	void menu_scr_scan_resume(void)	C	SET item 43 "SCAN RESUME" screen builder (ROM 0xFFF85FDC[43] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb88d9	func	menu_disp_scan_resume	void menu_disp_scan_resume(void)	C	SET item 43 "SCAN RESUME" value-display handler (ROM 0xFFF861DC[43], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9873	func	menu_scr_data_band	void menu_scr_data_band(void)	C	SET item 44 "DATA BAND" screen builder (ROM 0xFFF85FDC[44] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb8922	func	menu_disp_data_band	void menu_disp_data_band(void)	C	SET item 44 "DATA BAND" value-display handler (ROM 0xFFF861DC[44], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb9877	func	menu_scr_data_speed	void menu_scr_data_speed(void)	C	SET item 45 "DATA SPEED" screen builder (ROM 0xFFF85FDC[45] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb8964	func	menu_disp_data_speed	void menu_disp_data_speed(void)	C	SET item 45 "DATA SPEED" value-display handler (ROM 0xFFF861DC[45], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb4098	func	menu_aux_backup	void menu_aux_backup(void)	C	SET item 46 "BACKUP" aux handler (ROM 0xFFF85EDC[46], via menu_dispatch_aux). if [0x3941f]==0x19 clears sub-index 0x39402/0x39412/0x39418
+main	fffb987b	func	menu_scr_backup	void menu_scr_backup(void)	C	SET item 46 "BACKUP" screen builder (ROM 0xFFF85FDC[46] 8-byte entry, flag 00000000; via menu_build_screen): builds sub-menu screen in 0x3847d. BACKUP screen: level 3/4 WRITE/READ and type labels (ROM fff85116/fff85139); level 5 lists restore files from g_bk_index[type*0xF0 + n*0x18 + 6..0x14] (15-char name), +0x15!=0 marked 0xCC
+main	fffb89ad	func	menu_disp_backup	void menu_disp_backup(void)	C	SET item 46 "BACKUP" value-display handler (ROM 0xFFF861DC[46], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb40b0	func	menu_chg_sd_information	void menu_chg_sd_information(void)	C	SET item 47 "SD INFORMATION" value-change handler (ROM 0xFFF85DDC[47], via menu_dispatch_change). if [0x397ad].7 (enter) -> fffb11a8 menu exit + beep fff91453; nothing to edit
+main	fffb40c9	func	menu_aux_sd_information	void menu_aux_sd_information(void)	C	SET item 47 "SD INFORMATION" aux handler (ROM 0xFFF85EDC[47], via menu_dispatch_aux) (empty RTS stub)
+main	fffb9b75	func	menu_scr_sd_information	void menu_scr_sd_information(void)	C	SET item 47 "SD INFORMATION" screen builder (ROM 0xFFF85FDC[47] 8-byte entry, flag 00000000; via menu_build_screen): builds sub-menu screen in 0x3847d. SD INFORMATION screen: three 12-char labels from ROM near fff851cc
+main	fffb89d5	func	menu_disp_sd_information	void menu_disp_sd_information(void)	C	SET item 47 "SD INFORMATION" value-display handler (ROM 0xFFF861DC[47], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb41c3	func	menu_aux_sd_format	void menu_aux_sd_format(void)	C	SET item 48 "SD FORMAT" aux handler (ROM 0xFFF85EDC[48], via menu_dispatch_aux) (empty RTS stub)
+main	fffb9bdd	func	menu_scr_sd_format	void menu_scr_sd_format(void)	C	SET item 48 "SD FORMAT" screen builder (ROM 0xFFF85FDC[48] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb89fd	func	menu_disp_sd_format	void menu_disp_sd_format(void)	C	SET item 48 "SD FORMAT" value-display handler (ROM 0xFFF861DC[48], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb41f3	func	menu_chg_bluetooth	void menu_chg_bluetooth(void)	C	SET item 49 "Bluetooth" value-change handler (ROM 0xFFF85DDC[49], via menu_dispatch_change). level<4: sub 0 toggles BT on/off [0x3984b].1 (EE 0xF9.1), sub 2 toggles [0x3984b].0; waits main state 3; level>=4: paired-device list 0x303c8 (8x28 bytes), action [0x3973d] 0..2 sets [0x3956f]=1/4/8; calls bt_select_paired_dev
+main	fffb44cb	func	menu_aux_bluetooth	void menu_aux_bluetooth(void)	C	SET item 49 "Bluetooth" aux handler (ROM 0xFFF85EDC[49], via menu_dispatch_aux). if BT state [0x3956b]==3 clears [0x3979c].2
+main	fffb9bde	func	menu_scr_bluetooth	void menu_scr_bluetooth(void)	C	SET item 49 "Bluetooth" screen builder (ROM 0xFFF85FDC[49] 8-byte entry, flag 00000000; via menu_build_screen): builds sub-menu screen in 0x3847d. Bluetooth screen: BT on/off [0x3984b], paired list 0x303c8, selected name 0x38186
+main	fffb8a25	func	menu_disp_bluetooth	void menu_disp_bluetooth(void)	C	SET item 49 "Bluetooth" value-display handler (ROM 0xFFF861DC[49], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb457e	func	menu_chg_voice_memory	void menu_chg_voice_memory(void)	C	SET item 50 "VOICE MEMORY" value-change handler (ROM 0xFFF85DDC[50], via menu_dispatch_change). VOICE MEMORY: level 3 moves sub cursor 0x39402 (0..4); level 4 edits sub 0 PLAY/REC [0x3984d].0, 1 ANNOUNCE [0x39800] 0..2, 2 LANGUAGE [0x3983d].6, 3 VOLUME [0x397fb] 0..2 (+fffaefa2 send to SUB), 4 RX MUTE [0x3983d].2; then menu_commit_settings
+main	fffb46fc	func	menu_aux_voice_memory	void menu_aux_voice_memory(void)	C	SET item 50 "VOICE MEMORY" aux handler (ROM 0xFFF85EDC[50], via menu_dispatch_aux) (empty RTS stub)
+main	fffba12a	func	menu_scr_voice_memory	void menu_scr_voice_memory(void)	C	SET item 50 "VOICE MEMORY" screen builder (ROM 0xFFF85FDC[50] 8-byte entry, flag 00000000; via menu_build_screen): builds sub-menu screen in 0x3847d. VOICE MEMORY sub-menu screen (0x3984d, 0x39800, 0x397fb, 0x3983d)
+main	fffb8a51	func	menu_disp_voice_memory	void menu_disp_voice_memory(void)	C	SET item 50 "VOICE MEMORY" value-display handler (ROM 0xFFF861DC[50], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb46fd	func	menu_chg_fvs_rec	void menu_chg_fvs_rec(void)	C	SET item 51 "FVS REC" value-change handler (ROM 0xFFF85DDC[51], via menu_dispatch_change). FVS REC: calls fffaeeb3 (start voice recording if sub state<3)
+main	fffb4702	func	menu_aux_fvs_rec	void menu_aux_fvs_rec(void)	C	SET item 51 "FVS REC" aux handler (ROM 0xFFF85EDC[51], via menu_dispatch_aux) (empty RTS stub)
+main	fffba26e	func	menu_scr_fvs_rec	void menu_scr_fvs_rec(void)	C	SET item 51 "FVS REC" screen builder (ROM 0xFFF85FDC[51] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb8a8c	func	menu_disp_fvs_rec	void menu_disp_fvs_rec(void)	C	SET item 51 "FVS REC" value-display handler (ROM 0xFFF861DC[51], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb4703	func	menu_chg_track_select	void menu_chg_track_select(void)	C	SET item 52 "TRACK SELECT" value-change handler (ROM 0xFFF85DDC[52], via menu_dispatch_change). TRACK SELECT: steps track [0x39577] within 0..[0x3982e]; beep at 0
+main	fffb4777	func	menu_aux_track_select	void menu_aux_track_select(void)	C	SET item 52 "TRACK SELECT" aux handler (ROM 0xFFF85EDC[52], via menu_dispatch_aux) (empty RTS stub)
+main	fffba26f	func	menu_scr_track_select	void menu_scr_track_select(void)	C	SET item 52 "TRACK SELECT" screen builder (ROM 0xFFF85FDC[52] 8-byte entry, flag 01000000; via menu_build_screen): calls menu_draw_item_list fffb6d01
+main	fffb8b0c	func	menu_disp_track_select	void menu_disp_track_select(void)	C	SET item 52 "TRACK SELECT" value-display handler (ROM 0xFFF861DC[52], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb4778	func	menu_chg_fvs_play	void menu_chg_fvs_play(void)	C	SET item 53 "FVS PLAY" value-change handler (ROM 0xFFF85DDC[53], via menu_dispatch_change). FVS PLAY: calls fffaee79 (start playback)
+main	fffb477d	func	menu_aux_fvs_play	void menu_aux_fvs_play(void)	C	SET item 53 "FVS PLAY" aux handler (ROM 0xFFF85EDC[53], via menu_dispatch_aux) (empty RTS stub)
+main	fffba273	func	menu_scr_fvs_play	void menu_scr_fvs_play(void)	C	SET item 53 "FVS PLAY" screen builder (ROM 0xFFF85FDC[53] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb8b9c	func	menu_disp_fvs_play	void menu_disp_fvs_play(void)	C	SET item 53 "FVS PLAY" value-display handler (ROM 0xFFF861DC[53], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb477e	func	menu_chg_fvs_stop	void menu_chg_fvs_stop(void)	C	SET item 54 "FVS STOP" value-change handler (ROM 0xFFF85DDC[54], via menu_dispatch_change). FVS STOP: calls fffaef5a (sets [0x397a7].6 stop request)
+main	fffb4783	func	menu_aux_fvs_stop	void menu_aux_fvs_stop(void)	C	SET item 54 "FVS STOP" aux handler (ROM 0xFFF85EDC[54], via menu_dispatch_aux) (empty RTS stub)
+main	fffba274	func	menu_scr_fvs_stop	void menu_scr_fvs_stop(void)	C	SET item 54 "FVS STOP" screen builder (ROM 0xFFF85FDC[54] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb8c0e	func	menu_disp_fvs_stop	void menu_disp_fvs_stop(void)	C	SET item 54 "FVS STOP" value-display handler (ROM 0xFFF861DC[54], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb4784	func	menu_chg_fvs_clear	void menu_chg_fvs_clear(void)	C	SET item 55 "FVS CLEAR" value-change handler (ROM 0xFFF85DDC[55], via menu_dispatch_change). FVS CLEAR: calls fffaeeec (erase confirm / erase)
+main	fffb4789	func	menu_aux_fvs_clear	void menu_aux_fvs_clear(void)	C	SET item 55 "FVS CLEAR" aux handler (ROM 0xFFF85EDC[55], via menu_dispatch_aux) (empty RTS stub)
+main	fffba275	func	menu_scr_fvs_clear	void menu_scr_fvs_clear(void)	C	SET item 55 "FVS CLEAR" screen builder (ROM 0xFFF85FDC[55] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb8c60	func	menu_disp_fvs_clear	void menu_disp_fvs_clear(void)	C	SET item 55 "FVS CLEAR" value-display handler (ROM 0xFFF861DC[55], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb478a	func	menu_chg_voice_guide	void menu_chg_voice_guide(void)	C	SET item 56 "VOICE GUIDE" value-change handler (ROM 0xFFF85DDC[56], via menu_dispatch_change). VOICE GUIDE: calls fffaef84 (announce if [0x39800]!=0)
+main	fffb478f	func	menu_aux_voice_guide	void menu_aux_voice_guide(void)	C	SET item 56 "VOICE GUIDE" aux handler (ROM 0xFFF85EDC[56], via menu_dispatch_aux) (empty RTS stub)
+main	fffba276	func	menu_scr_voice_guide	void menu_scr_voice_guide(void)	C	SET item 56 "VOICE GUIDE" screen builder (ROM 0xFFF85FDC[56] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb8d06	func	menu_disp_voice_guide	void menu_disp_voice_guide(void)	C	SET item 56 "VOICE GUIDE" value-display handler (ROM 0xFFF861DC[56], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb48b2	func	menu_aux_clone_this_to_other	void menu_aux_clone_this_to_other(void)	C	SET item 57 "This -> Other" aux handler (ROM 0xFFF85EDC[57], via menu_dispatch_aux) (empty RTS stub)
+main	fffba277	func	menu_scr_clone_this_to_other	void menu_scr_clone_this_to_other(void)	C	SET item 57 "This -> Other" screen builder (ROM 0xFFF85FDC[57] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb8d5b	func	menu_disp_clone_this_to_other	void menu_disp_clone_this_to_other(void)	C	SET item 57 "This -> Other" value-display handler (ROM 0xFFF861DC[57], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb49cf	func	menu_aux_clone_other_to_this	void menu_aux_clone_other_to_this(void)	C	SET item 58 "Other -> This" aux handler (ROM 0xFFF85EDC[58], via menu_dispatch_aux) (empty RTS stub)
+main	fffba278	func	menu_scr_clone_other_to_this	void menu_scr_clone_other_to_this(void)	C	SET item 58 "Other -> This" screen builder (ROM 0xFFF85FDC[58] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb8d8b	func	menu_disp_clone_other_to_this	void menu_disp_clone_other_to_this(void)	C	SET item 58 "Other -> This" value-display handler (ROM 0xFFF861DC[58], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb49f1	func	menu_chg_software_version	void menu_chg_software_version(void)	C	SET item 59 "SOFTWARE VERSION" value-change handler (ROM 0xFFF85DDC[59], via menu_dispatch_change). if [0x397ad].7 (enter) -> fffb11a8 menu exit + beep fff91453; nothing to edit
+main	fffb4a0a	func	menu_aux_software_version	void menu_aux_software_version(void)	C	SET item 59 "SOFTWARE VERSION" aux handler (ROM 0xFFF85EDC[59], via menu_dispatch_aux) (empty RTS stub)
+main	fffba279	func	menu_scr_software_version	void menu_scr_software_version(void)	C	SET item 59 "SOFTWARE VERSION" screen builder (ROM 0xFFF85FDC[59] 8-byte entry, flag 00000000; via menu_build_screen): builds sub-menu screen in 0x3847d. SOFTWARE VERSION: MAIN version from ROM 0xFFF807F8/F9/FB, SUB version from g_link_rx_frame[0x3e..0x3f], market/destination codes
+main	fffb8dbb	func	menu_disp_software_version	void menu_disp_software_version(void)	C	SET item 59 "SOFTWARE VERSION" value-display handler (ROM 0xFFF861DC[59], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb4a9b	func	menu_aux_memory_ch_reset	void menu_aux_memory_ch_reset(void)	C	SET item 60 "MEMORY CH RESET" aux handler (ROM 0xFFF85EDC[60], via menu_dispatch_aux) (empty RTS stub)
+main	fffba41a	func	menu_scr_memory_ch_reset	void menu_scr_memory_ch_reset(void)	C	SET item 60 "MEMORY CH RESET" screen builder (ROM 0xFFF85FDC[60] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb8dd1	func	menu_disp_memory_ch_reset	void menu_disp_memory_ch_reset(void)	C	SET item 60 "MEMORY CH RESET" value-display handler (ROM 0xFFF861DC[60], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb4c7d	func	menu_aux_factory_reset	void menu_aux_factory_reset(void)	C	SET item 61 "FACTORY RESET" aux handler (ROM 0xFFF85EDC[61], via menu_dispatch_aux) (empty RTS stub)
+main	fffba41b	func	menu_scr_factory_reset	void menu_scr_factory_reset(void)	C	SET item 61 "FACTORY RESET" screen builder (ROM 0xFFF85FDC[61] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb8de7	func	menu_disp_factory_reset	void menu_disp_factory_reset(void)	C	SET item 61 "FACTORY RESET" value-display handler (ROM 0xFFF861DC[61], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb4c7e	func	menu_chg_m_to_v	void menu_chg_m_to_v(void)	C	SET item 62 "M->V" value-change handler (ROM 0xFFF85DDC[62], via menu_dispatch_change). M->V: if record not blank/skipped copies memory to VFO via mem_to_vfo (fffa3463), beep, menu exit fffb11a8
+main	fffb4cfb	func	menu_aux_m_to_v	void menu_aux_m_to_v(void)	C	SET item 62 "M->V" aux handler (ROM 0xFFF85EDC[62], via menu_dispatch_aux) (empty RTS stub)
+main	fffba41c	func	menu_scr_m_to_v	void menu_scr_m_to_v(void)	C	SET item 62 "M->V" screen builder (ROM 0xFFF85FDC[62] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb8dfd	func	menu_disp_m_to_v	void menu_disp_m_to_v(void)	C	SET item 62 "M->V" value-display handler (ROM 0xFFF861DC[62], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb4cfc	func	menu_chg_setup	void menu_chg_setup(void)	C	SET item 63 "SETUP" value-change handler (ROM 0xFFF85DDC[63], via menu_dispatch_change). SETUP: calls fffb0b6e
+main	fffb4d00	func	menu_aux_setup	void menu_aux_setup(void)	C	SET item 63 "SETUP" aux handler (ROM 0xFFF85EDC[63], via menu_dispatch_aux) (empty RTS stub)
+main	fffba41d	func	menu_scr_setup	void menu_scr_setup(void)	C	SET item 63 "SETUP" screen builder (ROM 0xFFF85FDC[63] 8-byte entry, flag 00000000; via menu_build_screen): empty RTS stub
+main	fffb8e3d	func	menu_disp_setup	void menu_disp_setup(void)	C	SET item 63 "SETUP" value-display handler (ROM 0xFFF861DC[63], via menu_draw_item_list): sets attr 0x3869f + 25-byte LCD value text 0x386a0
+main	fffb44dc	func	bt_key_menu	void bt_key_menu(void)	I	Bluetooth key action (callers fffb0884/fffb0f44 key handlers): needs BT on [0x3984b].1; state [0x3956b]==1 -> bt_select_paired_dev; else if [0x3979c].2 clears it; error beep fff9144d otherwise
+main	fffb451e	func	bt_select_paired_dev	void bt_select_paired_dev(void)	C	Copies 28-byte paired-device entry 0x303c8[g_menu_subitem*0x1c] to 0x38186; sets [0x3979c].2, [0x3973d]=2 if empty (0xFF); redraw
+main	fffb4d97	func	tone_setup_band	void tone_setup_band(void)	I	Per-band tone encoder/decoder setup (callers fffb3688 TONE SQL FREQ, fff8b49f): from record flags 0x304f8/0x30506/0x30507 sets CTCSS DDS increments 0x300c0-0x300d4 (DADR0 tone), DCS codeword via tone_dcs_build_codeword, decoder windows via tone_dec_set_ctcss_window, arms IRQ5/IRQ13 edge interrupts
+main	fffb53ec	func	tone_dec_set_ctcss_window	void tone_dec_set_ctcss_window(byte idx)	C	CTCSS decoder: period P=ROM fff8582a[idx&0x3f] (u16, TPU0 ticks); sets per-band windows 0x39860=P+P/100, 0x39864=P-P/100, 0x39862=P+P/8, 0x39866=P-P/8, 0x39868=3P/4; resets 0x3986a/0x3986c/0x3986e
+main	fffb550b	func	tone_ctcss_dds_inc	uint tone_ctcss_dds_inc(byte idx)	C	Returns DDS increment for CTCSS tone idx&0x3f: freq*10 from 4 digit bytes ROM fff849b7[idx*4] (100=blank) times 0x193
+main	fffb5582	func	tone_set_tx_level_ctcss	void tone_set_tx_level_ctcss(void)	I	Sets tone amplitude 0x393df = g_ee_block2[0x16 (+1 if mode 3)], scaled x0xD1/256 unless 0x304f8.5 (wide)
+main	fffb55d3	func	tone_set_tx_level	void tone_set_tx_level(void)	I	Sets tone amplitude 0x393df = g_ee_block2[0x14 or 0x16 if 0x30507.6] (+1 if mode 3), scaled x0xD1/256 unless 0x304f8.5
+main	fffb6060	func	tone_dcs_dist_a_cw2	char tone_dcs_dist_a_cw2(byte i)	C	Hamming distance of DCS rx shift reg 0x300a0[i] vs codeword 0x30088 (via tone_dcs_hamming_a); called from isr_tpu3_tgi3a
+main	fffb6086	func	tone_dcs_dist_a_cw1	char tone_dcs_dist_a_cw1(byte i)	C	Hamming distance 0x300a0[i] vs 0x30084 (band A DCS); from isr_tpu3_tgi3a
+main	fffb60ac	func	tone_dcs_dist_a_cw0	char tone_dcs_dist_a_cw0(byte i)	C	Hamming distance 0x300a0[i] vs 0x30080 (band A DCS codeword); from isr_tpu3_tgi3a
+main	fffb60d1	func	tone_dcs_hamming_a	char tone_dcs_hamming_a(uint rx, uint cw)	C	popcount of top 24 bits of rx^cw using bit-count table ROM fff825af; temp 0x3008c
+main	fffb612a	func	tone_dcs_dist_b_cw2	char tone_dcs_dist_b_cw2(byte i)	C	Hamming distance 0x300b0[i] vs 0x30098 (band B DCS); from isr_tpu3_tgi3a
+main	fffb6150	func	tone_dcs_dist_b_cw1	char tone_dcs_dist_b_cw1(byte i)	C	Hamming distance 0x300b0[i] vs 0x30094 (band B DCS); from isr_tpu3_tgi3a
+main	fffb6176	func	tone_dcs_dist_b_cw0	char tone_dcs_dist_b_cw0(byte i)	C	Hamming distance 0x300b0[i] vs 0x30090 (band B DCS codeword); from isr_tpu3_tgi3a
+main	fffb619c	func	tone_dcs_hamming_b	char tone_dcs_hamming_b(uint rx, uint cw)	C	popcount of top 24 bits of rx^cw (table fff825af); temp 0x3009c
+main	fffb61f5	func	tone_dcs_build_codeword	void tone_dcs_build_codeword(void)	C	Builds 23-bit DCS Golay codeword for code ROM fff83d27[0x304fe&0x7f] (0x800/0x900 marker, 12 shifts, poly 0x8EA0) into 0x30080[band]
+main	fffb6368	func	tone_edge_a	void tone_edge_a(short ts)	C	Band A tone edge: stores TPU0 timestamp in history 0x30518[0x3986e], period to tone_dec_ctcss_a (0x30506&7==0) or tone_dec_aux_a; from isr_irq5/7/10/13_edge
+main	fffb63be	func	tone_edge_b	void tone_edge_b(short ts)	C	Band B tone edge: history 0x30538[0x3987e], period to tone_dec_ctcss_b (0x30516&7==0) or tone_dec_aux_b
+main	fffb6414	func	tone_dec_ctcss_a	void tone_dec_ctcss_a(ushort period)	C	Band A CTCSS decoder: half-period window 0x39866..0x39862 into bit history 0x3986c, popcount gate, full-period window 0x39864..0x39860; counts 0x3986a, sets decoded flag 0x39794.7, hold timer 0x3058b
+main	fffb659c	func	tone_dec_ctcss_b	void tone_dec_ctcss_b(ushort period)	C	Band B CTCSS decoder (same as tone_dec_ctcss_a on 0x3987x, timer 0x3059b)
+main	fffb670f	func	tone_dec_aux_a	void tone_dec_aux_a(ushort period)	I	Band A decoder for non-CTCSS tones (0x30506 bits 0-2; count limits 0x54, 0xB6 or ROM fff85888[0x304ff&0x1f]): bell/pager/PR-freq style tone, sets 0x39794.7
+main	fffb68dd	func	tone_dec_aux_b	void tone_dec_aux_b(ushort period)	I	Band B version of tone_dec_aux_a
+main	fffb6a96	func	menu_build_screen	void menu_build_screen(void)	C	SET-mode screen builder (caller fffa7d91): clears buffers 0x3847d/0x38559 (0xDC bytes), level 1 header; level 2 -> menu_draw_item_list; else calls ROM 0xFFF85FDC[g_menu_item] then copies 0x3847d to g_link_status_src_b/b2
+main	fffb6d01	func	menu_draw_item_list	void menu_draw_item_list(void)	C	Draws 3 item rows (0x39427..29: number via bin_to_bcd, 18-char name ROM fff82c2f+19k) or 9 soft-key rows (g_settings_blk[0x20+n]) and calls value-display ROM 0xFFF861DC[item] per row
+main	fffb750f	func	menu_copy_value_line	void menu_copy_value_line(void)	C	Copies value line 0x3869f (attr+text) to link status +0x1a; blank in the b2 copy when blinking [0x397ad].6
+main	fffb759b	func	menu_copy_value_line_blank	void menu_copy_value_line_blank(void)	C	Like menu_copy_value_line with attr 1/0 (empty soft-key slot)
+main	fffb75e8	func	menu_copy_fn_menu_hint	void menu_copy_fn_menu_hint(void)	C	Copies ROM fff84019 "MWrite to FUNCTION MENU" to link status +0x1a
+main	fffb8cb4	func	menu_val_fvs_recording	void menu_val_fvs_recording(void)	C	menu_val_fvs_status_cur(0) "RECORDING"
+main	fffb8cba	func	menu_val_fvs_erasing	void menu_val_fvs_erasing(void)	C	menu_val_fvs_status_cur(1) "ERASING"
+main	fffb8cc0	func	menu_val_fvs_playing	void menu_val_fvs_playing(void)	C	menu_val_fvs_status_cur(2) "PLAYING"
+main	fffb8cc6	func	menu_val_fvs_status_cur	void menu_val_fvs_status_cur(byte idx)	C	attr 0x3869f=1; if row is the cursor row sets blink [0x397ad].6 and shows menu_val_fvs_status(idx)
+main	fffb8ce9	func	menu_val_fvs_status	void menu_val_fvs_status(byte idx)	C	menu_val_set_text(ROM fff84d6d + idx*25): RECORDING/ERASING/PLAYING
+main	fffb8e53	func	menu_val_blank	void menu_val_blank(void)	C	menu_val_set_text(ROM fff84e35, empty)
+main	fffb8e64	func	menu_val_off	void menu_val_off(void)	C	menu_val_set_text(ROM fff84e4e "OFF")
+main	fffb8e75	func	menu_val_on	void menu_val_on(void)	C	menu_val_set_text(ROM fff84e67 "ON")
+main	fffb8e86	func	menu_val_set_text	void menu_val_set_text(byte *s)	C	Copies 25 bytes (length-prefixed LCD-font label) to value text 0x386a0
+main	fffb8eb4	func	menu_title_set_item_name	void menu_title_set_item_name(void)	C	Copies 18-char item name ROM fff82c2f+19*g_menu_item to 0x3848b
+main	fffb8ef3	func	menu_title_set_item_number	void menu_title_set_item_number(void)	C	Writes item number (g_menu_item+1, region-adjusted) as 2 BCD digits to 0x38488/9
+main	30080	global	g_dcs_cw	dword	C	Band DCS 23-bit codeword (per band, +0x10 = band B 0x30090); built by tone_dcs_build_codeword
+main	30084	global	g_dcs_cw_rot1	dword	I	Byte-rotated variant of g_dcs_cw (set in tone_setup_band); compared by tone_dcs_dist_*_cw1
+main	30088	global	g_dcs_cw_rot2	dword	I	Second rotated variant of g_dcs_cw; compared by tone_dcs_dist_*_cw2
+main	3008c	global	g_dcs_xor_tmp_a	dword	C	Temp rx^cw in tone_dcs_hamming_a
+main	3009c	global	g_dcs_xor_tmp_b	dword	C	Temp rx^cw in tone_dcs_hamming_b
+main	300a0	global	g_dcs_rx_shift	dword[4]	I	DCS receive shift registers band A (band B at 0x300b0), fed by isr_tpu3_tgi3a
+main	30518	global	g_tone_edge_hist_a	word[16]	C	Band A tone edge timestamps (TPU0 TCNT), ring index 0x3986e
+main	30538	global	g_tone_edge_hist_b	word[16]	C	Band B tone edge timestamps, ring index 0x3987e
+main	3058b	global	g_tone_hold_tmr_a		I	Band A tone-detect hold timer (reloaded by decoders, decremented by tick_soft_timers)
+main	3059b	global	g_tone_hold_tmr_b		I	Band B tone-detect hold timer
+main	39860	global	g_tone_dec_a	tone_dec_t	C	Band A CTCSS decoder state (tone_dec_t); first field was g_tone_win_hi_a
+main	39862	global	g_tone_win_wide_hi_a		C	Band A CTCSS half-period upper limit P+P/8
+main	39864	global	g_tone_win_lo_a		C	Band A CTCSS full-period lower limit P-P/100
+main	39866	global	g_tone_win_wide_lo_a		C	Band A CTCSS half-period lower limit P-P/8
+main	3986a	global	g_tone_match_cnt_a		C	Band A consecutive-match counter
+main	3986c	global	g_tone_bit_hist_a		C	Band A in-window bit history (popcount gate)
+main	3986e	global	g_tone_edge_idx_a		C	Band A edge history index (0..15)
+main	3987a	global	g_tone_match_cnt_b		C	Band B consecutive-match counter
+main	3987c	global	g_tone_bit_hist_b		C	Band B in-window bit history
+main	3987e	global	g_tone_edge_idx_b		C	Band B edge history index
+main	3847d	global	g_menu_scr_buf	byte[220]	C	SET-mode screen buffer (0xDC bytes, filled 0x64), copied to g_link_status_src_b by menu_build_screen
+main	38559	global	g_menu_scr_buf2	byte[220]	C	Second screen buffer (blink phase copy for g_link_status_src_b2)
+main	3869f	global	g_menu_val_attr	byte	C	Value-line attribute written by every menu_disp_* (4 normal, 6 editing, bit0 flag)
+main	386a0	global	g_menu_val_text	byte[25]	C	Value text (length-prefixed LCD-font label) set by menu_val_set_text
+main	39427	global	g_menu_list_rows	byte[3]	C	Item numbers of the three displayed rows (menu_draw_item_list)
+#dup-resolved main	3941f	global	g_menu_edit_mode	byte	I	Menu edit/kind state from ROM fff829af[item*5]; 4 = value being edited (attr 6), 0x19/0x0E special

@@ -1,0 +1,123 @@
+program	address	kind	name	type	confidence	comment
+# topic main_settings: settings commit / write-back / boot load. EEPROM accessors (fff96b00-fff99200) are main_eeprom's and are not listed.
+# --- boot and power ---
+#dup-resolved main	fff8fda9	func	sys_boot_main	void sys_boot_main(void)	C	Called from reset_entry. Clocks/ports init, DPSBKR0 0x8C2A0 boot reason, reads EE 0x80 resume block (fff9803e), full settings load (fff983f8), magic check (fff99146), power-on key combos, then fff90069
+#dup-resolved main	fff90069	func	sys_post_boot_init	void sys_post_boot_init(void)	I	Second boot stage: timers, stamp check [0x393D3] vs ROM fff807fc, enables power-fail IRQ (fff90618), checks model stamp [0x393D4] vs fff807fd
+main	fff9038c	func	boot_scan_poweron_keys	void boot_scan_poweron_keys(void)	I	Samples key code 0x3715D at power-on and keeps one of the flags 0x397CC.3 / 0x397A9.6 / 0x397AF.2 (keys 0x24/0x0C/0x05)
+main	fff9048d	func	boot_key_toggle_band_mode	void boot_key_toggle_band_mode(void)	I	Power-on key combo (0x397A9.6): toggles 0x3983B bit6 (EE 0xE9) via 0x39843 bit6 and saves the state block at once (fff981e3)
+main	fff90529	func	boot_key_toggle_fb_bit6	void boot_key_toggle_fb_bit6(void)	I	Power-on key combo (0x397AF.2): toggles 0x3984D bit6 (EE 0xFB bit6), clears 0x39810, saves state block (fff981e3)
+#dup-resolved main	fff90555	func	boot_sub_handshake	void boot_sub_handshake(void)	I	Boot handshake over SCI1 with SUB CPU (fffacc20/fffacb2c); on a reply 0x309F0='0' sets 0x397CC.4, forces region byte [0x397F2]=0x30 and saves state block
+main	fff90618	func	irq14_power_fail_enable	void irq14_power_fail_enable(void)	C	IRQCR14 0x8750E=4 (falling edge), IPR 0x8734E=15, clear IR78, IER09 bit6: arms vector 78 = isr_power_fail fff8fd7a || also: irq14_enable (main_core.tsv): IRQCR14=4 (falling edge), IPR078=15, IR078=0, IER09.6=1
+main	fff8fd7a	func	isr_irq14_power_fail	void isr_irq14_power_fail(void)	C	Vector 78 (IRQ14, INTB fff86318). Sets 0x39797.3; if EE bus idle (0x393CC.6=0): dirty (0x393CC.7) -> ports safe + fff981e3 state save, else power off (fff90695). If bus busy the save is deferred to fff98180 || also: isr_irq14_power_down (main_core.tsv): vec 78 = IRQ14 (IRQCR14=4 falling edge, IPR=15, enabled by fff90618): sets [0x39797].3, calls pwr_off_or_reset/port_disable_peripheral_pins and EEPROM save fff981e3 -> power-fail/power-key shutdown
+#dup-resolved main	fff90695	func	pwr_reset_or_standby	void pwr_reset_or_standby(void)	C	If supply sense PIDRC 0x8C04C.0=1: DPSBKR0=2 + software reset (SWRR 0x800C2=0xA501); else enter deep standby (fff9073a, fff9077f)
+main	fff9072f	func	pwr_enter_standby	void pwr_enter_standby(void)	C	Unconditional: quiesce (fff90807), fff9073a, deep standby (fff9077f)
+main	fff9073a	func	pwr_release_hold	void pwr_release_hold(void)	I	When supply is absent drives port C bits 0/1 (PODRC/PDRC) for 20x50 delay; probably drops the power-hold line
+main	fff9077f	func	pwr_enter_deep_standby	void pwr_enter_deep_standby(void)	C	PRCR unlock, SBYCR|=0x8000, DPSBYCR 0x8C280=0x83, deep-standby wake config, disables IER bits, DPSBKR0=1 || also: pwr_deep_standby (main_core.tsv): SBYCR.SSBY=1, DPSBYCR=0x83, DPSIEGR0/DPSIER0 bit3 (DIRQ3 = power key P33) wake source, masks IRQ5/7/10/13, DPSBKR0=1, WAIT
+main	fff90807	func	pwr_quiesce_ports	void pwr_quiesce_ports(void)	I	fff9081c then releases I2C (P77 SCL low, PDRC=2)
+main	fff9081c	func	pwr_ports_safe_state	void pwr_ports_safe_state(void)	I	Writes a fixed safe level/direction to ports 0x8C000-0x8C02C and peripheral pins before saving/power-down || also: port_disable_peripheral_pins (main_core.tsv): PMR2/3/D=0, PFS of P03,P05,P26,P30,P32,PC0,PD4 cleared and P33PFS=0x40 (IRQ3 power key) under PWPR, port outputs to safe level; used before power-off and in isr_irq14_power_down
+main	fff906cd	func	pwr_shutdown	void pwr_shutdown(void)	I	Waits until power key released / supply gone, then pwr_release_hold + deep standby
+main	fff90e73	func	pwr_off_sequence	void pwr_off_sequence(void)	C	Normal power-off: tells SUB (fffa68a1/fffa6a53), waits, clears 0x3983B.7, ALWAYS saves state block (fff981e3, not gated by dirty bit), then pwr_shutdown. Called by power key/APO/voltage paths || also: pwr_shutdown_sequence (main_core.tsv): Orderly power-off: runs state machines until done, EEPROM save fff981e3, sets [0x397c0].3, pwr_shutdown
+main	fff92081	func	pwrkey_poll	void pwrkey_poll(void)	I	Power key (0x3715E bit0): long hold counts 0x3950C up from 0xD8 -> pwr_off_sequence; short press toggles 0x3983C.7
+main	fff92a86	func	timers_tick_apo	void timers_tick_apo(void)	C	APO countdown 0x39AAA (enabled by APO setting [0x397F6]=EE 0xA4) -> pwr_off_sequence; plus other UI timers
+#dup-resolved main	fff96ae8	func	band_ofs_from_sel	void band_ofs_from_sel(void)	C	g_band_ofs (0x3018B) = 0 if 0x393CC.5 (band A selected) else 0x10
+#dup-resolved main	fff96713	func	chan_get_current_rec	void chan_get_current_rec(void)	I	Points [0x30180] at the selected band's current 16-byte record: VFO slot, Home 0x30298/0x302A8, memory 0x302C8/0x302D8, PMS/WX buffers
+# --- factory/soft reset and destination code (>= fff99200) ---
+main	fff9922a	func	dest_code_default	void dest_code_default(void)	C	[0x3942D] = 3 (or 4 if strap 0x397B6.5) when ROM fff807fd=1, else 0x0F; used by full init fff991e3 and reset code fff94eb5
+main	fff99258	func	dest_code_apply_strap	void dest_code_apply_strap(void)	C	[0x3942D] = ROM fff808a4[code + 0x10*strap]
+main	fff99284	func	state_region_from_dest	void state_region_from_dest(void)	C	[0x397F2] (EE 0xA0 region byte) = dest_code_to_region([0x3942D])
+main	fff99298	func	dest_code_to_region	uchar dest_code_to_region(uchar code)	C	ROM table fff808c4[code]; sets 0x397CC.6 (invalid destination) on mismatch with ROM fff807fd
+main	fff99302	func	boot_read_dest_code	void boot_read_dest_code(void)	C	Latches strap from port 0x8C042 into 0x397B6.5 and reads EE 0x47D -> 0x3942D (fff9786c)
+main	fff99322	func	settings_factory_init	void settings_factory_init(void)	C	Full init: magic 0x39851=0xFF + save (crash-safe marker), region, RF/adjust block defaults ROM fff820e0 -> EE 0x400, rebuild used-cache, settings_load_defaults
+main	fff99340	func	settings_soft_reset	void settings_soft_reset(void)	C	FACTORY RESET / magic 0x55 path: magic=0x55 + save EE 0x80 block, region from dest code, settings_load_defaults (keeps EE 0x400 and 0x47D-0x47F)
+main	fff99353	func	settings_load_defaults	void settings_load_defaults(void)	C	Clears memories (fff98757), writes VFO/Home defaults both bands, DTMF, list 0x303C8, WX names, ROM state/settings defaults (fff9889a, last byte 0xAA), writes EE 0x280 + EE 0x80 block, re-reads Home records
+# --- memory list / channel memory operations ---
+#dup-resolved main	fff99399	func	dtmf_list_load_page	void dtmf_list_load_page(void)	C	Reads 3 DTMF records EE 0x300+16*([0x39412]+i) into list cache 0x3881B
+main	fff99400	func	memlist_load_page	void memlist_load_page(void)	C	Reads 4 channels from index [0x39A90] (record EE 0x800+16n, layout 0x4CB0+2n, name A2:16n) into list cache 0x3881B/0x388AB; 0xFFFF index = Home
+main	fff99767	func	memlist_load_page_used	void memlist_load_page_used(void)	I	Like memlist_load_page but skips unused channels (fff99a92 search), indices kept at 0x388B3
+main	fff99c23	func	memlist_scroll	uchar memlist_scroll(void)	I	Shifts the 4-entry list cache one step (dir 0x3979F.3) and reads the next used channel
+main	fff9e6f1	func	memlist_open	void memlist_open(void)	I	Opens memory list at current channel [0x39814]/[0x39824]; copies entry to edit buffers 0x302B8/0x302F8
+main	fff9f39b	func	memlist_key_dispatch	void memlist_key_dispatch(void)	I	Memory-list key handler: soft keys 0x73-0x76 -> write (fff9f64f), move/copy (state 4), M-GRP toggle (fffa04a0), delete (fffa01cd)
+main	fff9f6c9	func	mem_write_from_current	void mem_write_from_current(void)	I	Copies edit record 0x302B8/name 0x302F8/layout 0x3985A to g_memop_* and calls mem_store_channel
+main	fffa165d	func	mem_store_channel	void mem_store_channel(void)	C	Writes g_memop_rec/name/layout: index [0x39A8E]=0xFFFF -> Home (EE 0x1A0/0x1F0, names 0x480/0x3B0, layout 0x4D0/0x4E0) else memory (EE 0x800+16n, A2:16n, 0x4CB0+2n); updates used cache
+main	fffa17b3	func	home_copy_from_memop	void home_copy_from_memop(void)	C	Copies g_memop record/name/layout into Home RAM 0x30298/0x30258 (+band offset), 0x39856/0x39858
+main	fffa01cd	func	mem_delete_channel	void mem_delete_channel(void)	C	Two-press confirm (0x397A4.6). Clears used bit and writes EE 0x800+16n, 0xFF name A2:16n, 0xFFFF layout, removes linked PMG entries (EE 0x5600)
+main	fffa04a0	func	mem_toggle_mgrp	void mem_toggle_mgrp(void)	I	XORs record byte0 bit3 (M-GRP) of the list entry and rewrites EE 0x800+16n (fff97646)
+main	fff9f958	func	memlist_paste	void memlist_paste(void)	I	Paste of a moved entry (state 4): normal -> mem_store_channel; WX mode -> WX name to 0x399A0 + write EE 0x6800 block, bitmap 0x3981E (state, saved at power-down)
+main	fff9bf09	func	chan_toggle_name_display	void chan_toggle_name_display(void)	C	XORs record +11 bit7 (name/frequency display) and writes Home (fff9742e) or memory record (fff97680)
+main	fff9df2e	func	band_copy_to_other	void band_copy_to_other(void)	I	Copies current band mode/record to the other band; Home case writes Home record/name/layout for that band; sets dirty 0x393CC.7
+main	fffa3176	func	vfo_band_step	void vfo_band_step(void)	C	VFO band change: writes current VFO slot (EE 0x100/0x150+16*band), picks next band allowed by BAND SKIP mask 0x3983E, reads new slot + Home rec/name/layout
+main	fffa3463	func	mem_to_vfo	void mem_to_vfo(void)	I	Saves current VFO slot then copies current record into the VFO slot of its band (M->V)
+main	fffa2c70	func	wx_mode_toggle	void wx_mode_toggle(void)	I	Toggles WX channel mode (0x39833.3); saves VFO slot first
+main	fffa2ed4	func	mem_band_step	void mem_band_step(void)	I	Band key in memory mode: jump to next band's last channel (u16 at 0x30000/0x30010+2*band); reads record/name, writes settings block EE 0x280; non-memory -> vfo_band_step
+main	fffa6465	func	home_select	void home_select(void)	I	Switches band to Home mode (mode=2, prev mode saved) and rewrites the Home record if its step nibble changed
+main	fff9ebd5	func	pmg_register_current	void pmg_register_current(void)	I	Adds current channel to the PMG list 0x304A8 (link or inline) and writes EE 0x5600 block
+main	fff9ef4c	func	pmg_delete_entry	void pmg_delete_entry(void)	I	Removes PMG entry [0x39820], shifts list, writes EE 0x5600 block
+main	fffb333d	func	dtmf_store_memory	void dtmf_store_memory(void)	C	Copies entered digits 0x386ED (0xCA end) to 0x30388/0x30398, writes EE 0x300+16*slot (fff972a8), updates empty cache 0x312A0
+# --- set mode ---
+main	fffb128b	func	menu_on_dial	void menu_on_dial(void)	I	Set-mode dial: level [0x39400]=1 -> fffb16da, 2 -> softkey_edit_list, else menu_dispatch_change
+main	fffb16b9	func	menu_dispatch_change	void menu_dispatch_change(void)	C	Calls value-change handler ROM fff85ddc[g_menu_item 0x39401], then sets redraw 0x393CC.4
+main	fffb1dae	func	menu_dispatch_aux	void menu_dispatch_aux(void)	C	Calls ROM table fff85edc[g_menu_item]
+main	fffb4d84	func	menu_commit_settings	void menu_commit_settings(void)	C	Menu commit used by ~23 change handlers: sets dirty 0x393CC.7, writes RAM 0x30000 -> EE 0x280 (128 B) at once (fff97fed), sets redraw
+main	fffb4d7c	func	menu_commit_settings_ex	void menu_commit_settings_ex(void)	I	fff898dc (apply to radio) then menu_commit_settings
+main	fffb4d01	func	menu_commit_channel	void menu_commit_channel(void)	C	Commit for channel-record menu items: VFO -> only dirty 0x393CC.7 (saved at power-down in EE 0x80/0x90); Home -> write EE 0x1A0/0x1F0; memory -> write EE 0x800+16n (unless PMS)
+main	fffb1728	func	softkey_edit_list	void softkey_edit_list(void)	I	Edits soft-key function list 0x30020 / 0x3006C and writes EE 0x280 block
+main	fffb12f4	func	softkey_delete_slot	void softkey_delete_slot(void)	I	Confirmed delete of soft-key slot [0x39414] (0xFF) and write EE 0x280 block
+main	fffb0edf	func	softkey_assign_slot	void softkey_assign_slot(void)	I	Assigns menu item [0x39404] to soft-key slot [0x39414], writes EE 0x280 block
+main	fffb2657	func	menu_pmg_change	void menu_pmg_change(void)	C	Item 17 PMG: TIMER 0x30059 / HOLD 0x30044 -> EE 0x280 block; PMG CLEAR (confirm) -> fff98877 clears EE 0x5600
+main	fffb2184	func	menu_mic_gain_change	void menu_mic_gain_change(void)	C	Item 7 MIC GAIN 0x3005D (EE 0x2DD) 0-4, then menu_commit_settings
+main	fffb1f42	func	menu_smeter_symbol_change	void menu_smeter_symbol_change(void)	C	Item 4 S-METER SYMBOL [0x39804] (EE 0xB2) 0-3; only sets dirty 0x393CC.7 (power-down save)
+main	fffb1fbc	func	menu_tx_power_change	void menu_tx_power_change(void)	C	Item 6 TX POWER: record +9 bits 6-7, then menu_commit_channel / Home write
+main	fffb2e9e	func	menu_apo_change	void menu_apo_change(void)	C	Item 27 APO [0x397F6] (EE 0xA4), committed via menu_commit_settings
+main	fffb4a0b	func	menu_memory_reset	void menu_memory_reset(void)	C	Item 60 MEMORY CH RESET: 2nd press saves state (fff981e3), clears all memories (fff98757), reboots (fffb4a9c)
+main	fffb4b60	func	menu_factory_reset	void menu_factory_reset(void)	C	Item 61 FACTORY RESET: 2nd press -> settings_soft_reset (magic 0x55, defaults), reboot (fffb4a9c)
+main	fffb4a9c	func	ui_show_reboot	void ui_show_reboot(void)	I	Shows message 0x39560=4 until timer 0x39513 expires, then sys_software_reset
+main	fffb4ad8	func	sys_software_reset	void sys_software_reset(void)	C	Message, ports quiesced, delay, DPSBKR0=2, PRCR, SWRR 0x800C2=0xA501
+main	fff9bfde	func	adj_key_dispatch	uchar adj_key_dispatch(void)	I	Adjustment-mode keys: item [0x39442] 0-11; item 8 + key 0x21 -> settings_factory_init and reset
+main	fff9c1c8	func	adj_change_value	void adj_change_value(void)	I	Adjustment-mode value edit; writes RF/adjust block RAM 0x30328 -> EE 0x400 (fff97ef7)
+main	fff94eb5	func	key_check_reset_code	void key_check_reset_code(uchar sel)	I	Compares 7 entered digits 0x39444.. with ROM fff8086d; match -> rewrites dest code EE 0x47D and stamp EE 0x47F, reboot
+main	fff9e5d4	func	dest_code_confirm	void dest_code_confirm(void)	I	Key 0x1E: [0x3942D]=[0x3942E], writes EE 0x47D (fff97881), reboot
+# --- globals ---
+main	393cc	global	g_sys_flags	sys_flags_t	C	bit7 = state block dirty (cleared only by save fff982d6), bit6 = EEPROM bus busy, bit5 = band A selected, bit4 = redraw request, bit1/bit0 = boot from deep standby/software reset
+#dup-resolved main	3018b	global	g_band_ofs	byte	C	0x00 band A / 0x10 band B offset into the per-band state arrays (band_ofs_from_sel)
+main	397d2	global	g_resume_rec_a	vfo_record_t	C	EE 0x80 read at boot (fff9803e); copied into VFO slot / 0x302C8 by fff983f8 || also: g_ee_resume_records (main_eeprom.tsv): mirror of A0:0x80..0x9F (band A + band B current records), loaded by ee_read_resume_block
+main	397e2	global	g_resume_rec_b	vfo_record_t	C	EE 0x90 read at boot; copied into band B VFO slot / 0x302D8
+main	397f2	global	g_state_block	ee_state_block_t	C	Start of 96-byte operating-state block = mirror of EE A0:0xA0-0xFF (fields labelled individually; 0x39851 = init magic). First byte = region/destination byte. EE 0xA0. Region/destination byte, first byte of 96-byte state block 0x397F2-0x39851 (EE 0xA0-0xFF) || also: g_ee_state_block (main_eeprom.tsv): mirror of A0:0xA0..0xFF operating-state block (0x39851 = init magic 0xAA/0x55)
+main	397f6	global	g_apo_setting		C	EE 0xA4 APO half-hours (fff92a86, fffb2e9e)
+main	39804	global	g_smeter_symbol		C	EE 0xB2 S-METER SYMBOL (fffb1f42)
+main	39812	global	g_mode_a		C	EE 0xC0 band A mode 0 VFO, 1 memory, 2 Home
+main	39822	global	g_mode_b		C	EE 0xD0 band B mode
+main	39814	global	g_mem_ch_a		C	EE 0xC2 band A memory channel index 0-1098
+main	39824	global	g_mem_ch_b		C	EE 0xD2 band B memory channel index
+main	39816	global	g_vfo_band_a		C	EE 0xC4 band A VFO band 0-4 (reset to 1 if >4, fff9863f)
+main	39826	global	g_vfo_band_b		C	EE 0xD4 band B VFO band (reset to 3 if >4)
+main	39819	global	g_dtmf_slot_a		C	EE 0xC7 selected DTMF memory, band A
+main	39829	global	g_dtmf_slot_b		C	EE 0xD7 selected DTMF memory, band B
+main	39820	global	g_pmg_idx_a		C	EE 0xCE current PMG entry, band A
+main	39830	global	g_pmg_idx_b		C	EE 0xDE current PMG entry, band B
+main	39833	global	g_band_flags1_a		C	EE 0xE1 band A flags (band_flags1_t): bit3 WX mode. B at 0x39843 (bit6 = single-band mode there). See findings/main_types.md
+main	39835	global	g_band_flags3_a		C	EE 0xE3 band A flags (band_flags3_t): bit0 SQL EXP, bit3 AUTO step, bit4 AUTO RX mode, bit5 M-GRP, bit6 memory band, bit7 PMG mode. B at 0x39845
+main	39836	global	g_band_flags4_a		C	EE 0xE4 band A flags (band_flags4_t): bit0 aux record active (scope/PMG), bit2 ARS, bit3 PMS limits, bit4 memory recall saved to EE 0x80, bit6 scope over memories. B at 0x39846
+main	3983b	global	g_main_band_flags		C	EE 0xE9 (main_band_flags_t): bits0-1 SUBBAND MUTE, bit3 BT connected (I), bit5 saved main band, bit6 main band, bit7 set at boot / cleared on normal power-off (fff90e73)
+main	3983e	global	g_band_skip_a		C	EE 0xEC BAND SKIP mask band A (B at 0x3984E)
+main	39851	global	g_state_magic		C	EE 0xFF: 0xAA valid, 0x55 soft reset pending, else full init (fff99146)
+main	30000	global	g_settings_blk	byte[128]	C	RAM mirror of EE 0x280-0x2FF, written whole by fff97fed on every menu commit || also: g_ee_settings1 (main_eeprom.tsv): mirror of A0:0x280..0x2FF (menu/global settings); RAM default area is 256 B but only 128 B are stored
+main	30198	global	g_vfo_recs_a	vfo_record_t[5]	C	5 VFO slot records band A (EE 0x100+16*band); current slot saved to EE 0x80 at power-down
+main	301e8	global	g_vfo_recs_b	vfo_record_t[5]	C	5 VFO slot records band B (EE 0x150+16*band)
+main	30298	global	g_home_rec_a	vfo_record_t	C	Current Home record band A (EE 0x1A0+16*band)
+main	302a8	global	g_home_rec_b	vfo_record_t	C	Current Home record band B (EE 0x1F0+16*band)
+main	302b8	global	g_mem_edit_rec	vfo_record_t	C	Memory edit/list record buffer (write source for fff97611, mem_write_from_current)
+main	302c8	global	g_mem_rec_a	vfo_record_t	C	Recalled memory record band A (EE 0x800+16n; saved to EE 0x80 when 0x39836.4)
+main	302d8	global	g_mem_rec_b	vfo_record_t	C	Recalled memory record band B
+main	304a8	global	g_pmg_list	pmg_entry_t[5]	C	PMG list, mirror of EE 0x5600 (5x16) || also: g_ee_pmg_list (main_eeprom.tsv): mirror of A0:0x5600..0x564F, 5 x 16-byte PMG entries
+main	305a4	global	g_mem_used_cache	chan_flags0_t[1099]	C	Byte 0 of every memory record (used/band) cached at boot by fff98692 || also: g_chan_used_cache (main_eeprom.tsv): byte 0 of each memory-channel record (A0:0x800+16n), filled by ee_load_chan_used_cache
+main	38965	global	g_memop_rec	vfo_record_t	C	Record to be stored by mem_store_channel (fff97646 source)
+main	38975	global	g_memop_name	char[16]	C	Name to be stored (fff97af9 source, A2:16n)
+main	39aca	global	g_memop_layout	word	C	Name layout word to be stored (fff97b6f -> EE 0x4CB0+2n)
+main	39a8e	global	g_memop_index	word	C	Target channel index for store/delete; 0xFFFF = Home
+main	39a90	global	g_memlist_top	word	C	First channel index shown in memory-list page cache
+main	39400	global	g_menu_level	byte	C	Set-mode level used by menu_on_dial (1 / 2 / item edit)
+main	39401	global	g_menu_item	byte	C	Current set-mode item 0-63 (index into fff85ddc / fff85edc)
+main	39402	global	g_menu_subitem	byte	C	Sub-menu index
+main	39aaa	global	g_apo_timer	word	I	APO countdown; 0 -> pwr_off_sequence, 0xB4 -> warning
+main	3950c	global	g_pwrkey_timer	byte	C	Power-key hold counter (pwrkey_poll)
+main	3942d	global	g_dest_code	byte	C	EE 0x47D destination code 0-15 (bit7 = strap on write) || also: g_variant_code (main_backup.tsv): Variant code = EE0 0x47D bits0-3; header +9; restore/clone must match

@@ -1,0 +1,78 @@
+program	address	kind	name	type	confidence	comment
+# topic main_band_evt: per-band RAM blocks 0x30558-0x305A3, the 0x393xx key/tone/event bytes, scope/PMG cursor 0x3973D-0x39749, state-block settings 0x397F3-0x3982C, tone decoder words 0x3985C-0x39878 (findings/main_types.md section 7)
+main	30558	global	g_tone_gen_a	byte[6]	I	band A tone generator state (tone_setup_band, isr_tpu3_tgi3a): step counter (<0x11/<0x1f), phase 0x16, count, 5/0x19 (cleared at TX end), 0xc0, 0xff
+main	3055e	global	g_tone_gen_b	byte[6]	I	band B tone generator state, same layout as g_tone_gen_a
+main	3056d	global	g_smeter_hold_a		I	band A S-meter value from txrx_set_level (compared with the displayed value)
+main	3056e	global	g_smeter_disp_a		I	band A S-meter value shown (disp_build_frame_a_meters)
+main	3056f	global	g_ui_act_tmr_a		I	band A UI activity timer 0x3c (ui_activity_a, ui_toggle_band_function)
+main	30572	global	g_vfo_saved_mask_a		I	band A: bit n = VFO band n record saved (vfo_save_record_cur; cleared by scan_vfo_begin, vfo_step_band_a)
+main	3057d	global	g_smeter_hold_b		I	band B S-meter value from txrx_set_level
+main	3057e	global	g_smeter_disp_b		I	band B S-meter value shown
+main	3057f	global	g_ui_act_tmr_b		I	band B UI activity timer 0x3c
+main	30582	global	g_vfo_saved_mask_b		I	band B VFO-band saved mask
+main	30586	global	g_rx_poll_tmr_a		I	band A RX poll timer 100 (band0_task_rx_poll/busy)
+main	30589	global	g_bell_tmr_a		I	band A bell / tone-hit timer 0x3c (tone_bell_check)
+main	3058d	global	g_scan_step_tmr_a		I	band A scan step timer 100 (scan begin/hold, scan_tick_*)
+main	3058e	global	g_scope_first_ch_a		C	band A scope window first channel (scope_setup_vfo/mem_range; hold-value index base)
+main	3058f	global	g_scope_last_ch_a		C	band A scope window last channel (scope_shift_one limit)
+main	30593	global	g_hold16_tmr_a		I	band A hold timer 0x10 (band_set_hold_16, ui_activity_a)
+main	30596	global	g_rx_poll_tmr_b		I	band B RX poll timer 100
+main	30598	global	g_tone_dec_tmr_b		I	band B tone decoder timer 10/20 (tone_b_decode_check/reset; A is g_tone_dec_tmr_a)
+main	30599	global	g_bell_tmr_b		I	band B bell timer; on expiry clears vfo_working_b.status_flags_d bit5
+main	3059a	global	g_scope_cur_ch_b		I	band B scope current channel (A is g_scope_cur_ch_a)
+main	3059d	global	g_scan_step_tmr_b		I	band B scan step timer 100
+main	3059e	global	g_scope_first_ch_b		C	band B scope window first channel
+main	3059f	global	g_scope_last_ch_b		C	band B scope window last channel
+main	305a0	global	g_prev_freq_b		C	band B previous freq (vfo_classify_freq_jump; A is g_prev_freq_a)
+main	305a3	global	g_hold16_tmr_b		I	band B hold timer 0x10
+main	393ca	global	g_undo_commit_arg	byte	I	read by ui_commit_undo_record (only reader)
+main	393d3	global	g_ee_stamp_47e	byte	I	EE stamp byte (ee_read_stamp_47e); reset to 0 at boot when above ROM limit fff807fc
+main	393d6	global	g_adj_value2	byte	C	second adjust-mode value shown (disp_build_adjust_screen, adj_item6_smeter/7_sql)
+main	393d8	global	g_entry_key	byte	I	key code / digit (<0xb) for direct entry and channel select (dent_add_digit, key dispatch, voice guide)
+main	393d9	global	g_key_fn_a	byte	I	key function code, panel side A / front mic (0x15/0x1c; mic_front_key_dispatch, key_evt_press_a)
+main	393da	global	g_key_fn_b	byte	I	key function code, side B / rear mic (mic_rear_key_dispatch, key_evt_press_b)
+main	393df	global	g_tone_lvl_cur	byte	I	TX tone level now in use (tone_set_tx_level*, adj_item4/5); timers_countdown_40hz shifts g_tone_lvl_next in
+main	393e0	global	g_tone_lvl_next	byte	I	TX tone level to apply on the next tick
+main	393e1	global	g_tone_gen_cfg	byte	I	tone generator config (tone_setup_band, isr_tpu3_tgi3a)
+main	393e2	global	g_tone_on_cfg	byte	I	tone output config (snd_tone_on, snd_dtmf_tone_on, isr_tpu3_tgi3a)
+main	393e4	global	g_screen_layout	byte	I	current screen layout id, bit7 flag (disp_select_screen_layout; 0x12 tested by menu code)
+main	393fb	global	g_key_evt_flags	key_evt_flags_t	C	key/dial/PTT event bitmap consumed by ui_evt_poll
+main	393fc	global	g_band_evt_flags	band_evt_flags_t	C	band event bitmap consumed by evt_band_dispatch
+main	393fd	global	g_pmg_evt_flags	pmg_evt_flags_t	C	PMG/scope event bitmap consumed by evt_pmg_dispatch
+main	393fe	global	g_vol_reg_state	byte	I	set to 3 by vol_write_reg
+main	3973d	global	g_memlist_action	byte	I	memory-list action cursor 0-3 (memlist_open_actions, memlist_action_cursor_step)
+main	39740	global	g_tpu3_cnt	byte	I	isr_tpu3_tgi3a counter (0x0f/0x1f compares)
+main	39741	global	g_tpu3_phase	byte	I	isr_tpu3_tgi3a phase 0-2
+main	39743	global	g_dial_evt_arg	byte	I	tested by dial_evt_393fd_handler
+main	39744	global	g_scope_next_ch	byte	I	next scope/PMG channel from g_scope_ch_tbl (0xff = none; scope_start_mem)
+main	39745	global	g_scope_sel_ch	byte	I	selected scope/PMG channel (copied from g_scope_next_ch; scope cursor, rx poll)
+main	39746	global	g_scope_pending_mask	byte	I	bit n = scope channel first+n still to measure (rx poll clears; tx_start, scope_setup reset)
+main	39749	global	g_scope_saved_mode	byte	I	band mode saved by scope_key_short (1 memory, 2 Home)
+main	397ca	global	g_saved_misc_flags	byte	I	bit4 set by scope_save_band_state, bit1 by pmg_mode_enter / menu_vox_change
+main	397f3	global	g_state_ee_a1		I	EE 0xA1 (written by settings_state_defaults only)
+main	397f4	global	g_state_ee_a2		I	EE 0xA2 (defaults only)
+main	397f8	global	g_data_band		C	EE 0xA6 DATA BAND: 0 MAIN, 1 SUB, 2 A-FIX, 3 B-FIX
+main	397fb	global	g_vm_volume		C	EE 0xA9 VOICE MEMORY VOLUME 0 LOW, 1 MID, 2 HIGH
+main	397fc	global	g_tot_setting		C	EE 0xAA TOT code (0 OFF, 6 = 1 min ... 5 = 30 min)
+main	397fd	global	g_key_lock_flags		I	EE 0xAB; bit0 tested with g_key_state_flags bit7 by every key handler (key lock?)
+main	39800	global	g_vm_announce		C	EE 0xAE VOICE MEMORY ANNOUNCE 0 OFF, 1 MANUAL, 2 AUTO
+main	39805	global	g_vox_mic		C	EE 0xB3 bit7 VOX MIC (front/rear)
+main	39808	global	g_vox_level		C	EE 0xB6 VOX 0 OFF, 1 LOW, 2 HIGH
+main	39809	global	g_vox_delay		C	EE 0xB7 VOX DELAY 0-5 (0.5-3.0 s)
+main	3980d	global	g_lcd_contrast		C	EE 0xBB LCD CONTRAST 1-9
+main	3980e	global	g_backlight_color		C	EE 0xBC BACKLIGHT COLOR 0 WHITE, 1 AMBER
+main	39817	global	g_wx_ch_a		I	EE 0xC5 band A WX channel index (wx_load_channel, ROM fff85b90[4*idx])
+main	39818	global	g_scan_start_ch_a		I	EE 0xC6 band A channel saved at scan step (scan_tick_*)
+main	3981c	global	g_prev_mode_a		C	EE 0xCA band A previous mode (saved on mode change)
+main	3981d	global	g_dual_rx_interval_a		C	EE 0xCB DUAL RX INTERVAL 0-6 (0.5-10 s); index into ROM fff807f1
+main	3981e	global	g_wx_skip_hi		C	EE 0xCC WX skip bitmap, channels 8-15 (bit idx-8; wx_ch_is_skipped, memlist_wx_pick)
+main	3981f	global	g_wx_skip_lo		C	EE 0xCD WX skip bitmap, channels 0-7 (wx_ch_is_skipped). wx_load_channel wrongly reads 0x39820 instead (firmware off-by-one, findings/main_types.md section 7)
+main	39827	global	g_wx_ch_b		I	EE 0xD5 band B WX channel index
+main	3982c	global	g_prev_mode_b		C	EE 0xDA band B previous mode
+main	3985c	global	g_tpu3_tone_state	byte[4]	I	tone state bytes used only by isr_tpu3_tgi3a
+main	39868	global	g_tone_period_a		I	band A CTCSS nominal period (tone_dec_set_ctcss_window)
+main	39870	global	g_tone_dec_b	tone_dec_t	I	Band B CTCSS decoder state (tone_dec_t); first field was g_tone_win_hi_b
+main	39872	global	g_tone_win_wide_hi_b		I	band B CTCSS half-period upper limit
+main	39874	global	g_tone_win_lo_b		I	band B CTCSS full-period lower limit
+main	39876	global	g_tone_win_wide_lo_b		I	band B CTCSS half-period lower limit
+main	39878	global	g_tone_period_b		I	band B CTCSS nominal period

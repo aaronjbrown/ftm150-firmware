@@ -1,0 +1,20 @@
+program	address	kind	name	type	confidence	comment
+# agent OC (open items, 2026-11-15): BCD helpers ffe3fd38-ffe3ff35, their weight tables, VOX delay table, consts swallowed by g_sdhi_acmd_table, OC work-list rows
+sub	ffe3fd3a	func	bcd_from_word	ushort bcd_from_word(ushort v)	C	binary -> 4-digit BCD: 0xFFFF if v>=10000, else thousands/hundreds/tens via /1000 (EMULU 0x10624dd3>>6), /100, /10 and tables FFE2F2E6/F2D2/F2BE, ORs the units; true entry is ffe3fd3a (ffe3fd38 = last bytes 21 02 of the previous stub's MOVU.B [R2],R1; RTS); no callers, address not stored anywhere in ROM (dead library code)
+sub	ffe3fe0c	func	bcd_from_byte_div	ushort bcd_from_byte_div(uchar v)	C	binary byte -> 3-digit BCD (0..0x255) by /100 and /10 with tables FFE2F2D2/F2BE; arithmetic twin of the table-based bcd_from_byte; no callers (dead)
+sub	ffe3fe91	func	bcd_to_word	ushort bcd_to_word(ushort bcd)	C	4-digit BCD -> binary: units + FFE2F2FA[d1] + FFE2F30E[d2] + FFE2F322[d3] (x10/x100/x1000 tables); no callers (dead)
+sub	ffe3feee	func	bcd_to_byte	uchar bcd_to_byte(uchar bcd)	C	2-digit BCD -> binary: low nibble + low byte of FFE2F2FA[high nibble] (x10 table); no callers (dead)
+sub	ffe3ff1b	func	hex_digit_char	uchar hex_digit_char(uchar n)	C	returns "0123456789ABCDEF"[n & 0xF] from g_hex_digits_ver_str FFE00100; no callers (dead)
+sub	ffe2f2d2	global	g_bcd_hundreds_weight_tbl	word[10]	C	{0,0x100,..,0x900}: BCD hundreds digit weights (bcd_from_word, bcd_from_byte_div)
+sub	ffe2f2e6	global	g_bcd_thousands_weight_tbl	word[10]	C	{0,0x1000,..,0x9000}: BCD thousands digit weights (bcd_from_word)
+sub	ffe2f2fa	global	g_dec_tens_weight_tbl	word[10]	C	{0,10,..,90}: decimal tens weights for BCD -> binary (bcd_to_word, bcd_to_byte; also MOV.L #0xffe2f2fa at ffe40100 in the undisassembled routine at ffe400d3)
+sub	ffe2f30e	global	g_dec_hundreds_weight_tbl	word[10]	C	{0,100,..,900}: decimal hundreds weights (bcd_to_word)
+sub	ffe2f322	global	g_dec_thousands_weight_tbl	word[10]	C	{0,1000,..,9000}: decimal thousands weights (bcd_to_word)
+sub	ffe36d84	global	g_rec_msg_size	word	C	0x14 = sizeof one rec-queue message (g_rec_queue 0x23FB8 stride 0x14); copy length loaded by rec_queue_get (ffe6ccbb) before SMOVF; was inside g_sdhi_acmd_table word[64]
+sub	ffe36d86	global	g_sd_append_rec_size	word	C	0x84 = sizeof one append-ring record (0x55F8C stride 0x84); memcpy length in sd_append_queue_get (ffe6e76b); was inside g_sdhi_acmd_table word[64]
+sub	ffe36d88	global	g_bt_vox_delay_tbl	word[12]	C	BT headset VOX delay table, 6 x {index, ms}: {0,500},{1,1000},{2,1500},{3,2000},{4,2500},{5,3000}; bt_apply_main_settings matches MAIN frame +0xC4 & 7 (= MAIN g_vox_delay, EE 0xB7) and stores ms in g_bt_vox_cfg+2
+sub	2000000	global	g_lcd_bus_port	byte	C	LCD controller data/command port on the external bus (CS6 area 0x02000000-0x02FFFFFF, CS6CR=1: 16-bit bus, CS6MOD=1); only MOV.B writes, 17 sites in disp_lcd_reset/flush/on/cmd, A0 select = P65; needs an uninitialised memory block at 0x02000000
+sub	e468	global	g_link_sd_blk_e468		I	base of an unreferenced-by-name block (0xE468..0xE530) used only as base register: +0xC6 = g_sd_readall_done (sd_job_read_whole_file), +0xC8 = g_link_e530_flags (link_build_reply); no other field accessed
+sub	e6d4	global	g_rt_bss_hi_start		C	start of the B section zero-filled by rt_initsct (g_rt_btbl entry [0xE6D4,0x5A23C)); section boundary, no direct data use
+sub	5a23c	global	g_rt_data_ram_start		C	RAM start of the D->R copy FFE3DF40..FFE3F9D4 -> 0x5A23C (g_rt_dtbl entry 0, rt_initsct SMOVF); section boundary
+sub	68000	global	g_rt_istack_top		C	initial ISP (reset_entry MVTC #0x68000,ISP): top of the interrupt stack, bottom of the user-stack area 0x68000-0x80000 (USP 0x80000)

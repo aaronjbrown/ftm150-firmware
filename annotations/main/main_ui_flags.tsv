@@ -1,0 +1,32 @@
+program	address	kind	name	type	confidence	comment
+# topic main_ui_flags: RAM-only UI/TX flag bytes 0x397A1-0x397C3, 0x393CD and the name-layout words 0x39852-0x3985A (types/main_types.spec, findings/main_types.md section 5)
+main	393cd	global	g_ui_misc_flags	ui_misc_flags_t	I	bit0 digit hold in direct entry, bit1 adjust alt value, bit2/3 memory search free/used
+main	397a1	global	g_edit_mode_flags	edit_mode_flags_t	I	bit1 direct entry (C), bit6 memory edit (C), bit4 DTMF all empty, bit7 DTMF menu, bit2 delayed tone
+main	397a4	global	g_ui_flags_a4	ui_flags_a4_t	I	bit5 band B MONITOR latch (C), bit6 confirm/progress dialog (C), bit3 voice unit speaking (C), bit4 speaker muted, bit2 SQL read
+main	397a5	global	g_ui_flags_a5	ui_flags_a5_t	I	bit5 band A MONITOR latch (C), bit1 LOCK/MUTE popup (C), bit2 backup/clone aborted (C)
+main	397a6	global	g_link_tx_flags	byte	I	bit7 TX state for SUB (tx_start sets, tx_inhibit_reject/txrx_ptt_change_sequence clear; link_send_frame), bit2 SCI1 text TX pending
+main	397a8	global	g_tx_band_flags	byte	I	bit5 TX on the swapped/other band (tx_start; audio_path_tx, rf_path_tx_common, tx_set_power_level)
+main	397a9	global	g_activity_flags	activity_flags_t	I	bit6 power-on key combo (C), bit4/5 UI activity A/B, bit7 link TX due, bit1 RX busy
+main	397aa	global	g_io_line_flags	byte	I	bit5 voice-unit ready line (io_debounce_p87; vu_*_wait tests), bit4 P87 debounce, bit7 cleared by tx_start
+main	397ac	global	g_ptt_ext_flags	byte	I	(unclear) bit0 TX-end restore (txrx_tx_end_restore), bits2-3 cleared by ptt_ext_release
+main	397ad	global	g_menu_disp_flags	ui_flags_ad_t	I	bit3 shutdown/reset in progress, bit6 menu value line, bit7 ENTER, bit1/2 Bluetooth events
+main	397af	global	g_io_event_flags	byte	I	bit0 SCI6 byte received (isr_sci6_rxi sets, io_poll_inputs clears), bit2 power-on key, bit5 cleared by rx poll
+main	397b1	global	g_memw_flags	byte	I	bit0 memory write goes to the next free channel (memw_key_start_next_free sets, memw_key_start clears; pmg_register_current)
+main	397b2	global	g_popup_flags	byte	C	bit6 short popup message active (message 0x39560, timer 0x39552)
+main	397b3	global	g_bk_mic_flags	bk_mic_flags_t	I	bit5 backup/clone group running (C), bit3 input poll due, bit2 mic key hold
+main	397b4	global	g_confirm_flags	byte	I	bit4 confirm dialog choice, toggled by the dial (dial_on_rotate), cleared by memlist_write_confirm; bit7 cleared by PTT change
+main	397b5	global	g_tone_search_flags	tone_search_flags_t	I	bit7 tone search running, bit6 result pending (tone_search_start / ptt_commit_pending_channel)
+main	397b6	global	g_dest_strap_flags	byte	C	bit5 hardware destination strap (port 0x8C042; boot_read_dest_code), bit4 = g_dest_code bit7 copy (ee_access_dest_code)
+main	397b7	global	g_dial_evt_flags	byte	I	(unclear) bit2 tested by evt_dial_dispatch only
+main	397b8	global	g_pccmd_flags	byte	I	(unclear) bit3 cleared by pccmd_36_handler only
+main	397bb	global	g_tx_misc_flags	tx_misc_flags_t	I	bit3 transmitting, bit0/1 knob B/A VOL/SQL bar shown, bits 6/7 Bluetooth state
+main	397be	global	g_rf_cal_flags	rf_cal_flags_t	I	bit1 adjust/PC override of PLL/TX power, bit4 RX retune scheduled, bit5 dial event pending
+main	397bf	global	g_list_bt_flags	byte	I	bit3 Bluetooth pairing device pending (bt_*), bit4 PMG/scope sweep restart, bit5 opened from memory list / Home edit (memlist_open, dent_key_*)
+main	397c0	global	g_power_req_flags	byte	I	bit3 power-off/reset requested (pwr_shutdown, pwr_ports_safe_state), bit5 PMG register key (pmg_key_register)
+main	397c2	global	g_disp_misc_flags	byte	I	bit7 PC mode (pccmd_f7 sets, ui_pcmode_reset_band_modes clears), bit1 beep hold, bit3 scope cursor, bit5 step direction copy, bit6 frame toggle
+main	397c3	global	g_dial_scope_flags	dial_scope_flags_t	I	bit0 PTT-swap key, bit2 scope over memories, bit5 dial turned, bit6 sweep restart
+main	39852	global	g_mem_layout_a	name_layout_t	C	name layout word of band A's memory channel (EE 0x4CB0+2n via ee_access_band_mem_layout; PMG link aware; 0xFFFF = none)
+main	39854	global	g_mem_layout_b	name_layout_t	C	band B memory channel name layout
+main	39856	global	g_home_layout_a	name_layout_t	C	band A Home-channel name layout (EE 0x4D0+2*vfo_band; home_copy_from_memop)
+main	39858	global	g_home_layout_b	name_layout_t	C	band B Home-channel name layout (EE 0x4E0+2*vfo_band)
+main	3985a	global	g_edit_layout	name_layout_t	I	layout word of the name being edited/written from the memory list (memw_init_edit_from_current, mem_write_from_current)

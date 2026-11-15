@@ -1,0 +1,83 @@
+program	address	kind	name	type	confidence	comment
+# MA work list (agent_inputs/MA.tsv): MAIN RAM 0x30000-0x3FFFF, low RAM 0x404-0x40F, peripherals. See findings/main_vMA.md.
+# Not applied here (not in the work list): 0x3881B (labelled g_vfo_cur_band in the project) is really the base of a 128-byte memory-list page buffer, ma_memlist_row_t[4] (types/main_vMA.spec); suggested: retype 3881b ma_memlist_row_t[4], relabel g_memlist_page. 0x38BED = g_scope_save_rec_b (vfo_record_t).
+main	404	global	g_band0_task_substate	dword	C	Band-0 (A) task sub-state: set by sched_set_band0_substate, zeroed by sched_set_band0_task; band0_task_rx_poll switches on 0/2/3/4/10/0xC/0xD/0xE/0x14, band0_task_tx on 0/1/10
+main	408	global	g_band1_task_substate	dword	C	Band-1 (B) task sub-state: set by sched_set_band1_substate, zeroed by sched_set_band1_task; band1_task_rx_poll / band1_task_tx switch on it (same codes as band 0)
+main	40c	global	g_crt_heap_brk	dword	C	C runtime heap break pointer used by crt_sbrk (fails when brk+size > 0x404); seeded with 4 bytes from DTBL (crt_dtbl_init_data) by startup_init_sections
+main	30090	global	g_dcs_cw_b	dword	C	Band B DCS 23-bit codeword (g_dcs_cw + 0x10); compared by tone_dcs_dist_b_cw0; loaded into g_dcs_rx_shift_b by isr_tpu3_tgi3a
+main	30094	global	g_dcs_cw_rot1_b	dword	C	Band B byte-rotated codeword variant (g_dcs_cw_rot1 + 0x10); compared by tone_dcs_dist_b_cw1
+main	30098	global	g_dcs_cw_rot2_b	dword	C	Band B second rotated codeword variant (g_dcs_cw_rot2 + 0x10); compared by tone_dcs_dist_b_cw2
+main	300b0	global	g_dcs_rx_shift_b	dword[4]	C	DCS receive shift registers band B (A at 0x300a0); shifted >>1 per bit by isr_tpu3_tgi3a, zeroed by tone_setup_band, fed to tone_dcs_hamming_b via tone_dcs_dist_b_cw0/1/2
+main	300c0	global	g_tone_tx_inc_a	dword	C	Band A CTCSS TX tone DDS increment (tone_ctcss_dds_inc); added to g_tone_tx_phase_a each isr_tpu3_tgi3a tick, output on DA_DADR0; swapped with g_tone_tx_inc_alt_a every 10 ticks by timers_countdown_40hz (two-tone mode)
+main	300c4	global	g_tone_tx_phase_a	dword	C	Band A CTCSS TX tone DDS phase accumulator; bits 23..16 index g_sine_table (isr_tpu3_tgi3a)
+main	300c8	global	g_tone_tx_inc_alt_a	dword	C	Band A alternate DDS increment for the two-tone (sql_mode bit7) case: settings 0x55 tone, swapped with g_tone_tx_inc_a (settings 0x54 tone) by timers_countdown_40hz
+main	300cc	global	g_tone_tx_inc_b	dword	C	Band B CTCSS TX tone DDS increment (tone_setup_band); added to g_tone_tx_phase_b by isr_tpu3_tgi3a; swapped with g_tone_tx_inc_alt_b by timers_countdown_40hz
+main	300d0	global	g_tone_tx_phase_b	dword	C	Band B CTCSS TX tone DDS phase accumulator; bits 23..16 index g_sine_table (isr_tpu3_tgi3a)
+main	300d4	global	g_tone_tx_inc_alt_b	dword	C	Band B alternate DDS increment for the two-tone case (settings 0x55), swapped with g_tone_tx_inc_b by timers_countdown_40hz
+main	30128	global	g_dtmf_dds_inc_hi	dword	C	DTMF high-group (column) tone DDS increment = fff855b8[digit*2] (1209/1336/1477/1633 Hz) * 0x3EF; set by snd_dtmf_tone_on, used by isr_tpu3_tgi3a (DA_DADR1)
+main	3012c	global	g_dtmf_dds_phase_hi	dword	C	DTMF high-group tone DDS phase accumulator (isr_tpu3_tgi3a adds g_dtmf_dds_inc_hi)
+main	30130	global	g_dtmf_dds_inc_lo	dword	C	DTMF low-group (row) tone DDS increment = fff855ba[digit*2] (697/770/852/941 Hz) * 0x3EF; set by snd_dtmf_tone_on
+main	30134	global	g_dtmf_dds_phase_lo	dword	C	DTMF low-group tone DDS phase accumulator (isr_tpu3_tgi3a adds g_dtmf_dds_inc_lo)
+main	302f8	global	g_mem_edit_name	char[16]	C	Name of the memory edit/list record g_mem_edit_rec: EE dev1 addr idx*16 (ee_access_edit_name), copied from the memory-list page row (memlist_open/cursor_step/refresh_sel), 0xFF-filled by mem_delete_channel; source of g_memop_name in mem_write_from_current
+main	30308	global	g_mem_name_a	char[16]	C	Band A recalled memory-channel name (EE dev1 mem_ch*16 via ee_access_band_mem_name; 0xFF = none); shown by disp_band_a_freq / chan_toggle_name_display / scope_key_short
+main	30318	global	g_mem_name_b	char[16]	C	Band B recalled memory-channel name (ee_access_band_mem_name); shown by disp_band_b_freq / chan_toggle_name_display / scope_key_short
+main	30388	global	g_dtmf_code_a	byte[16]	C	Band A DTMF memory digit buffer, EE 0x300+slot*16 (ee_access_dtmf_mem), 0xFF-terminated; played by dtmf_seq_load_start, edited by dtmf_store_memory, shown by menu_disp_dtmf; [0]=0xFF = empty (dtmf_autodial_request)
+main	30398	global	g_dtmf_code_b	byte[16]	C	Band B DTMF memory digit buffer (selected when SYS_FLAG_BAND_A is clear); same users as g_dtmf_code_a
+main	3807a	global	g_evol0_reg1_cur	byte	C	Last value written to electronic volume chip 0 reg 1 (vol_write_reg(1,x,0)); level from fff8087f[rear speaker output]; audio_set_volumes skips the write when unchanged
+main	3807b	global	g_evol0_reg2_cur	byte	C	Last value written to e-volume chip 0 reg 2 (fff8087f[0x1F or 0 when PC-volume/PB6 mute]); cache in audio_set_volumes
+main	3807c	global	g_evol1_reg1_cur	byte	C	Last value written to e-volume chip 1 reg 1 (band A or B volume, order chosen by main_band bit6); cache in audio_set_volumes
+main	3807d	global	g_evol1_reg2_cur	byte	C	Last value written to e-volume chip 1 reg 2 (the other band's volume); cache in audio_set_volumes
+main	3807e	global	g_dac_txpwr_want	byte	C	Requested serial-DAC channel 1 value (TX power control; dac8_set_ch1 from tx_set_power_level, rf_tx_line_update, pccmd_38_handler)
+main	3807f	global	g_dac_txpwr_cur	byte	C	Serial-DAC channel 1 value last sent (dac8_set_ch1 cache)
+main	38081	global	g_mic_gain_dac_cur	byte	C	Serial-DAC channel 2 (mic gain) value last sent; mic_gain_set skips dac8_write when equal to the request g_mic_gain_dac
+main	38086	global	g_dac_txmod_want	byte	C	Requested serial-DAC channel 7 value (TX modulation level; dac8_set_ch7 from tx_set_mod_level, tx_mod_off, txrx_ptt_change_sequence, pccmd_33_handler)
+main	38087	global	g_dac_txmod_cur	byte	C	Serial-DAC channel 7 value last sent (dac8_set_ch7 cache)
+main	38088	global	g_dac_rfbias_want	byte	I	Requested serial-DAC channel 4 value (dac8_set_ch4 from adj_item9_rf_bias, band_validate_and_init, key dispatch); RF bias adjust
+main	38089	global	g_dac_rfbias_cur	byte	C	Serial-DAC channel 4 value last sent (dac8_set_ch4 cache)
+main	38165	global	g_bk_req_aux1	byte	I	Link-job byte after g_bk_req (+1); only zeroed, by link_st_reset and link_abort; no reader found
+main	38166	global	g_bk_req_aux2	byte	I	Link-job byte g_bk_req+2; only zeroed by link_st_reset / link_abort
+main	38167	global	g_bk_req_aux3	byte	I	Link-job byte g_bk_req+3; only zeroed (link_st_reset, link_abort, bk_index_close_wait)
+main	38168	global	g_bk_req_aux4	byte	I	Link-job byte g_bk_req+4; only zeroed by link_st_reset / link_abort
+main	38169	global	g_bk_req_flags	byte	I	Link-job flag byte g_bk_req+5: bits 4 and 5 cleared by link_st_reset and link_abort (BCLR #4/#5); no setter found
+main	38186	global	g_bt_sel_dev	bt_dev_t	C	Selected / newest Bluetooth device record (28 bytes): copied from g_bt_dev_list[0] after bt_dev_list_insert (bt_st4_pairing, bt_pairing_more) or from the chosen entry (bt_select_paired_dev, menu_key_enter); name[0]=0xFF = none (menu_chg_bluetooth); shown by menu_scr_bluetooth
+main	381a2	global	g_bt_dev_old	byte[8]	I	Per-entry mark for g_bt_dev_list: bt_pairing_start sets 1 for every existing entry, bt_dev_list_insert shifts it with the list and writes 0 for the new entry 0; menu_scr_bluetooth shows mark != 0
+main	386e1	global	g_menu_fvs_aux0	byte	I	Byte zeroed by menu_disp_fvs_play on every call (SET item FVS PLAY); no reader found
+main	386e2	global	g_menu_fvs_aux1	byte	I	Byte zeroed with g_menu_fvs_aux0 by menu_disp_fvs_play; no reader found
+main	38741	global	g_entry_name_layout	word	C	Name layout word of the name being edited (entry buffer +0x54): set by medit_name_begin from g_memop_layout via disp_expand_text_cells, by medit_commit_name from disp_pack_text_cells, copied back to g_memop_layout (0xFFFF = no name); zeroed by ui_entry_buf_zero
+main	3875d	global	g_pmg_freq_tmp	dword	C	4 bytes = record +2..+5 (BCD rx_freq + sql/step) for PMG entry g_mem_rd_idx, read by ee_read_mem_freq_cur (inline from g_pmg_list or EE 0x802+16n); compared by pmg_find_dup_freq
+main	38761	global	g_pmg_freq_cache	dword[5]	I	Per-PMG-entry copy of g_pmg_freq_tmp, filled by scope_setup_mem_range for each scope position (index = PMG entry 0..4)
+main	38775	global	g_tpu2_div25_cnt	byte	C	isr_tpu2_tgi2a second /5 prescaler: incremented each time g_tpu2_div5_cnt wraps; at >4 resets and sets UM2_TPU2_TICK / toggles UM2_LINK_TX
+main	38776	global	g_tpu2_div5_cnt	byte	C	isr_tpu2_tgi2a first /5 prescaler, counts on every second TPU2 tick (g_ee_ctl_flags bit7 toggle); wrap sets g_vfo_step_flags bit0
+main	3889b	global	g_memlist_ee_buf	byte[16]	C	16-byte EEPROM read buffer of memlist_load_page / _used / memlist_scroll: memory record (EE 0x800+16n), then layout word (EE 0x4CB0+2n, ee_xfer2), then name (EE dev1 16n); copied into the memory-list page rows at 0x3881B
+main	388ab	global	g_memlist_row_layout	word[4]	C	Name layout word per memory-list page row (EE 0x4CB0+2n; 0xFFFF = no name / 0xC000 marker), stride 2, shifted by memlist_scroll; read by disp_build_edit_screen
+main	388b3	global	g_memlist_row_ch	word[4]	C	Memory channel index per memory-list page row (0xFFFF = empty), filled by memlist_load_page_used, shifted by memlist_scroll, read by memlist_cursor_step (-> g_memop_index) and disp_build_edit_screen
+main	389e9	global	g_scope_rssi_a	byte[121]	C	Band scope level per channel, band A (index scope_first_ch..last_ch, 0..0x78): written by band0_task_rx_poll/rx_busy, cleared by scope_clear_buffers/outside, shifted by scope_shift_buffers / pmg_bargraph_shift; peak hold in g_scope_peak_a
+main	38a63	global	g_scope_rssi_b	byte[121]	C	Band scope level per channel, band B (0..0x78): band1_task_rx_poll/rx_busy, scope_* and pmg_* helpers; peak hold in g_scope_peak_b
+main	38bd1	global	g_pmg_lvl_save	byte[5]	C	PMG temp copy of the scope levels for the 5 PMG positions (pmg_levels_save / _restore / _remove_cur)
+main	38bd6	global	g_pmg_peak_save	byte[5]	C	PMG temp copy of the scope peak-hold values for the 5 PMG positions (pmg_levels_save / _restore / _remove_cur)
+main	38bdb	global	g_scope_aux_tmr_b	byte	I	Countdown in timers_countdown_40hz while band B is on g_aux_rec (flags_b.flags4 AUX_REC), misc_fb bit1 set and not TX; no loader found
+main	38bdc	global	g_scope_aux_tmr_a	byte	I	Countdown in timers_countdown_40hz while band A is on g_aux_rec (flags_a.flags4 AUX_REC), misc_fb bit1 set and not TX; no loader found
+main	38bdd	global	g_scope_save_rec_a	vfo_record_t	C	Copy of the band A record taken by scope_setup together with g_aux_rec_a (band/mode bytes, then 14 bytes from rx_freq); band B copy at 0x38BED (+0x10); scope_setup_vfo_range restores rx_freq/sql_step from it into g_vfo_working
+main	39619	global	g_menu_row_attr	byte[3]	C	Value-line attribute per SET-menu list row 0..2 (copy of g_menu_val_attr after each menu_disp_* call in menu_draw_item_list; 0x40 = empty row); bit0 = item locked -> menu_key_enter beeps 0x0D
+main	39668	global	g_vg_freq_first	byte	I	Read by vg_build_announcement: when band A and nonzero, announces the frequency directly (vg_add_frequency, vg_send); no writer found
+main	39a92	global	g_mem_step_count	word	C	Loop guard in mem_step_next_used: zeroed, incremented per channel tried, gives up after 2000
+main	39a98	global	g_mem_rd_idx	word	C	Channel/PMG index for ee_read_mem_record_cur (EE 0x800+16n -> g_aux_rec) and ee_read_mem_freq_cur (g_pmg_list entry); set by scope_setup_mem_range, pmg_find_dup_freq, scan_tick_pms_list
+main	39a9a	global	g_scope_pick_x	word	I	Horizontal position 0..0x13F mapped to a scope bin by scope_pick_peak_at_x (4 span widths: /5, /10, /15, /29); no writer found in MAIN
+main	39aa6	global	g_supply_adc_acc	word	C	Supply-voltage ADC accumulator: pwr_supply_voltage_poll adds adc1_read(8) 8 times, then level = acc>>3 (bit2 = hysteresis), cleared
+main	39aac	global	g_tot_timer	word	C	TX time-out timer: loaded from fff85560[tot_setting] by tx_load_tot_timer, decremented by timers_tick_apo while transmitting; 10 -> snd_beep_2e, 0 -> txrx_tot_expire
+main	39ab0	global	g_beep_long_timer	word	C	Timer for beep id 0x32: set to 300 by snd_beep_play, decremented by timers_tick_apo; 0 -> snd_beep_stop
+main	39afe	global	g_pwr_hold_timer	word	I	Set to 400 by tick_soft_timers while PORT3.3 input is high, else counts down; timers_countdown_40hz calls pwr_off_sequence when it is 0 (and no SCI6 RX, adj flag)
+main	39b00	global	g_scope_saved_ch	word	C	Memory channel (mode 1) or PMG index saved while the scope / PMG monitor moves the cursor; restored to g_state_block.band_x.mem_ch/pmg_idx (scope_key_short, scope_cursor_step, pmg_monitor_load); shown by disp_band_a/b_memory
+main	fffba648	global	g_rom_code_end		C	First byte after the last ISR stub (isr_unused_v255); FF fill starts here; linker section-end constant x4 in g_section_addr_tbl
+main	80000	global	SYSTEM_MDMONR	word	I	SYSTEM mode monitor register (RX65N group 0x80000), main polls bit0 (MD) = 1 before clk_init; same name as SUB
+main	89066	global	S12AD_ADSHCR	word	I	S12AD unit 0 channel-dedicated sample-and-hold control (RX65N group 0x89066); adc_init writes 0x0014 (SSTSH = 20 states, SHANS = 0)
+main	89163	global	S12AD1_ADSAMPR	byte	I	S12AD1 sampling-period select protect (RX65N 0x89163): clk_init_module_a16 writes 3 (unlock), then 2 (lock) around S12AD1_ADSAM, with MSTPA16 (S12AD1) released
+main	8916e	global	S12AD1_ADSAM	word	I	S12AD1 sampling-period select (RX65N 0x8916E): clk_init_module_a16 writes 0x20 (SAM = 1)
+main	c1280	global	MTU_TSTRA	byte	C	MTU timer start register A (0xC1280, same name as SUB): zeroed by periph_c1xxx_init; bit3 (CST8, MTU8 count) set during TX / cleared in RX by rf_commit_tune_sched_rx
+main	c1600	global	MTU8_TCR	byte	C	MTU8 timer control (0xC1600): periph_c1xxx_init writes 0x40 = CCLR TGRB compare clear, PCLK/1
+main	c1601	global	MTU8_TMDR1	byte	C	MTU8 timer mode register 1: 0 (normal mode), periph_c1xxx_init
+main	c1602	global	MTU8_TIORH	byte	C	MTU8 I/O control H: 0x30 = MTIOC8B toggles on TGRB compare match (periph_c1xxx_init; PORTD.PMR bit4 set next)
+main	c1603	global	MTU8_TIORL	byte	C	MTU8 I/O control L: 0, periph_c1xxx_init
+main	c1606	global	MTU8_TCR2	byte	C	MTU8 timer control 2: 0 (no extra clock division), periph_c1xxx_init
+main	c1608	global	MTU8_TCNT	dword	C	MTU8 32-bit counter, cleared by periph_c1xxx_init
+main	c1610	global	MTU8_TGRB	dword	C	MTU8 32-bit compare B = 0x0B: counter clears every 12 PCLK, toggling MTIOC8B -> square wave at PCLK/24 while MTU_TSTRA.CST8 is set (TX)

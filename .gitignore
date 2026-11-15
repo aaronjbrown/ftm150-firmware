@@ -1,0 +1,17 @@
+# Never commit firmware, decoded images, Ghidra projects, bundles or backups
+work/
+*.SFL
+*.sfl
+*.bin
+*.srec
+*.dat
+*.gpr
+*.rep/
+bundle*/
+.privacy-extra.txt
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+venv/

@@ -1,0 +1,116 @@
+program	address	kind	name	type	confidence	comment
+# Agent MC: MAIN ROM const tables 0xFFF83000-0xFFF86317 (work list reports/agent_inputs/MC.tsv). See findings/main_vMC.md.
+main	fff832ef	global	g_pll_spur_tx_1xx_tbl	dword[39]	C	TX spur range table for 1xx MHz (pll_lookup_spur_flags, MODE_TX_ACTIVE). dword = [MHz10/1 BCD][kHz100/10 BCD][sub-10k code<<4][flags]; walk until key>freq and return its flags byte, exact key with bit6 returns, bit7 = end (99 99 80 C0). Start/end pairs 00/41 = 19 ranges 140.25-141.25 ... 168.40-169.40 MHz; flag bit0 only
+main	fff8338b	global	g_pll_spur_tx_4xx_tbl	dword[197]	C	TX spur range table for 4xx MHz (pll_lookup_spur_flags, TX). Same format; 98 ranges 429.875-450.70 MHz with end flags 41/42/43/44/45 (bit0 spur, bit1 -> g_pll_spur_flags 0x20, bit2 -> 0x10); end entry 99 99 80 C0
+main	fff8369f	global	g_pll_spur_rx_1xx_tbl	dword[19]	C	RX spur range table for 1xx MHz (pll_lookup_spur_flags, RX). 9 ranges 112.59-112.61 ... 168.89-168.91 MHz, all flag 41 (bit0); 19th entry = end marker
+main	fff836eb	global	g_pll_spur_rx_2xx_tbl	dword[3]	C	RX spur range table for 2xx MHz (pll_lookup_spur_flags): one range 225.19-225.21 MHz (flag 41) + end marker
+main	fff836f7	global	g_pll_spur_rx_4xx_tbl	dword[115]	C	RX spur range table for 4xx MHz (pll_lookup_spur_flags): 57 ranges 404.485-404.505 ... 479.215-479.235 MHz, all flag 41, + end marker (fff836fb is the walk pointer +4, interior)
+main	fff838c3	global	g_pll_spur_alt_1xx_tbl	dword[35]	C	Alternate spur table 1xx MHz (pll_lookup_spur_flags_alt, used when state misc_fb bit3 clear; result bit0 drives PORT9.0): 17 ranges 112.59 ... 169.79-169.81 MHz + end
+main	fff8394f	global	g_pll_spur_alt_2xx_tbl	dword[3]	C	Alternate spur table 2xx MHz (pll_lookup_spur_flags_alt): one range 225.19-225.21 MHz + end marker
+main	fff8395b	global	g_pll_spur_alt_4xx_tbl	dword[79]	C	Alternate spur table 4xx MHz (pll_lookup_spur_flags_alt): 39 ranges 404.49-404.51 ... 478.315-478.335 MHz + end marker (fff8395f = walk pointer +4, interior)
+main	fff83a97	global	g_bk_index_file_name	char[7]	C	"$Index" (NUL-terminated): name of the SD backup index file, copied to g_bk_file_name by bk_index_read_start / bk_index_rx_part1 / bk_index_rx_part2
+main	fff83a9e	global	g_bk_slot_name_tbl	char[480]	C	30 x 16-byte NUL-padded backup file names, [mode*10 + slot]: CLNFTM150nn (mode 0), MEMFTM150nn (1), SYSFTM150nn (2), nn = 00-09; bk_pick_slot_name picks the first name not in g_bk_index (stride 0x10, mode stride 0xA0)
+main	fff83c7e	global	g_bk_model_magic	char[7]	C	"AH086$\0" model-code magic at +0 of the backup/clone group header; written by bk_build_header_group / clone_tx_start, checked by bk_restore_group / clone_rx_poll and summed into the header sum8 (main_backup_content.md)
+main	fff83c85	global	g_dest_code_strap_req_tbl	byte[16]	C	Per destination code 0-15 (pccmd_fe_set_variant): 1 = only accepted when g_dest_strap_flags bit5 is set, else NAK. Values 1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1: codes 0 ALL, 2 A3, 4 B3, 6 C3, 8 A4B3, 10 THB3, 12 TWB3, 14 F3, 15 FW need the strap (labels g_dest_code_lbl_tbl)
+main	fff83c95	global	g_menu_cat_range_tbl	mc_menu_cat_range_t[12]	C	(first,last) set-mode item per menu category 0-11 (menu_enter_category, menu_on_dial_alt, softkey_edit_list; fff83c96 = .last): 0-5, 6-10, 11-13, 14-17, 18-27, 28-29, 30-38, 39-43, 44-45, 46-48, 49-56, 57-61
+main	fff83cad	global	g_menu_pkey_default_tbl	byte[12]	C	MIC PROGRAM KEY P1-P4 factory defaults, 3 groups x 4 (menu_mic_program_key_change beeps when the new value equals it): DD DF E2 E6 (region 1-2: 2nd PTT, HOME CH, TX POWER, WX), DD DF E2 E3 (SQL OFF), DD DF E2 E4 (T-CALL)
+main	fff83cb9	global	g_menu_step_up_tbl	byte[55]	C	STEP dial-up successor, [vfo band*11 + step idx] (menu_step_change; idx 10 = AUTO): band 0 (AIR) 1,2,3..9,10,0; bands 1-4 1,3,3,4..9,10,0 (8.33 kHz skipped outside AIR)
+main	fff83cf0	global	g_menu_step_down_tbl	byte[55]	C	STEP dial-down predecessor, [vfo band*11 + step idx] (menu_step_change): band 0 10,0,1,2..9; bands 1-4 10,0,1,1,3..9 (8.33 kHz skipped)
+main	fff83d27	global	g_dcs_code_tbl	byte[104]	C	DCS codes, low 8 bits of the 9-bit octal code per index 0-103 (dcs_clk_t & 0x7F); index bit6 supplies the 0o400 bit (tone_dcs_build_codeword ORs 0x800, menu_disp_tone_sql_freq prints 3 octal digits): 0o023,025,026,031 ... 0o371 (idx 0-63), 0o411 ... 0o754 (64-103). Text list at fff83d8f
+main	fff83fff	global	g_menu_dcs_code_title	char[18]	C	ASCII "DCS CODE" padded to 18 chars: title written to link status +0x3f/+0x62/+0x85 by menu_draw_item_list when item 33 (TONE SQL FREQ) is in DCS mode (sql word bit 0x20)
+main	fff84011	global	g_menu_dcs_title_attr	byte	C	0x10: attribute byte ORed into link status +0x3e/+0x61/+0x84 with the DCS title (menu_draw_item_list)
+main	fff84012	global	g_menu_dcs_softkey_lbl	char[7]	C	ASCII "DCS    " (7 chars): soft-key label for item 33 in DCS mode (menu_draw_item_list, link status +0x3d+row)
+main	fff84019	global	g_menu_fn_menu_hint	byte[26]	C	LCD text 06 16 20 35 ... "MWrite to FUNCTION MENU": copied by menu_copy_fn_menu_hint to link status +0x1a (26 bytes)
+main	fff84033	global	g_menu_lbl_lcd_dimmer	mc_lcd_label_t[7]	C	LCD DIMMER value labels by settings +0x0F (menu_disp_lcd_dimmer): 0-3 MAX, 4-5 MID, 6 OFF (only 3/5/6 are used). 25-byte entries: len + LCD-font text
+main	fff840e2	global	g_menu_lbl_lcd_contrast	mc_lcd_label_t[9]	C	LCD CONTRAST labels "1".."9" (menu_disp_lcd_contrast addresses fff840c9 + 25*contrast, contrast 1-9)
+main	fff841c3	global	g_menu_lbl_band_scope	mc_lcd_label_t[2]	C	BAND SCOPE labels: NARROW (state flags scope bit5 set), WIDE (menu_disp_band_scope; fff841dc = [1])
+main	fff841f5	global	g_menu_lbl_smeter_symbol	mc_lcd_label_t[4]	C	S-METER SYMBOL labels: glyphs C0, C1, C2, "Full size" (menu_disp_s_meter_symbol, index smeter_symbol)
+main	fff84259	global	g_menu_lbl_backlight_color	mc_lcd_label_t[2]	C	BACKLIGHT COLOR labels WHITE, AMBER (menu_disp_backlight_color)
+main	fff8428b	global	g_menu_lbl_tx_power	mc_lcd_label_t[5]	C	TX POWER labels by record +9 >> 6: HIGH, MID, LOW, LOW; [4] "----" (fff842ef) when the band cannot transmit (menu_disp_tx_power)
+main	fff84308	global	g_menu_lbl_mic_gain	mc_lcd_label_t[5]	C	MIC GAIN labels MIN, LOW, NORMAL, HIGH, MAX by settings +0x5D (menu_disp_mic_gain picks each entry by address)
+main	fff84385	global	g_menu_lbl_tot	mc_lcd_label_t[9]	C	TOT labels by tot_setting 0-8: OFF, 5, 10, 15, 20, 30, 1, 2, 3 min (menu_disp_tot); matches g_tot_seconds_tbl
+main	fff84466	global	g_menu_lbl_fm_bandwidth	mc_lcd_label_t[2]	C	FM BANDWIDTH labels WIDE, NARROW (menu_disp_fm_bandwidth: NARROW when record AM or NARROW bit)
+main	fff84498	global	g_menu_lbl_rx_mode	mc_lcd_label_t[4]	C	RX MODE labels AUTO, FM, AM, "----" (index 3 in WX mode) (menu_disp_rx_mode)
+main	fff844fc	global	g_menu_lbl_home_ch	mc_lcd_label_t[4]	C	HOME CH labels "to HOME CH", "Return to VFO", "Return to MEMORY", "Return to PMG" (menu_disp_home_ch by band mode / prev mode / PMG flag)
+main	fff84560	global	g_menu_lbl_beep	mc_lcd_label_t[3]	C	BEEP labels OFF, LOW, HIGH (menu_disp_beep: vm_beep bit3, misc_fb bit4)
+main	fff845ab	global	g_menu_lbl_rpt_ars	mc_lcd_label_t[2]	C	RPT ARS labels OFF, AUTO (menu_disp_rpt_ars, flags4 BAND_FLAG4_RPT_ARS)
+main	fff845dd	global	g_menu_lbl_rpt_shift	mc_lcd_label_t[5]	C	RPT SHIFT labels SIMPLEX, AUTO (ARS on), -RPT, +RPT, blank (menu_disp_rpt_shift)
+main	fff8465a	global	g_menu_lbl_rpt_reverse	mc_lcd_label_t[3]	C	RPT REVERSE labels REVERSE (offset 0, reverse off), NORMAL (+0x19, MODE_REVERSE set), blank (+0x32, no shift/split) (menu_disp_rpt_reverse)
+main	fff846a5	global	g_menu_lbl_step	mc_lcd_label_t[11]	C	STEP labels: AUTO, 5.00, 6.25, 8.33, 10.00, 12.50, 15.00, 20.00, 25.00, 50.00, 100.00 KHz; index = step idx + 1, 0 when VFO AUTO step (menu_disp_step)
+main	fff847b8	global	g_menu_lbl_apo	byte[120]	C	APO value text, 24 x 5 bytes [len 8][4 LCD chars] for apo 1-24 = 0.5 ... 12.0 (menu_disp_apo appends "hour"; 0 = OFF inline)
+main	fff84830	global	g_menu_lbl_rear_sp_out	byte[66]	C	REAR SP OUT text, 11 x 6 bytes [len 5]"  0 ?" ... "100 ?" (step 10, ? = glyph 0x42) by rear_sp_out_a 0-10 (menu_disp_rear_sp_out)
+main	fff84872	global	g_menu_lbl_front_sp_mute	mc_lcd_label_t[2]	C	FRONT SP MUTE labels CONTINUE (audio_cfg bit6 clear), AUTO MUTE (set) (menu_disp_front_sp_mute; fff8488b = [1])
+main	fff848a4	global	g_menu_lbl_sql_type	mc_lcd_label_t[11]	C	SQL TYPE labels by record +5 >> 4: OFF, TONE ENC, TONE SQL, REV TONE, DCS, PR FREQ, PAGER, DCS ENC, TONE DCS, DCS TSQL, JR FREQ (menu_disp_sql_type)
+main	fff849b7	global	g_ctcss_digit_tbl	mc_ctcss_digits_t[50]	C	CTCSS tones as 4 LCD digits (hundreds or 0x64 blank, tens, units, tenths), index 0-49 = 67.0, 69.3, 71.9 ... 250.3, 254.1 Hz; menu_disp_tone_sql_freq (fff849b8-ba = digit fields) and tone_ctcss_dds_inc
+main	fff84a7f	global	g_menu_lbl_tone_freq_scan	mc_lcd_label_t	C	"TONE FREQ SCAN" shown by menu_disp_tone_sql_freq (CTCSS) while tone search runs (g_menu_flags bit7)
+main	fff84a98	global	g_menu_lbl_dcs_code_scan	mc_lcd_label_t	C	"DCS CODE SCAN" shown by menu_disp_tone_sql_freq (DCS) while code search runs
+main	fff84ab1	global	g_menu_lbl_bell_ringer	mc_lcd_label_t[6]	C	BELL RINGER labels OFF, 1 time, 3 times, 5 times, 8 times, CONTINUOUS by settings +0x0E+band (menu_disp_bell_ringer)
+main	fff84b47	global	g_menu_lbl_scan	mc_lcd_label_t[2]	C	SCAN labels STOP (flags2 BAND_FLAG2_SCAN set), START (fff84b60) (menu_disp_scan)
+main	fff84b79	global	g_menu_lbl_dual_rx_mode	mc_lcd_label_t[2]	C	DUAL RECEIVE MODE labels OFF, PRIORITY SCAN (fff84b92, flags2 BAND_FLAG2_DUAL_RX) (menu_disp_dual_receive_mode)
+main	fff84bab	global	g_menu_lbl_dual_rx_interval	mc_lcd_label_t[7]	C	DUAL RX INTERVAL labels 0.5, 1.0, 2.0, 3.0, 5.0, 7.0, 10 sec by dual_rx_interval (menu_disp_dual_rx_interval)
+main	fff84c5a	global	g_menu_lbl_scan_resume	mc_lcd_label_t[5]	C	SCAN RESUME labels BUSY, HOLD, 1 sec, 3 sec, 5 sec by scan_resume_mode (menu_disp_scan_resume)
+main	fff84cd7	global	g_menu_lbl_data_band	mc_lcd_label_t[4]	C	DATA BAND labels MAIN BAND, SUB BAND, A-BAND FIX, B-BAND FIX by data_band (menu_disp_data_band)
+main	fff84d3b	global	g_menu_lbl_data_speed	mc_lcd_label_t[2]	C	DATA SPEED labels 1200 bps, 9600 bps (fff84d54, audio_cfg bit3) (menu_disp_data_speed)
+main	fff84d6d	global	g_menu_lbl_fvs_status	mc_lcd_label_t[9]	C	FVS status labels by idx (menu_val_fvs_status): RECORDING, ERASING, PLAYING, STOP, FULL, RECORD, ERASE, PLAY, blank
+main	fff84e4e	global	g_menu_lbl_off	mc_lcd_label_t	C	Generic "OFF" value label (menu_val_off)
+main	fff84e67	global	g_menu_lbl_on		C	Generic "ON" value label (menu_val_on). Type left empty: the auto string s_dddddddddddddddddddddd_fff84e6a starts inside this 25-byte label
+main	fff84e9e	global	g_menu_scr_vox_level_lbl	byte[36]	C	VOX sub-screen value cells, 3 x 12 LCD chars OFF / LOW / HIGH by vox_level (menu_scr_vox copies 12 bytes as words)
+main	fff84ec2	global	g_menu_scr_vox_delay_lbl	byte[72]	C	VOX DELAY cells, 6 x 12 chars 0.5sec ... 3.0sec by vox_delay (menu_scr_vox)
+main	fff84f0a	global	g_menu_scr_vox_mic_lbl	byte[24]	C	VOX MIC cells, 2 x 12 chars FRONT (vox_mic bit7 clear), REAR (set; fff84f16) (menu_scr_vox)
+main	fff84f22	global	g_menu_scr_sub_band_item_lbl	byte[36]	C	SUB BAND sub-screen rows, 3 x 12 chars: SUB BAND, SUBBAND MUTE, blank (menu_scr_sub_band)
+main	fff84f46	global	g_menu_scr_sub_band_val_lbl	byte[27]	C	SUB BAND value cells, 3 x 9 chars OFF, ON, blank (menu_scr_sub_band; fff84f4f/fff84f58 interior)
+main	fff84f61	global	g_menu_scr_pmg_item_lbl	byte[36]	C	PMG sub-screen rows, 3 x 12 chars: PMG TIMER, PMG CLEAR, PMG HOLD (menu_scr_pmg)
+main	fff84f85	global	g_menu_scr_pmg_val_lbl	byte[81]	C	PMG value cells, 9 x 9 chars: [0-2] timer 0.5/1/2 sec (settings +0x59), [3] CLEAR glyph 0x51, [4-8] hold 2/5/10/20/30 sec (settings +0x44 + 4) (menu_scr_pmg)
+main	fff84fdf	global	g_menu_scr_band_skip_lbl	byte[65]	C	BAND SKIP rows, 5 x 13 bytes [attr][12 chars] at base fff84fdf (menu_scr_band_skip reads base+row*13+1..12): AIR, VHF, UHF, OTHER, blank (attr 0x40); without region bit4 only VHF (+0x0D) / UHF (+0x1A) (menu_scr_band_skip)
+main	fff85020	global	g_menu_scr_band_skip_val_lbl	byte[18]	C	BAND SKIP value cells, 2 x 9 chars: ON (band bit set in band_skip), OFF (fff85029) (menu_scr_band_skip copies 9 bytes unrolled; fff85021-2c interior)
+main	fff85032	global	g_menu_scr_pkey_item_lbl	byte[36]	C	MIC PROGRAM KEY rows, 4 x 9 chars "[P1]".."[P4]" (glyphs 54/56) (menu_scr_mic_program_key)
+main	fff85056	global	g_menu_scr_pkey_fn_lbl	byte[156]	C	P-key function names, 13 x 12 chars indexed by (code + 0x24) & 0xFF for codes DC-E8: OFF, 2nd PTT, SCAN, HOME CH, RPT SHIFT, REVERSE, TX POWER, SQL OFF, T-CALL, VOICE, WX, DW, PR FREQ (menu_scr_mic_program_key)
+main	fff850f2	global	g_menu_scr_pager_item_lbl	byte[36]	C	PAGER CODE rows, 4 x 9 chars RX CODE 1, RX CODE 2, TX CODE 1, TX CODE 2 (menu_scr_pager_code; code = settings +0x52+row + 1)
+main	fff85116	global	g_menu_scr_backup_item_lbl		C	BACKUP rows, 3 x 21 bytes: WRITE TO SD, READ FROM SD, blank (attr 0x40) (menu_scr_backup level 3). Type left empty: auto string s_dddddddd_ddddddddddddddddddWRITE_fff85139 starts at +0x23; level 4 reads that string +0x1C (fff85155, READ/WRITE titles) and +0x52 (fff8518b, 3 x 21 rows)
+main	fff851ca	global	g_menu_scr_backup_list_title	byte[20]	C	0C 02 + ASCII "BACKUP FILE LIST    ": title row of the backup file list (menu_scr_backup level 5)
+main	fff85202	global	g_menu_scr_bt_item_lbl	byte[30]	C	BLUETOOTH rows, 3 x 10 bytes (attr + 9 chars): Bluetooth, DEVICE, AUDIO (menu_scr_bluetooth reads base+1+10*row)
+main	fff85220	global	g_menu_scr_bt_list_title	byte[20]	C	0B 00 + ASCII "DEVICE LIST" padded with 0x20: device-list title (menu_scr_bluetooth level 4)
+main	fff85234	global	g_menu_scr_bt_onoff_lbl	byte[24]	C	Bluetooth on/off cells, 2 x 12 chars OFF / ON (bt_dial bit1) (menu_scr_bluetooth)
+main	fff8524c	global	g_menu_scr_bt_audio_lbl	byte[24]	C	BT AUDIO cells, 2 x 12 chars AUTO / FIX (BTD_BT_SUB2) (menu_scr_bluetooth)
+main	fff85264	global	g_menu_scr_bt_status_lbl	byte[76]	C	BT device-list status lines, 4 x 19 bytes: Connecting (g_bt_request bit0), Searching (bit3), No Device, "Not Conncted" [sic] (menu_scr_bluetooth)
+main	fff852b0	global	g_menu_scr_vm_item_lbl	byte[45]	C	VOICE MEMORY rows, 5 x 9 chars: PLAY/REC, ANNOUNCE, LANGUAGE, VOLUME, RX MUTE (menu_scr_voice_memory)
+main	fff852dd	global	g_menu_scr_vm_val_lbl	byte[144]	C	VOICE MEMORY value cells, 12 x 12 chars: FREE 5min, LAST 30sec (misc_fb VM_LAST30), OFF, MANUAL, AUTO (vm_announce), ENGLISH, JAPANESE (vm_beep bit6), LOW, MID, HIGH (vm_volume), ON (vm_beep bit2 clear), OFF (set)
+main	fff8536d	global	g_menu_scr_sw_version_tmpl	byte[57]	C	SOFTWARE VERSION screen template, 3 x 19 bytes: "Main Ver.  -  .", "Sub  Ver.  -  .", blank (menu_scr_software_version fills MAIN ver from fff807f8.., SUB ver from link frame +0x3e)
+main	fff853a6	global	g_dest_code_lbl_tbl	byte[64]	C	Destination code labels, 16 x 4 LCD chars by g_dest_code (menu_scr_software_version, hidden reset-code view): ALL, A2, A3, B2, B3, C2, C3, A4, A4B3, TH, THB3, TW, TWB3, F2, F3, FW
+main	fff853fe	global	g_pll_vco_r6_tbl	word[13]	C	PLL reg R6 per g_pll_range_idx 0-12, default set (pll_calc_vco_regs): 8D84 8C84 8B84 8A81 8981 8881 8781 8681 8581 8481 8381 8281 8181
+main	fff85418	global	g_pll_vco_r5_tbl	word[13]	C	PLL reg R5 per range, default set: 0102 x3, then 0101 (pll_calc_vco_regs)
+main	fff85432	global	g_pll_vco_r6_spur20_tbl	word[13]	C	PLL R6 per range when g_pll_spur_flags bit5 (spur code bit1), normal cal: ranges 1,2,7,8 use x85 instead of x84/x81
+main	fff8544c	global	g_pll_vco_r5_spur20_tbl	word[13]	C	PLL R5 per range, spur bit5, normal cal: 0102 0103 0103 0101 x4 0203 0203 0101 x4
+main	fff85466	global	g_pll_vco_r6_spur20_adj_tbl	word[13]	C	PLL R6 per range, spur bit5, RFC_ADJ_OVERRIDE: same as fff85432
+main	fff85480	global	g_pll_vco_r5_spur20_adj_tbl	word[13]	C	PLL R5 per range, spur bit5, RFC_ADJ_OVERRIDE: 0102 x3, 0101 x4, 0202 0202, 0101 x4
+main	fff8549a	global	g_pll_vco_r6_spur10_tbl	word[13]	C	PLL R6 per range when g_pll_spur_flags bit4 (spur code bit2), normal cal: default with range 8 = 8584
+main	fff854b4	global	g_pll_vco_r5_spur10_tbl	word[13]	C	PLL R5 per range, spur bit4, normal cal: default with range 8 = 0103
+main	fff854ce	global	g_pll_vco_r6_spur10_adj_tbl	word[13]	C	PLL R6 per range, spur bit4, RFC_ADJ_OVERRIDE (same values as fff8549a)
+main	fff854e8	global	g_pll_vco_r5_spur10_adj_tbl	word[13]	C	PLL R5 per range, spur bit4, RFC_ADJ_OVERRIDE (same values as fff854b4)
+main	fff85502	global	g_pll_vco_r6_spur08_tbl	word[13]	C	PLL R6 per range when g_pll_spur_flags bit3: default with range 8 = 8585. No spur table entry sets code bit3, so unused in practice
+main	fff8551c	global	g_pll_vco_r5_spur08_tbl	word[13]	C	PLL R5 per range, spur bit3: default with range 8 = 0104 (unused in practice)
+main	fff85536	global	g_pll_subkhz_hz_tbl	word[16]	C	Sub-10 kHz fraction in Hz by freq code (byte0 hi nibble), added by pll_tune_current_band: 0,0,1250,1667,2500,3333,3750,3750,5000,5000,6250,6667,7500,8333,8750,8750
+main	fff85556	global	g_pmg_hold_time_tbl	word[5]	C	PMG HOLD timer reload by settings +0x44 (0-4 = 2/5/10/20/30 s): 50, 110, 210, 410, 610 ticks (scope_get_hold_value)
+main	fff85560	global	g_tot_seconds_tbl	word[9]	C	TOT in seconds by tot_setting 0-8: 0, 300, 600, 900, 1200, 1800, 60, 120, 180 -> 0x39AAC (tx_load_tot_timer)
+main	fff855b8	global	g_dtmf_freq_tbl	mc_dtmf_pair_t[16]	C	DTMF tone pairs in Hz (column, row) by digit 0-15 (snd_dtmf_tone_on, x0x3EF -> DDS step): 0 1336/941, 1 1209/697, 2 1336/697 ... 9 1477/852, A-D 1633/697..941, 14 * 1209/941, 15 # 1477/941 (fff855ba = .row_hz)
+main	fff855f8	global	g_chsel_item_tbl	mc_chsel_item_t[160]	C	Character-selector items (kind, code), 4 pages x 40 by g_chsel_pos 1-40 + (page&0x7F - 1)*40 (chsel_cursor_step reads fff855f6 + 2*idx): 'Z' char/digit, 'U'/'V'/'X' cursor/backspace, 'T'/'S'/'R' page keys; page 1 digits 1-9,0,A-D,'G','@', page 4 letters 0x0A-0x23
+main	fff8573a	global	g_pr_freq_win_tbl	mc_pr_win_t[30]	C	PR FREQ / pager tone decoder windows (lo, hi, wide_lo, wide_hi) for PR freq 3-30 (x100 Hz, index (pr-3)), [28] pager (0x70) and [29] (0x74) (tone_setup_band; fff8581a-28 interior); [0] 300 Hz = 1667 5000 1500 7500
+main	fff8582a	global	g_ctcss_period_tbl	word[50]	C	CTCSS decoder period, 750000 / f per tone index 0-49 (67.0 Hz = 11194 ... 254.1 Hz = 2952); tone_dec_set_ctcss_window loads it /100 into the window
+main	fff8588e	global	g_pr_freq_count_tbl	word[29]	C	PR FREQ match threshold for PR 3-30 (x100 Hz) = 90, 120 ... 900 (0.3 x f), 0xFFFF end; tone_dec_aux_a/b index from fff85888 = base - 6 (pr*2)
+main	fff8592c	global	g_pll_if_offset_tbl	dword[2]	C	RX first-IF offset in Hz: 56750000, 55850000; index = (sys_flags bit5 XOR rf_audio_flags bit3), added below 400 MHz and subtracted at >= 400 MHz (pll_tune_current_band)
+main	fff85934	global	g_pll_ref_tbl	dword[26]	C	PLL reference divisor values per range 0-12 (and +13 when cal override / PORT9.0) for the default spur set (pll_tune_current_band): 11260000, 14075000, 16085714 ... 45040000 | 9180000 ... 36720000
+main	fff8599c	global	g_pll_ref_spur20_tbl	dword[26]	C	PLL reference values per range for g_pll_spur_flags bit5 (pll_tune_current_band)
+main	fff85a04	global	g_pll_ref_spur10_tbl	dword[26]	C	PLL reference values per range for g_pll_spur_flags bit4 (pll_tune_current_band)
+main	fff85a6c	global	g_pll_ref_spur08_tbl	dword[13]	C	PLL reference values per range 0-12 for g_pll_spur_flags bit3; only 13 valid dwords before the next data at fff85aa0, so index+13 would overrun (bit3 never produced by the spur tables)
+main	fff85ac8	global	g_key_mode_handler_tbl	pointer[28]	C	Key handlers [band mode 0-3 * 7 + key] (key_mode_action, stride 0x1C): VFO digit/up/down/vm/scan_hold_a/b/digit_hold, MEM ..., HOME up/down/vm, WX (row 3 = fff85b1c) key_nop, up, down, vm, scan_hold_a/b, nop
+main	fff85b38	global	g_scan_tick_handler_tbl	pointer[5]	C	Scan tick handler by mode (evt_dial_dispatch): scan_tick_vfo, scan_tick_mem, scan_tick_nop, scan_tick_wx (fff85b44), scan_tick_tone_search
+main	fff85b4c	global	g_dial_mode_handler_tbl	pointer[5]	C	Dial handler by mode (dial_dispatch_by_mode, byte offset 0..0x10): dial_vfo_step, dial_mem_step, dial_home_step, dial_wx_step, menu_on_dial_entry (offset 0x10)
+main	fff85b60	global	g_adj_item_handler_tbl	pointer[12]	C	Adjust-mode item handlers by g_adj_item 0-11 (adj_item_dispatch): reference, tune, tx_power, deviation, dcs_dev, ctcss_dev, smeter, sql, battery_nop, rf_bias, adc_offset_nop, nop_11
+main	fff85bc4	global	g_disp_band_b_mode_tbl	pointer[3]	C	Band B display by band_b.mode (disp_band_b_area): disp_band_b_vfo, disp_band_b_memory, disp_band_b_home_thunk (the band A twin is at fff85bb8)
+main	fff85bd0	global	g_disp_keyguide_layout_tbl	pointer[4]	C	Key-guide screen layout handlers 1-4 (disp_select_screen_layout reads fff85bd0 + 4*layout - 4, decomp shows fff85bcc + 4*layout): disp_keyguide_layout1..4
+main	fff85d0c	global	g_pccmd_handler_tbl	pointer[31]	C	PC-command handlers (pccmd_rx_poll): cmd 0x30-0x3F -> [0-15], cmd 0xF0-0xFE -> [0x10-0x1E] (cmd + 0x20); 3a reset, 3b version, 3f destination, f0/f1 EE byte, f3/f4 EE 64, fa sub version, fe set variant
+main	fff85db0	global	g_vu_cmd_handler_tbl	pointer[6]	C	Voice-unit command handlers by g_vu_cmd 0x80-0x85 (vu_st1_idle, index (cmd<<2) & 0xFF): speak_flagged, speak, nop, free, last, send
+main	fff85ddc	global	g_menu_change_handler_tbl	pointer[64]	C	Set-mode value-change handler per item 0-63 (menu_dispatch_change): menu_keypad_change, menu_lcd_dimmer_change ... menu_chg_setup
+main	fff85edc	global	g_menu_aux_handler_tbl	pointer[64]	C	Second per-item handler, mostly 1-byte RTS stubs before each change handler (menu_dispatch_aux): menu_keypad_aux_nop ... menu_aux_setup
+main	fff85fdc	global	g_menu_scr_handler_tbl	mc_menu_scr_entry_t[64]	C	Per-item screen builder + flag byte (menu_build_screen calls [item].draw; flag at fff85fe0 = 1 for 35 plain value items (dimmer, contrast ...), 0 for 29 (keypad and sub-screen items); the value-line / step-accel block after the call runs only when flag != 1)
+main	fff861dc	global	g_menu_disp_handler_tbl	pointer[64]	C	Per-item value-display handler (menu_draw_item_list for the list rows and soft-key row): menu_disp_keypad ... menu_disp_setup
