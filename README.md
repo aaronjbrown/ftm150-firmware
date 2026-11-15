@@ -31,7 +31,7 @@ EEPROM in groups of 4 × 128-byte blocks (`bk_stream_next_group`, `MAIN fffad8d2
 hex-ASCII frames (op 5 create, op 6 append, op 0x11 close). SUB writes them with its own proprietary FAT12/16/32 file
 system through the on-chip SDHI host. The backup file is a raw EEPROM image with an `AH086$` header (**C**). Details:
 [07 SD card and backup](docs/writeup/07-sd-and-backup.md). The byte-level backup format is documented in the
-[ftm150-backup](https://github.com/<owner>/ftm150-backup) repo.
+[ftm150-backup](https://github.com/aaronjbrown/ftm150-backup) repo.
 
 ## Map of the firmware
 
@@ -58,12 +58,12 @@ directory if you use the Flatpak (see setup).
 
 1. **Install Ghidra 12.1.3**, native or Flatpak (`org.ghidra_sre.Ghidra`).
 2. **Build and install the RX extension**: clone the `rx-gap-fixes` branch of
-   [rx-proc-ghidra](https://github.com/<owner>/rx-proc-ghidra), run its `tools/build_release.sh` to build the zip
+   [rx-proc-ghidra](https://github.com/aaronjbrown/rx-proc-ghidra), run its `tools/build_release.sh` to build the zip
    locally, and add it in Ghidra with *File → Install Extensions → +*. Restart Ghidra. (No prebuilt zip is published
    until upstream states a licence; see [setup §3](docs/setup.md#3-the-rx-extension).)
 3. **Install the decoder** (in a virtual environment, see setup):
    ```bash
-   python3 -m pip install git+https://github.com/<owner>/yaesu-sfl
+   python3 -m pip install git+https://github.com/aaronjbrown/yaesu-sfl
    ```
 4. **Download the firmware** from Yaesu's FTM-150 product page (*Files/Downloads*, "FTM-150 EXP Firmware Update";
    the page is recorded in [`firmware.lock`](firmware.lock)). Unzip it and copy the two `.SFL` files into
@@ -96,9 +96,9 @@ If you use AI agents for naming work, see [`AGENTS.md`](AGENTS.md) and [`agents/
 
 | Repo | What it is |
 |---|---|
-| [yaesu-sfl](https://github.com/<owner>/yaesu-sfl) | Decoder for Yaesu `.SFL` firmware update files (`yaesu-sfl decode`, `yaesu-sfl info`) |
-| [rx-proc-ghidra](https://github.com/<owner>/rx-proc-ghidra) (branch `rx-gap-fixes`) | Fork of the Ghidra RX processor module with semantic fixes and the `rx62t:BE:32:default` language |
-| [ftm150-backup](https://github.com/<owner>/ftm150-backup) | The FTM-150 SD backup file format and a Python tool to read and edit it |
+| [yaesu-sfl](https://github.com/aaronjbrown/yaesu-sfl) | Decoder for Yaesu `.SFL` firmware update files (`yaesu-sfl decode`, `yaesu-sfl info`) |
+| [rx-proc-ghidra](https://github.com/aaronjbrown/rx-proc-ghidra) (branch `rx-gap-fixes`) | Fork of the Ghidra RX processor module with semantic fixes and the `rx62t:BE:32:default` language |
+| [ftm150-backup](https://github.com/aaronjbrown/ftm150-backup) | The FTM-150 SD backup file format and a Python tool to read and edit it |
 
 ## Legal
 

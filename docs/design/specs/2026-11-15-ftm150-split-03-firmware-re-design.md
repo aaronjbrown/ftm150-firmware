@@ -1,5 +1,7 @@
 # Project 3 — FTM-150 firmware reverse-engineering repo (design)
 
+> Design history, kept for context. `<workspace>` is the maintainer's private working directory and is not published; `<yaesu-sfl>`, `<ftm150-firmware>`, `<ftm150-backup>` and `<rx-proc-ghidra>` stand for local clones of those repositories.
+
 Part of the split described in `2026-11-15-ftm150-split-00-overview-design.md`. Working name: **`ftm150-firmware`**.
 Public on GitHub.
 
@@ -82,7 +84,7 @@ ftm150-firmware/
 
 1. Install Ghidra 12.1.3 (native or Flatpak) and Python ≥ 3.11.
 2. Install the RX extension release zip (project 2) via *File → Install Extensions*.
-3. `pip install git+https://github.com/<owner>/yaesu-sfl`.
+3. `pip install git+https://github.com/aaronjbrown/yaesu-sfl`.
 4. Download the FTM-150 firmware update from Yaesu's support page (link in `firmware.lock`), unzip into `work/firmware/`.
 5. `python3 -I tools/rebuild.py --work work` → verifies hashes, decodes, analyses both images headless, applies fixups, types and names, exports a local text bundle into `work/bundle/{main,sub}` (git-ignored). ~20 min.
 6. Open `work/ghidra/ftm150_main.gpr` / `ftm150_sub.gpr` in Ghidra (or grep `work/bundle/`).

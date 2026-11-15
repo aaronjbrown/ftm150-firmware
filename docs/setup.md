@@ -14,8 +14,8 @@ of a `cd` (e.g. `python3 -I ~/ftm150-firmware/tools/rebuild.py --work ~/ftm150-w
 |---|---|---|
 | Python | ≥ 3.11 (stdlib `tomllib`) | your distribution |
 | Ghidra | **12.1.3**, native or Flatpak | [ghidra-sre.org](https://ghidra-sre.org/) or Flathub (`org.ghidra_sre.Ghidra`) |
-| RX extension | branch `rx-gap-fixes`, built locally | [rx-proc-ghidra](https://github.com/<owner>/rx-proc-ghidra) |
-| SFL decoder | `yaesu-sfl` | [yaesu-sfl](https://github.com/<owner>/yaesu-sfl) |
+| RX extension | branch `rx-gap-fixes`, built locally | [rx-proc-ghidra](https://github.com/aaronjbrown/rx-proc-ghidra) |
+| SFL decoder | `yaesu-sfl` | [yaesu-sfl](https://github.com/aaronjbrown/yaesu-sfl) |
 | Firmware | MAIN V01.03, SUB V01.02 (EXP) | Yaesu, see §4 |
 
 Other Ghidra versions may work but are not tested; the extension is built and tested for 12.1.3.
@@ -61,7 +61,7 @@ zip yourself, which takes a few seconds.
 1. Clone the fork and build the zip (it uses your Ghidra's `support/sleigh`, native if `GHIDRA_INSTALL_DIR` is set,
    otherwise the Flatpak):
    ```bash
-   git clone --branch rx-gap-fixes https://github.com/<owner>/rx-proc-ghidra ~/rx-proc-ghidra
+   git clone --branch rx-gap-fixes https://github.com/aaronjbrown/rx-proc-ghidra ~/rx-proc-ghidra
    ~/rx-proc-ghidra/tools/build_release.sh
    ```
    The zip is written to `~/rx-proc-ghidra/dist/ghidra_12.1.3_PUBLIC_<date>_RX62T.zip`.
@@ -110,11 +110,11 @@ environment is the simplest way, since the docs always run Python as `python3 -I
 ```bash
 python3 -m venv ~/ftm150-venv
 source ~/ftm150-venv/bin/activate
-python3 -m pip install git+https://github.com/<owner>/yaesu-sfl
+python3 -m pip install git+https://github.com/aaronjbrown/yaesu-sfl
 ```
 
 Activate the venv in every shell you use for the rebuild. If the package is missing, `rebuild.py` stops at the
-`decode` step and prints `pip install git+https://github.com/<owner>/yaesu-sfl`.
+`decode` step and prints `pip install git+https://github.com/aaronjbrown/yaesu-sfl`.
 
 The decoder also works on its own:
 

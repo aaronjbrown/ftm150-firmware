@@ -1,5 +1,7 @@
 # FTM-150 workspace split — overall design (orchestration)
 
+> Design history, kept for context. `<workspace>` is the maintainer's private working directory and is not published; `<yaesu-sfl>`, `<ftm150-firmware>`, `<ftm150-backup>` and `<rx-proc-ghidra>` stand for local clones of those repositories.
+
 Date: 2026-11-15. Status: draft for approval. Source: `PROJECT_HANDOFF.md` (2026-11-14/15) and the conversation of
 2026-11-15.
 
@@ -103,7 +105,7 @@ Phases (each ends with a check the user can see):
 
 ## 9. Where the documents live
 
-The five designs are in this workspace under `docs/design/specs/`, with the orchestration plan in `docs/design/plans/`. Each project's own design and plan live **in that project** under `docs/design/{specs,plans}/`, except project 2, whose plan stays in this workspace (the fork carries no FTM-150 material, and the plan is about publishing it).
+The five designs are in this workspace under `docs/design/specs/`, with the orchestration plan in `docs/design/plans/`. Each project's own design and plan live **in that project** under `docs/design/{specs,plans}/` (originally `docs/design/`), except project 2, whose plan stays in this workspace (the fork carries no FTM-150 material, and the plan is about publishing it).
 
 ## 10. Left to the builders
 
