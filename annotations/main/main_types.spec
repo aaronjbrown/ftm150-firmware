@@ -1,7 +1,7 @@
 # FTM-150 MAIN: program data types, applied by ghidra_scripts/FTM150ApplyTypes.java (ftm150_be).
 #
 # Started by hand in the GUI (2026-11-14: bcd_freq_t, vfo_record_t, vfo_working_t, the flag enums, ...);
-# reviewed against findings/ and continued by Claude the same day. See findings/main_types.md.
+# reviewed against the evidence notes and continued the same day. See docs/notes/main_types.md.
 #
 # Syntax (whitespace separated; text after the fixed columns is the comment):
 #   enum   <name> <size>  <description...>
