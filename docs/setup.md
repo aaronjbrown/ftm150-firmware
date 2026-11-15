@@ -112,7 +112,7 @@ python3 -m pip install git+https://github.com/<owner>/yaesu-sfl
 ```
 
 Activate the venv in every shell you use for the rebuild. If the package is missing, `rebuild.py` stops at the
-`decode` step and says `pip install yaesu-sfl`.
+`decode` step and prints `pip install git+https://github.com/<owner>/yaesu-sfl`.
 
 The decoder also works on its own:
 

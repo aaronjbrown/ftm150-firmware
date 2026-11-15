@@ -251,7 +251,10 @@ def do_decode(cfg: dict, firmware: Path, work: Path, prog: str) -> None:
     try:
         from yaesu_sfl.decode import decode_file
     except ImportError:
-        fail("the yaesu-sfl decoder is not installed: pip install yaesu-sfl")
+        fail(
+            "the yaesu-sfl decoder is not installed: "
+            "pip install git+https://github.com/<owner>/yaesu-sfl"
+        )
     img.parent.mkdir(parents=True, exist_ok=True)
     decode_file(firmware / c["sfl"], out_dir=img.parent)
     verify_hash(img, c["image_sha256"])
