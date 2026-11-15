@@ -1,17 +1,23 @@
 #!/usr/bin/env bash
 # Whole-firmware regression for the RX Ghidra extension: analyse the FTM-150 MAIN (big-endian
 # language) and SUB (little-endian) images with a given rx-proc-ghidra checkout and export analysis bundles,
-# using the documented two-pass pipeline (README section 4). Ghidra scripts come from ~/ghidra_scripts.
+# using the documented two-pass pipeline (docs/workflow.md). Ghidra scripts come from this repo's ghidra_scripts/.
 # The user's installed extension and Ghidra projects are not touched.
 #
-# usage: regress.sh <fork-dir> <out-dir> [main|sub ...]   (default: both)
-# then:  python3 -I tools/bundle_metrics.py <old bundle> <out-dir>/<name>
+# usage: regress.sh <fork-dir> <firmware-dir> <out-dir> [main|sub ...]   (default: both)
+#   fork-dir      an rx-proc-ghidra checkout (data/languages/, Module.manifest)
+#   firmware-dir  the decoded images: FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin and
+#                 FTM-150_SUB_V0102.SFL.FFE00000.flash.bin
+#   out-dir       where the bundles and logs go
+# Flatpak Ghidra: every path must be under $HOME with no dot-prefixed elements (STAGE too).
+# then:  python3 -I tools/regress/bundle_metrics.py <old bundle> <out-dir>/<name>
 set -euo pipefail
 
-FORK="$(cd "$1" && pwd)"; OUT="$(mkdir -p "$2" && cd "$2" && pwd)"; shift 2
+if [ $# -lt 3 ]; then sed -n '7,11p' "$0" >&2; exit 2; fi
+FORK="$(cd "$1" && pwd)"; FW="$(cd "$2" && pwd)"; OUT="$(mkdir -p "$3" && cd "$3" && pwd)"; shift 3
 TARGETS=("${@:-main sub}"); read -ra TARGETS <<<"${TARGETS[*]}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-FW="$(cd "$HERE/../main_output" && pwd)"
+SCRIPTS="$(cd "$HERE/../../ghidra_scripts" && pwd)"
 GHIDRA_FLATPAK="${GHIDRA_FLATPAK:-org.ghidra_sre.Ghidra}"
 GHIDRA_VERSION="${GHIDRA_VERSION:-12.1.3}"
 STAGE="${STAGE:-$HOME/ftm150-regress}"
@@ -22,7 +28,7 @@ clean; mkdir -p "$EXT/data/languages" "$STAGE/scripts" "$STAGE/proj"
 cp "$FORK"/data/languages/*.{ldefs,pspec,cspec,opinion,slaspec,sinc} "$EXT/data/languages/"
 cp "$FORK/Module.manifest" "$EXT/"
 printf 'name=RX62T\ndescription=regression staging\nauthor=test\ncreatedOn=\nversion=%s\n' "$GHIDRA_VERSION" > "$EXT/extension.properties"
-cp "$HOME"/ghidra_scripts/*.java "$STAGE/scripts/"
+cp "$SCRIPTS"/*.java "$STAGE/scripts/"
 
 g() { flatpak run --env=JAVA_TOOL_OPTIONS="-XX:-UsePerfData -Dapplication.settingsdir=$STAGE/ext/config" --command="$1" "$GHIDRA_FLATPAK" "${@:2}"; }
 for spec in "$EXT"/data/languages/*.slaspec; do g /app/lib/ghidra/support/sleigh "$spec" "${spec%.slaspec}.sla" > "$STAGE/sleigh.log" 2>&1; done
@@ -44,7 +50,7 @@ run_target() {
 for t in "${TARGETS[@]}"; do
     case $t in
         main) run_target main "$FW/FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin" 0xFFF80000 rx62t:BE:32:default FTM150SeedEntries.java ;;
-        sub)     run_target sub     "$FW/FTM-150_SUB_V0102.SFL.FFE00000.flash.bin"      0xFFE00000 rx62t:LE:32:default FTM150SubSeed.java ;;
+        sub)  run_target sub  "$FW/FTM-150_SUB_V0102.SFL.FFE00000.flash.bin"  0xFFE00000 rx62t:LE:32:default FTM150SubSeed.java ;;
         *) echo "unknown target $t"; exit 2 ;;
     esac
 done

@@ -13,7 +13,12 @@ the same address named differently in two rows, the same name used at two addres
 existing (non-default) symbol name in the function list at another address, and remaining FUN_ counts per 4 KiB.
 Exit status 1 if any error was found.
 """
-import argparse, collections, glob, os, re, sys
+import argparse
+import collections
+import glob
+import os
+import re
+import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IDENT = re.compile(r'[A-Za-z_][A-Za-z0-9_]*$')
@@ -22,10 +27,12 @@ DEFAULT = re.compile(r'^(FUN|DAT|LAB|SUB|PTR|s|u)_')
 
 def load_functions(p):
     funcs = {}
-    for l in open(p, encoding='utf-8').read().splitlines()[1:]:
-        if not l.strip():
+    with open(p, encoding='utf-8') as fh:
+        lines = fh.read().splitlines()[1:]
+    for line in lines:
+        if not line.strip():
             continue
-        c = l.split('\t')
+        c = line.split('\t')
         funcs[c[0].lower().replace('0x', '').lstrip('0') or '0'] = c[1] if len(c) > 1 else ''
     return funcs
 
@@ -63,40 +70,53 @@ def main():
     covered = collections.defaultdict(set)
     for f in files:
         fn = os.path.basename(f)
-        for i, l in enumerate(open(f, encoding='utf-8').read().splitlines(), 1):
-            if not l.strip() or l.startswith('#') or l.startswith('program\t'):
+        with open(f, encoding='utf-8') as fh:
+            lines = fh.read().splitlines()
+        for i, line in enumerate(lines, 1):
+            if not line.strip() or line.startswith(('#', 'program\t')):
                 continue
-            c = l.split('\t')
+            c = line.split('\t')
             where = f'{fn}:{i}'
             if len(c) != 7:
-                print(f'ERROR {where}: {len(c)} columns'); errs += 1; continue
+                print(f'ERROR {where}: {len(c)} columns')
+                errs += 1
+                continue
             prog, addr, kind, name, typ, conf, _ = (x.strip() for x in c)
             addr = addr.lower().replace('0x', '').lstrip('0') or '0'
             if prog not in ('main', 'sub') or kind not in ('func', 'global', 'comment') or conf not in ('C', 'I', ''):
-                print(f'ERROR {where}: bad program/kind/confidence {prog}/{kind}/{conf}'); errs += 1; continue
+                print(f'ERROR {where}: bad program/kind/confidence {prog}/{kind}/{conf}')
+                errs += 1
+                continue
             if name and not IDENT.match(name):
-                print(f'ERROR {where}: bad identifier {name!r}'); errs += 1; continue
+                print(f'ERROR {where}: bad identifier {name!r}')
+                errs += 1
+                continue
             if kind == 'func':
                 cur = bundles[prog].get(addr)
                 if bundles[prog] and cur is None:
-                    print(f'ERROR {where}: {addr} is not a function entry'); errs += 1
+                    print(f'ERROR {where}: {addr} is not a function entry')
+                    errs += 1
                 covered[prog].add(addr)
                 if typ and not re.search(r'\b' + re.escape(name) + r'\s*\(', typ):
-                    print(f'ERROR {where}: prototype does not contain {name}('); errs += 1
+                    print(f'ERROR {where}: prototype does not contain {name}(')
+                    errs += 1
             if name:
                 byaddr[(prog, addr)].append((name, where))
                 byname[(prog, name)].append((addr, where))
     for (prog, addr), v in sorted(byaddr.items()):
         if len({n for n, _ in v}) > 1:
-            print(f'CLASH addr {prog}:{addr}: ' + ', '.join(f'{n} ({w})' for n, w in v)); errs += 1
+            print(f'CLASH addr {prog}:{addr}: ' + ', '.join(f'{n} ({w})' for n, w in v))
+            errs += 1
     for (prog, name), v in sorted(byname.items()):
         if len({x for x, _ in v}) > 1:
-            print(f'CLASH name {prog}:{name}: ' + ', '.join(f'{x} ({w})' for x, w in v)); errs += 1
+            print(f'CLASH name {prog}:{name}: ' + ', '.join(f'{x} ({w})' for x, w in v))
+            errs += 1
     for prog, b in bundles.items():
         existing = {n: x for x, n in b.items() if not DEFAULT.match(n)}
         for (p, name), v in byname.items():
             if p == prog and name in existing and existing[name] not in {x for x, _ in v}:
-                print(f'WARN name {prog}:{name} already used in bundle at {existing[name]} ({v[0][1]})'); warns += 1
+                print(f'WARN name {prog}:{name} already used in bundle at {existing[name]} ({v[0][1]})')
+                warns += 1
         left = collections.Counter(x[:5] for x, n in b.items() if n.startswith('FUN_') and x not in covered[prog])
         if b:
             print(f'{prog}: FUN_ left after these tables: {sum(left.values())} ' +
