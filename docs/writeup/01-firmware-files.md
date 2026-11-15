@@ -20,7 +20,11 @@ The full format, and the decoder, are in the **`yaesu-sfl`** repo (its `FORMAT.m
 | `0x240`–end | Encrypted **Motorola S-record text**: S3 records with 32-bit addresses, CRLF line ends, and no S0/S5/S7/S9 records |
 
 - The encryption is a **43-byte repeating additive key**: `plain = cipher − key[i mod 43] (mod 256)`. The same key
-  decrypts both files. **C**
+  decrypts both files. **C** The key, in hex (a permutation of 1..43):
+
+  ```
+  24111d1c1305101f19210f0a2a180b0704142301260903080d1e060e2902151a271b2822120c252017162b
+  ```
 - The key does not have to be known in advance. Each key column must decode into the small S-record alphabet, and
   that leaves only one possible shift per column, so the decoder recovers the key from the file itself. **C**
 - The header checksum algorithm is unknown and is not verified. **C** (that it is unverified)
