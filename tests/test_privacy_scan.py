@@ -147,3 +147,11 @@ def test_directory_argument_is_walked(tmp_path):
     r = scan(tmp_path, 'd')
     assert 'd/sub/a.md:1: home-path' in r.stdout, r.stdout
 
+
+
+def test_absolute_path_arguments(tmp_path):
+    f = put(tmp_path, 'docs/a.md', '/home/x\n')
+    d = tmp_path / 'docs'
+    assert 'docs/a.md:1: home-path' in scan(tmp_path, f).stdout
+    r = scan(tmp_path, d)
+    assert r.returncode == 1 and 'docs/a.md:1: home-path' in r.stdout, r.stdout + r.stderr
