@@ -126,7 +126,7 @@ The commands that are understood:
 | `0x3A` | `pccmd_3a_reset` | reset | **C** |
 | `0x3B` | `pccmd_3b_get_version` MAIN fffad22f | MAIN version | **C** |
 | `0x3F` | `pccmd_3f_get_destination` | destination code | **C** |
-| `0xF0` / `0xF1` | `pccmd_f0_ee_read_byte` MAIN fffad415 / `pccmd_f1_ee_write_bytes` MAIN fffad4e8 | raw EEPROM peek and poke | **I** |
+| `0xF0` / `0xF1` | `pccmd_f0_ee_read_byte` MAIN fffad415 / `pccmd_f1_ee_write_bytes` MAIN fffad4e8 | raw EEPROM peek and 2-byte poke; `0xF1` has **no** address check, so it can write `0x400`–`0x47F` (see 04 §4.7) | **I** |
 | `0xF3` / `0xF4` | `pccmd_f3_ee_read64` MAIN fffad5c0 / `pccmd_f4_ee_write64` MAIN fffad635 | 64-byte EEPROM read and write; `0xF4` refuses `0x400`–`0x47F` | **C** |
 | `0xFA` | `pccmd_fa_get_sub_version` | SUB version | **I** |
 | `0xFE` | `pccmd_fe_set_variant` MAIN fffad7af | set the variant / destination code | **C** |

@@ -141,6 +141,11 @@ Two fix-ups run on every boot, so they also apply after a restore: **C**
 - The PC raw EEPROM poke (PC command `0xF4`, `pccmd_f4_ee_write64` MAIN fffad635) refuses start addresses
   `0x400`–`0x47F`. A 64-byte poke just below `0x400` wraps within its EEPROM page, so it cannot reach the block
   either. **C** (refusal), **I** (the wrap argument)
+- **But the 2-byte raw poke is not protected.** PC command `0xF1` (`pccmd_f1_ee_write_bytes` MAIN fffad4e8) writes two
+  bytes at an EEPROM0 address taken from the frame with no address check: neither the handler nor its callees
+  (`ee_begin_write` MAIN fff96dc2, `i2c_send_byte` MAIN fff96fed, `i2c_stop` MAIN fff981ac) compare against
+  `0x400`/`0x480`, unlike `0xF4` (`CMP #0x400` / `CMP #0x480` at MAIN fffad651/fffad659). So a PC can overwrite the
+  identity and RF-alignment block two bytes at a time. **I** (static reading; not tested on a radio)
 - Restoring a backup from another radio therefore does **not** carry over its RF alignment. (An early range note
   said it would; that was corrected.) **C**
 
