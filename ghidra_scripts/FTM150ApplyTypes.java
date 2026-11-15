@@ -1,7 +1,7 @@
-// Applies main_output/analysis/types/*.spec to the current program: creates or replaces the listed enums
-// and structs (DataTypeConflictHandler.REPLACE_HANDLER, so existing uses keep pointing at them), then runs
+// Applies annotations/<prog>/*.spec to the current program: creates or replaces the listed enums, structs
+// and unions (DataTypeConflictHandler.REPLACE_HANDLER, so existing uses keep pointing at them), then runs
 // the `relabel` (forced, USER_DEFINED, only if the current name matches or the address has only a default name),
-// `retype` (clear, then create), `unfunc` (remove a function named as given, or still default-named) and
+// `retype` (clear, then create), `setfield` (one field of an existing struct), `unfunc` (remove a function named as given, or still default-named) and
 // `delabel` (remove a misplaced label) lines. Syntax is described at the top of the spec file. Types the spec does not list are left alone.
 // usage (headless): -postScript FTM150ApplyTypes.java <spec>
 //@category FTM150
@@ -39,6 +39,7 @@ public class FTM150ApplyTypes extends GhidraScript {
         DataTypeManager dtm = currentProgram.getDataTypeManager();
         EnumDataType curEnum = null;
         StructureDataType curStruct = null;
+        UnionDataType curUnion = null;
         List<String[]> fields = new ArrayList<>();
         List<String> fixups = new ArrayList<>();
         lines.add("end");
@@ -50,7 +51,7 @@ public class FTM150ApplyTypes extends GhidraScript {
             if (member) {
                 if (curEnum != null) {
                     curEnum.add(t[0], num(t[1]), t.length > 2 ? ("[" + t[2] + "] " + rest(t, 3)).trim() : null);
-                } else if (curStruct != null) {
+                } else if (curStruct != null || curUnion != null) {
                     fields.add(t);
                 } else problems.add("member outside a type: " + ln);
                 continue;
@@ -72,6 +73,21 @@ public class FTM150ApplyTypes extends GhidraScript {
                 curStruct = null;
                 fields.clear();
             }
+            if (curUnion != null) {
+                for (String[] f : fields) {
+                    try {
+                        DataType dt = resolve(f[1]);
+                        String cmt = f.length > 3 ? ("[" + f[3] + "] " + rest(f, 4)).trim() : null;
+                        curUnion.add(dt, dt.getLength(), f[2], cmt);
+                    } catch (Exception e) {
+                        problems.add(curUnion.getName() + "." + f[2] + ": " + e.getMessage());
+                    }
+                }
+                dtm.addDataType(curUnion, DataTypeConflictHandler.REPLACE_HANDLER);
+                nStruct++;
+                curUnion = null;
+                fields.clear();
+            }
             switch (t[0]) {
                 case "enum" -> {
                     curEnum = new EnumDataType(CategoryPath.ROOT, t[1], (int) num(t[2]), dtm);
@@ -81,7 +97,11 @@ public class FTM150ApplyTypes extends GhidraScript {
                     curStruct = new StructureDataType(CategoryPath.ROOT, t[1], (int) num(t[2]), dtm);
                     curStruct.setDescription(rest(t, 3));
                 }
-                case "relabel", "retype", "delabel", "unfunc" -> fixups.add(ln.trim());
+                case "union" -> {
+                    curUnion = new UnionDataType(CategoryPath.ROOT, t[1], dtm);
+                    curUnion.setDescription(rest(t, 3));
+                }
+                case "relabel", "retype", "delabel", "unfunc", "setfield" -> fixups.add(ln.trim());
                 case "end" -> { }
                 default -> problems.add("unknown line: " + ln);
             }
@@ -89,7 +109,7 @@ public class FTM150ApplyTypes extends GhidraScript {
         SymbolTable st = currentProgram.getSymbolTable();
         for (String f : fixups) {
             String[] t = f.split("\\s+");
-            Address a = toAddr(t[1]);
+            Address a = t[0].equals("setfield") ? null : toAddr(t[1]);
             try {
                 if (t[0].equals("unfunc")) {
                     Function fn = getFunctionAt(a);
@@ -97,6 +117,17 @@ public class FTM150ApplyTypes extends GhidraScript {
                     if (fn != null && (fn.getName().equals(t[2]) || fn.getSymbol().getSource() == SourceType.DEFAULT
                             || fn.getSymbol().getSource() == SourceType.ANALYSIS)) { removeFunction(fn); nRelabel++; }
                     else if (fn != null) problems.add("unfunc " + a + ": function is " + fn.getName() + ", expected " + t[2]);
+                    continue;
+                }
+                if (t[0].equals("setfield")) {
+                    // setfield <struct> <offset> <type> <field> [<C|I|?> <comment...>]: (re)defines one field of an
+                    // existing struct, e.g. one whose field type only exists once a later spec has been applied.
+                    DataType sdt = dtm.getDataType(new CategoryPath("/"), t[1]);
+                    if (!(sdt instanceof Structure st0)) { problems.add(f + ": no struct " + t[1]); continue; }
+                    DataType dt = resolve(t[3]);
+                    String cmt = t.length > 5 ? ("[" + t[5] + "] " + rest(t, 6)).trim() : null;
+                    st0.replaceAtOffset((int) num(t[2]), dt, dt.getLength(), t[4], cmt);
+                    nRetype++;
                     continue;
                 }
                 if (t[0].equals("delabel")) {

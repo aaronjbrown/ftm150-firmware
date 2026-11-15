@@ -11,6 +11,7 @@ types = [
   "main/main_vMB.spec",
   "main/main_vMC.spec",
   "main/main_merge.spec",
+  "main/main_gui_types.spec",
 ]
 names = [
   "main/main_core.tsv",

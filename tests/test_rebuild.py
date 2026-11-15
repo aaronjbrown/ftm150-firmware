@@ -224,7 +224,7 @@ def test_types_before_names(cfg):
     tcmd = cmds[t[0]]
     specs = [tcmd[i + 2] for i, a in enumerate(tcmd) if a == "-postScript" and tcmd[i + 1] == "FTM150ApplyTypes.java"]
     assert [Path(s).name for s in specs] == ["main_types.spec", "main_vMA.spec", "main_vMB.spec", "main_vMC.spec",
-                                            "main_merge.spec"]
+                                            "main_merge.spec", "main_gui_types.spec"]
 
 
 def test_names_order_main(cfg):
