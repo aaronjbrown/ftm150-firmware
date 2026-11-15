@@ -254,7 +254,7 @@ retype  00039835 band_flags3_t 1
 retype  0003983b main_band_flags_t 1
 
 # ---------------------------------------------------------------- RAM-only UI / TX flag bytes 0x397A1-0x397C3 and 0x393CD (2026-11-14)
-# Not saved to EEPROM. Most bytes collect unrelated bits; the byte name follows the main user. See findings/main_types.md section 5.
+# Not saved to EEPROM. Most bytes collect unrelated bits; the byte name follows the main user. See docs/notes/main_types.md section 5.
 enum ui_misc_flags_t 1  0x393cd g_ui_misc_flags
   UIM_DIGIT_HOLD          0x01 I  digit key held during VFO/memory direct entry (key_*_digit_hold set, key_*_digit clear)
   UIM_ADJ_ALT             0x02 I  adjust/voltage screen shows the alternate value (adj_change_value, adj_item6/7, pwr_supply_voltage_poll)
@@ -344,7 +344,7 @@ enum dial_scope_flags_t 1  0x397c3 g_dial_scope_flags
 # layout words after the state block: typed with the user's name_layout_t (settings_memory_map.md 3.3)
 relabel fff858fc ptr_table_FFF858FC g_task_band0_tbl
 
-# ---------------------------------------------------------------- RAM flag bytes 0x39796-0x3979F and 0x397CC (2026-11-14, findings/main_types.md section 6)
+# ---------------------------------------------------------------- RAM flag bytes 0x39796-0x3979F and 0x397CC (2026-11-14, docs/notes/main_types.md section 6)
 enum rf_audio_flags_t 1  0x39796 g_rf_audio_flags
   RFA_AUDIO_MUTED         0x01 I  audio muted (audio_mute_set/clear); set by rf_path_tx_common on TX, cleared by rf_retune_current
   RFA_RX_SWAP             0x08 C  receiver mapping: band A uses RX1 when set, RX2 when clear (meter_build_tables, audio_spk_route_select); set by rx_b_on_busy
@@ -404,7 +404,7 @@ enum sys_state_flags_t 1  0x397cc g_sys_state_flags
   SSF_DEST_INVALID        0x40 C  destination code does not match the ROM (dest_code_to_region)
   SYS_STATE_FLAGS_NONE    0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
-# ---------------------------------------------------------------- UI event bitmaps 0x393FB-0x393FD (2026-11-14, findings/main_types.md section 7)
+# ---------------------------------------------------------------- UI event bitmaps 0x393FB-0x393FD (2026-11-14, docs/notes/main_types.md section 7)
 # Producers set a bit; ui_evt_poll / evt_band_dispatch / evt_pmg_dispatch consume them highest bit first.
 enum key_evt_flags_t 1  0x393fb g_key_evt_flags (consumer ui_evt_poll)
   KEV_DIAL_B              0x01 C  dial event band B (enc_dial_b_event -> dial_evt_band_b)
@@ -438,7 +438,7 @@ enum pmg_evt_flags_t 1  0x393fd g_pmg_evt_flags (consumer evt_pmg_dispatch)
   PEV_DIAL_393FD          0x80 C  dial_evt_393fd_handler
   PMG_EVT_FLAGS_NONE      0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
-# ---------------------------------------------------------------- documented record structs (2026-11-14, findings/main_types.md section 8)
+# ---------------------------------------------------------------- documented record structs (2026-11-14, docs/notes/main_types.md section 8)
 struct band_rt_t 16  Per-band runtime block: A 0x30564, B 0x30574 (B = A + 0x10)
   0x00 bcd_freq_t lim_lo         C  lower band edge (g_band_lower_freq_lut or PMS L)
   0x03 bcd_freq_t lim_hi         C  upper band edge (g_band_upper_freq_lut or PMS U)
@@ -577,7 +577,7 @@ struct ee_state_block_t 96  Operating-state block, EE A0:0xA0-0xFF mirrored at R
   0x5E byte              rear_sp_out_b   C  EE 0xFE
   0x5F byte              state_magic     C  0xAA valid, 0x55 soft reset pending (EE 0xFF)
 
-# struct retypes (labels inside become field paths; base labels in names/main_structs.tsv and the topic tables)
+# struct retypes (labels inside become field paths; base labels in annotations/main/main_structs.tsv and the topic tables)
 retype  00030564 band_rt_t 16
 retype  00030574 band_rt_t 16
 retype  00030584 band_scan_t 16

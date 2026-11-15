@@ -1,5 +1,5 @@
 program	address	kind	name	type	confidence	comment
-# topic main_band_evt: per-band RAM blocks 0x30558-0x305A3, the 0x393xx key/tone/event bytes, scope/PMG cursor 0x3973D-0x39749, state-block settings 0x397F3-0x3982C, tone decoder words 0x3985C-0x39878 (findings/main_types.md section 7)
+# topic main_band_evt: per-band RAM blocks 0x30558-0x305A3, the 0x393xx key/tone/event bytes, scope/PMG cursor 0x3973D-0x39749, state-block settings 0x397F3-0x3982C, tone decoder words 0x3985C-0x39878 (docs/notes/main_types.md section 7)
 main	30558	global	g_tone_gen_a	byte[6]	I	band A tone generator state (tone_setup_band, isr_tpu3_tgi3a): step counter (<0x11/<0x1f), phase 0x16, count, 5/0x19 (cleared at TX end), 0xc0, 0xff
 main	3055e	global	g_tone_gen_b	byte[6]	I	band B tone generator state, same layout as g_tone_gen_a
 main	3056d	global	g_smeter_hold_a		I	band A S-meter value from txrx_set_level (compared with the displayed value)
@@ -66,7 +66,7 @@ main	39818	global	g_scan_start_ch_a		I	EE 0xC6 band A channel saved at scan step
 main	3981c	global	g_prev_mode_a		C	EE 0xCA band A previous mode (saved on mode change)
 main	3981d	global	g_dual_rx_interval_a		C	EE 0xCB DUAL RX INTERVAL 0-6 (0.5-10 s); index into ROM fff807f1
 main	3981e	global	g_wx_skip_hi		C	EE 0xCC WX skip bitmap, channels 8-15 (bit idx-8; wx_ch_is_skipped, memlist_wx_pick)
-main	3981f	global	g_wx_skip_lo		C	EE 0xCD WX skip bitmap, channels 0-7 (wx_ch_is_skipped). wx_load_channel wrongly reads 0x39820 instead (firmware off-by-one, findings/main_types.md section 7)
+main	3981f	global	g_wx_skip_lo		C	EE 0xCD WX skip bitmap, channels 0-7 (wx_ch_is_skipped). wx_load_channel wrongly reads 0x39820 instead (firmware off-by-one, docs/notes/main_types.md section 7)
 main	39827	global	g_wx_ch_b		I	EE 0xD5 band B WX channel index
 main	3982c	global	g_prev_mode_b		C	EE 0xDA band B previous mode
 main	3985c	global	g_tpu3_tone_state	byte[4]	I	tone state bytes used only by isr_tpu3_tgi3a

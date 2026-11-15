@@ -1,4 +1,4 @@
-# FTM-150 SUB: types for the SUB ROM const tables named in names/sub_vSD.tsv (agent SD). Little-endian program.
+# FTM-150 SUB: types for the SUB ROM const tables named in annotations/sub/sub_vSD.tsv (agent SD). Little-endian program.
 # Syntax as in main_types.spec (struct blocks only).
 
 # ---------------------------------------------------------------- LCD bitmap / glyph descriptor (FFE37488..FFE3D870)

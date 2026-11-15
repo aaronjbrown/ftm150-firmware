@@ -1,5 +1,5 @@
 program	address	kind	name	type	confidence	comment
-# topic main_ui_flags: RAM-only UI/TX flag bytes 0x397A1-0x397C3, 0x393CD and the name-layout words 0x39852-0x3985A (types/main_types.spec, findings/main_types.md section 5)
+# topic main_ui_flags: RAM-only UI/TX flag bytes 0x397A1-0x397C3, 0x393CD and the name-layout words 0x39852-0x3985A (annotations/main/main_types.spec, docs/notes/main_types.md section 5)
 main	393cd	global	g_ui_misc_flags	ui_misc_flags_t	I	bit0 digit hold in direct entry, bit1 adjust alt value, bit2/3 memory search free/used
 main	397a1	global	g_edit_mode_flags	edit_mode_flags_t	I	bit1 direct entry (C), bit6 memory edit (C), bit4 DTMF all empty, bit7 DTMF menu, bit2 delayed tone
 main	397a4	global	g_ui_flags_a4	ui_flags_a4_t	I	bit5 band B MONITOR latch (C), bit6 confirm/progress dialog (C), bit3 voice unit speaking (C), bit4 speaker muted, bit2 SQL read

@@ -1,5 +1,5 @@
 program	address	kind	name	type	confidence	comment
-# sub_vSA: SUB RAM below 0x8000 (work list SA). Only the link globals are real; the other work-list rows are struct-field/stack/constant false refs, see findings/sub_vSA.md
+# sub_vSA: SUB RAM below 0x8000 (work list SA). Only the link globals are real; the other work-list rows are struct-field/stack/constant false refs, see docs/notes/sub_vSA.md
 sub	2e	global	g_link_disp_frame_dirty	byte	C	Set 1 by link_handle_frame each time it copies a MAIN frame into g_link_disp_frame_a/_b; link_unk_ffe402f8 clears it before copying the pair to the display (0xB332/0xAE0C or disp_frame_store2/disp_frame_store) and repeats the copy if it got set meanwhile
 sub	2f	global	g_link_bt_c2_connect	byte	I	MAIN status frame byte 0xC2 bit0 (BT connect request), latched by link_handle_frame when frame 0xC1 bit0 (BT on) is set; see g_link_bt_c2_connect_prev
 sub	30	global	g_link_bt_c2_connect_prev	byte	C	Previous value of g_link_bt_c2_connect; on a 0->1 edge link_handle_frame copies [0xE38C] to [0xE38E] (connect counter snapshot used before bt_connect_req)

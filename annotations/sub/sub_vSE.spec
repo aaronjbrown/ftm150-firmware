@@ -1,4 +1,4 @@
-# FTM-150 SUB: types for the SUB ROM const tables named in names/sub_vSE.tsv (agent SE). Little-endian program.
+# FTM-150 SUB: types for the SUB ROM const tables named in annotations/sub/sub_vSE.tsv (agent SE). Little-endian program.
 # Syntax as in main_types.spec (struct blocks only).
 
 # ---------------------------------------------------------------- UART baud-rate table entry (FFE00118, FFE0012E)

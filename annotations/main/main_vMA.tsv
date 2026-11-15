@@ -1,6 +1,6 @@
 program	address	kind	name	type	confidence	comment
-# MA work list (agent_inputs/MA.tsv): MAIN RAM 0x30000-0x3FFFF, low RAM 0x404-0x40F, peripherals. See findings/main_vMA.md.
-# Not applied here (not in the work list): 0x3881B (labelled g_vfo_cur_band in the project) is really the base of a 128-byte memory-list page buffer, ma_memlist_row_t[4] (types/main_vMA.spec); suggested: retype 3881b ma_memlist_row_t[4], relabel g_memlist_page. 0x38BED = g_scope_save_rec_b (vfo_record_t).
+# MA work list (not published): MAIN RAM 0x30000-0x3FFFF, low RAM 0x404-0x40F, peripherals. See docs/notes/main_vMA.md.
+# Not applied here (not in the work list): 0x3881B (labelled g_vfo_cur_band in the project) is really the base of a 128-byte memory-list page buffer, ma_memlist_row_t[4] (annotations/main/main_vMA.spec); suggested: retype 3881b ma_memlist_row_t[4], relabel g_memlist_page. 0x38BED = g_scope_save_rec_b (vfo_record_t).
 main	404	global	g_band0_task_substate	dword	C	Band-0 (A) task sub-state: set by sched_set_band0_substate, zeroed by sched_set_band0_task; band0_task_rx_poll switches on 0/2/3/4/10/0xC/0xD/0xE/0x14, band0_task_tx on 0/1/10
 main	408	global	g_band1_task_substate	dword	C	Band-1 (B) task sub-state: set by sched_set_band1_substate, zeroed by sched_set_band1_task; band1_task_rx_poll / band1_task_tx switch on it (same codes as band 0)
 main	40c	global	g_crt_heap_brk	dword	C	C runtime heap break pointer used by crt_sbrk (fails when brk+size > 0x404); seeded with 4 bytes from DTBL (crt_dtbl_init_data) by startup_init_sections

@@ -1,4 +1,4 @@
-# MAIN ROM const tables fff80100-fff82fff (agent MB). Fragment for FTM150ApplyTypes; see findings/main_vMB.md.
+# MAIN ROM const tables fff80100-fff82fff (agent MB). Fragment for FTM150ApplyTypes; see docs/notes/main_vMB.md.
 
 enum mb_ars_flags_t 1  Flags byte (+3) of a g_ars_shift_tbl entry
   MB_ARS_FLAGS_NONE   0x00 C

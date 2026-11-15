@@ -1,4 +1,4 @@
-# Order in which tools/rebuild.py applies the annotations (workspace README §5a).
+# Order in which tools/rebuild.py applies the annotations (see docs/workflow.md).
 # Paths are relative to annotations/. Each entry is a glob pattern; its matches are applied in sorted order,
 # and entries are applied in the order listed. All type specs are applied before any name table.
 # Each type spec is its own FTM150ApplyTypes.java run; all name tables go to one FTM150ApplyNames.java run.

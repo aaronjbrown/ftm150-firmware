@@ -1,5 +1,5 @@
 program	address	kind	name	type	confidence	comment
-# topic main_timers_popup: RAM flag bytes 0x39796-0x3979F, 0x397CC and the 0x39400-0x395FF menu / meter / timer / popup area (types/main_types.spec, findings/main_types.md section 6). Most timers are counted down by timers_countdown_40hz or tick_soft_timers.
+# topic main_timers_popup: RAM flag bytes 0x39796-0x3979F, 0x397CC and the 0x39400-0x395FF menu / meter / timer / popup area (annotations/main/main_types.spec, docs/notes/main_types.md section 6). Most timers are counted down by timers_countdown_40hz or tick_soft_timers.
 main	39796	global	g_rf_audio_flags	rf_audio_flags_t	C	bit3 RX chain mapping for band A (C), bit0 audio muted, bits6/7 tone generator phase
 main	39798	global	g_snd_key_flags	snd_key_flags_t	I	bit4 beep playing (C), bit1 TX modulation, bit2 entry freq pending, bit3 key from band B side, bit5 SCI6 RX, bit7 mic key held
 main	39799	global	g_adj_tx_flags	byte	I	bit3 adjust item needs TX (adj_item1..6 set, adj_item_refresh clears), bit7 PTT aborted (txrx_ptt_abort), bit5 cleared by timers

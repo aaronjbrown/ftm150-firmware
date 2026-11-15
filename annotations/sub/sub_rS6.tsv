@@ -1,5 +1,5 @@
 program	address	kind	name	type	confidence	comment
-# Topic sub_rS6: SUB range ffe88000-ffe8f000. LCD layout 0x27/0x2a field painters, their dirty predicates, and C runtime (init/printf/float). See findings/sub_rS6.md.
+# Topic sub_rS6: SUB range ffe88000-ffe8f000. LCD layout 0x27/0x2a field painters, their dirty predicates, and C runtime (init/printf/float). See docs/notes/sub_rS6.md.
 sub	ffe881ba	func	disp_s27_top_mode_icon	void disp_s27_top_mode_icon(void)	C	Screen 0x27 (stacked dual band) top row: mode icon at (0x3e,2) from g[afc8]&0x78: 0x40 memory (sub-type afce: M-ALL/M-AIR/M-VHF/M-UHF/OTHER/PMG/PMS/M-GRP), 0x20 HOME, 0x10 WX CH, 0x08 VFO; icons rendered from ROM ffe3d480.. ; band swapped by g[e33a]
 sub	ffe8836b	func	disp_s27_bot_mode_icon	void disp_s27_bot_mode_icon(void)	C	Screen 0x27 bottom row (y=0x1c) twin of disp_s27_top_mode_icon (other band: afc9/afe1)
 sub	ffe8851c	func	disp_s27_top_freq_alt	void disp_s27_top_freq_alt(void)	I	Screen 0x27 top: when afc8 bit2 clear, clear (0x61,2,93x23) and draw 8-char string b022 (frequency) with ffe72f64 font 4 (font 3 if afc8 bit1)

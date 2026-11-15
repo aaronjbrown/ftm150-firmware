@@ -1,5 +1,5 @@
 program	address	kind	name	type	confidence	comment
-# topic main_structs: labels for the documented record structs (types/main_types.spec, findings/main_types.md section 8)
+# topic main_structs: labels for the documented record structs (annotations/main/main_types.spec, docs/notes/main_types.md section 8)
 main	fff85b90	global	g_wx_chan_tbl	wx_chan_t[10]	C	ROM WX channels 162.550, 162.400, 162.475, 162.425, 162.450, 162.500, 162.525, 161.650, 161.775, 163.275 MHz (wx_load_channel)
 main	fff82140	global	g_vfo_def_air	vfo_record_t	C	ROM default VFO/Home record, VFO band 0 (108.000 MHz); g_vfo_default_ptr_tbl[0]
 main	fff82150	global	g_vfo_def_144_by_region	vfo_record_t[16]	C	ROM default records VFO band 1, indexed by region nibble (home_load_defaults: ptr + (region & 0xF) * 0x10); [0] also the default memory record (mem_clear_all)

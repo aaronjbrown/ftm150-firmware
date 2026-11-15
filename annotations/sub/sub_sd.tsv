@@ -1,5 +1,5 @@
 program	address	kind	name	type	confidence	comment
-# Topic sub_sd: SUB CPU path from the MAIN link frame to sectors on the SD card. See findings/sub_sd_writer.md.
+# Topic sub_sd: SUB CPU path from the MAIN link frame to sectors on the SD card. See docs/notes/sub_sd_writer.md.
 # Decompiler note: many SUB functions return their result in R1 but bundle_v2 decomp shows them as void; checked in disasm.
 # ---- link receive (SCI2 = SUB serial "port 0") ----
 sub	ffe4004a	func	link_hex_nibble	char link_hex_nibble(uchar c)	C	ASCII hex digit -> 0..15 (0-9,A-F,a-f), else -1

@@ -1,6 +1,6 @@
-# Names-table spec (input to ~/ghidra_scripts/FTM150ApplyNames.java)
+# Names-table spec (input to ghidra_scripts/FTM150ApplyNames.java)
 
-One TSV per topic: `main_output/analysis/names/<topic>.tsv`. UTF-8, tab-separated, first line is the header below,
+One TSV per topic: `annotations/<prog>/<topic>.tsv`. UTF-8, tab-separated, first line is the header below,
 `#` lines are comments. Columns:
 
 ```

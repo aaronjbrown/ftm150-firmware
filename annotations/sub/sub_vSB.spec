@@ -1,5 +1,5 @@
 # FTM-150 SUB (little-endian): types from var agent SB (RAM 0x8000-0xBFFF). Syntax as in main_types.spec.
-# See findings/sub_vSB.md. Layout of sb_disp_p1_t is confirmed from both sides: SUB drawers (afc2+off) and the MAIN
+# See docs/notes/sub_vSB.md. Layout of sb_disp_p1_t is confirmed from both sides: SUB drawers (afc2+off) and the MAIN
 # builders of status frame A (disp_build_frame_a / _status_icons / _meters / disp_tone_icon_a / disp_put_mem_number,
 # g_link_status_src_a[off]).
 

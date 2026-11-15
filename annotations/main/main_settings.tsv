@@ -94,7 +94,7 @@ main	39819	global	g_dtmf_slot_a		C	EE 0xC7 selected DTMF memory, band A
 main	39829	global	g_dtmf_slot_b		C	EE 0xD7 selected DTMF memory, band B
 main	39820	global	g_pmg_idx_a		C	EE 0xCE current PMG entry, band A
 main	39830	global	g_pmg_idx_b		C	EE 0xDE current PMG entry, band B
-main	39833	global	g_band_flags1_a		C	EE 0xE1 band A flags (band_flags1_t): bit3 WX mode. B at 0x39843 (bit6 = single-band mode there). See findings/main_types.md
+main	39833	global	g_band_flags1_a		C	EE 0xE1 band A flags (band_flags1_t): bit3 WX mode. B at 0x39843 (bit6 = single-band mode there). See docs/notes/main_types.md
 main	39835	global	g_band_flags3_a		C	EE 0xE3 band A flags (band_flags3_t): bit0 SQL EXP, bit3 AUTO step, bit4 AUTO RX mode, bit5 M-GRP, bit6 memory band, bit7 PMG mode. B at 0x39845
 main	39836	global	g_band_flags4_a		C	EE 0xE4 band A flags (band_flags4_t): bit0 aux record active (scope/PMG), bit2 ARS, bit3 PMS limits, bit4 memory recall saved to EE 0x80, bit6 scope over memories. B at 0x39846
 main	3983b	global	g_main_band_flags		C	EE 0xE9 (main_band_flags_t): bits0-1 SUBBAND MUTE, bit3 BT connected (I), bit5 saved main band, bit6 main band, bit7 set at boot / cleared on normal power-off (fff90e73)

@@ -1,4 +1,4 @@
-# FTM-150 SUB: types for the RAM variables named in names/sub_vSC.tsv (agent SC). Little-endian program.
+# FTM-150 SUB: types for the RAM variables named in annotations/sub/sub_vSC.tsv (agent SC). Little-endian program.
 # Syntax as in main_types.spec (struct blocks only).
 
 # ---------------------------------------------------------------- SD job header / reply block (0xE3D8, 0xE3EA, 0xE3FC)

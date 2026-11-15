@@ -1,5 +1,5 @@
 program	address	kind	name	type	confidence	comment
-# topic main_state_flags: operating-state block flag bytes EE A0:0xE0-0xFF (RAM 0x39832-0x39851) and their types (types/main_types.spec, findings/main_types.md)
+# topic main_state_flags: operating-state block flag bytes EE A0:0xE0-0xFF (RAM 0x39832-0x39851) and their types (annotations/main/main_types.spec, docs/notes/main_types.md)
 main	39834	global	g_band_flags2_a		C	EE 0xE2 band A flags: bit0 PRIORITY REVERT, bit1 DW with Home (I), bit2 scan running, bit3 direction down, bit4 saved recall, bit5 memory scan, bit6 WX ALERT, bit7 DUAL RECEIVE
 main	39837	global	g_scope_flags_a		I	EE 0xE5 band A: bit5 BAND SCOPE menu, bit6 saved DUAL_RX, bit2 saved for PMG
 main	39839	global	g_mem_band_a		I	EE 0xE7 band A memory band filter: VFO band whose channels memory band-select steps through (compared with chan & CHAN_BAND_MASK)

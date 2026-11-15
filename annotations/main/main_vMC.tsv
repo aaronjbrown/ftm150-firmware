@@ -1,5 +1,5 @@
 program	address	kind	name	type	confidence	comment
-# Agent MC: MAIN ROM const tables 0xFFF83000-0xFFF86317 (work list reports/agent_inputs/MC.tsv). See findings/main_vMC.md.
+# Agent MC: MAIN ROM const tables 0xFFF83000-0xFFF86317 (work list not published). See docs/notes/main_vMC.md.
 main	fff832ef	global	g_pll_spur_tx_1xx_tbl	dword[39]	C	TX spur range table for 1xx MHz (pll_lookup_spur_flags, MODE_TX_ACTIVE). dword = [MHz10/1 BCD][kHz100/10 BCD][sub-10k code<<4][flags]; walk until key>freq and return its flags byte, exact key with bit6 returns, bit7 = end (99 99 80 C0). Start/end pairs 00/41 = 19 ranges 140.25-141.25 ... 168.40-169.40 MHz; flag bit0 only
 main	fff8338b	global	g_pll_spur_tx_4xx_tbl	dword[197]	C	TX spur range table for 4xx MHz (pll_lookup_spur_flags, TX). Same format; 98 ranges 429.875-450.70 MHz with end flags 41/42/43/44/45 (bit0 spur, bit1 -> g_pll_spur_flags 0x20, bit2 -> 0x10); end entry 99 99 80 C0
 main	fff8369f	global	g_pll_spur_rx_1xx_tbl	dword[19]	C	RX spur range table for 1xx MHz (pll_lookup_spur_flags, RX). 9 ranges 112.59-112.61 ... 168.89-168.91 MHz, all flag 41 (bit0); 19th entry = end marker

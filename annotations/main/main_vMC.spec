@@ -1,4 +1,4 @@
-# Agent MC spec fragment: MAIN ROM const tables 0xFFF83000-0xFFF86317 (findings/main_vMC.md)
+# Agent MC spec fragment: MAIN ROM const tables 0xFFF83000-0xFFF86317 (docs/notes/main_vMC.md)
 struct mc_lcd_label_t 25  Set-mode value label: length byte + up to 24 LCD-font chars (0-9=00-09, A-Z=0A-23, a-z=24-3D, space=64); menu_val_set_text
   0x00 byte     len  C  number of chars shown
   0x01 byte[24] text C  LCD-font text, padded with 0x64

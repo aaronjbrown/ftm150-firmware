@@ -256,5 +256,5 @@ main	39afc	global	g_pll_r1_frac_hi	word	C	PLL R1 = fraction high 8 bits
 main	3981b	global	g_scan_resume_mode_a		I	EE 0xC9 band A scan resume mode (3 -> 60, 4 -> 100, else 20 ticks)
 main	3982b	global	g_scan_resume_mode_b		I	EE 0xD9 band B scan resume mode
 main	3982d	global	g_scan_resume_sel_b		I	EE 0xDB band B index into ROM fff807f1 (A at 0x3981d)
-main	fff82390	global	g_band_upper_freq_lut	bcd_freq_t[37]	C	ROM bcd_freq_t[37] upper band edges: [0..15] VHF TX window by region nibble, [16..31] UHF TX window, [32..36] RX band edges by VFO band (+0x60). See findings/main_rA.md
-main	fff823ff	global	g_band_lower_freq_lut	bcd_freq_t[37]	C	ROM bcd_freq_t[37] lower band edges, same layout as g_band_upper_freq_lut (fff82390). See findings/main_rA.md
+main	fff82390	global	g_band_upper_freq_lut	bcd_freq_t[37]	C	ROM bcd_freq_t[37] upper band edges: [0..15] VHF TX window by region nibble, [16..31] UHF TX window, [32..36] RX band edges by VFO band (+0x60). See docs/notes/main_rA.md
+main	fff823ff	global	g_band_lower_freq_lut	bcd_freq_t[37]	C	ROM bcd_freq_t[37] lower band edges, same layout as g_band_upper_freq_lut (fff82390). See docs/notes/main_rA.md

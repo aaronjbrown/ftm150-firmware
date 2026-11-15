@@ -1,5 +1,5 @@
 program	address	kind	name	type	confidence	comment
-# agent OB open items (2026-11-15): item 1 glyph gap, ffe1cafe, and the page-2 (frame B) work list; see findings/open_OB.md
+# agent OB open items (2026-11-15): item 1 glyph gap, ffe1cafe, and the page-2 (frame B) work list; see docs/notes/open_OB.md
 sub	ffe3c334	global	g_glyph_digit12x32_tbl	sd_glyph_t[11]	C	12x32 digit set, unreferenced: [0] plain '0', [1..10] slashed '0'..'9' (same 11-entry pattern as the 12x17/12x23/24x28 sets); ends at g_font_6x7_glyphs FFE3C3B8
 sub	ffe1cafe	global	g_lcd_level_cmd_tbl	byte[10]	C	LCD controller data byte per dimmer level 0..9 {00,8C,96,A0,AA,B4,BE,C8,D2,DC}: disp_update_backlight_level sends [g_disp_p1.backlight clamped 0..9] via disp_lcd_cmd; disp_lcd_reset sends [e1ce] after cmd 0x81 (bus 0x2000000)
 sub	b0a7	global	g_disp_p2_s25_level2	byte	C	F1/0x25 level column 2 value 0..10 (clamped), with peak b0ac; disp_s25_draw_level_columns -> disp_draw_level_column(2,..)
