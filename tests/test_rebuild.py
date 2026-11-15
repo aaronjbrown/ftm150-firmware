@@ -1,0 +1,262 @@
+"""Tests for tools/rebuild.py: configuration, guards and the generated Ghidra command lines (no Ghidra needed)."""
+
+import hashlib
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parent.parent
+_spec = importlib.util.spec_from_file_location("rebuild", REPO / "tools" / "rebuild.py")
+rebuild = importlib.util.module_from_spec(_spec)
+sys.modules["rebuild"] = rebuild
+_spec.loader.exec_module(rebuild)
+
+FLATPAK = rebuild.Launcher.flatpak()
+
+
+@pytest.fixture
+def cfg():
+    return rebuild.load_config()
+
+
+@pytest.fixture
+def calls(monkeypatch):
+    """Record Ghidra runs instead of running them."""
+    seen = []
+
+    def fake_run(cmd, log):
+        seen.append(cmd)
+        return 0
+
+    monkeypatch.setattr(rebuild, "run_command", fake_run)
+    monkeypatch.setattr(rebuild, "ghidra_running", lambda: False)
+    return seen
+
+
+def _fake_ghidra(tmp_path):
+    g = tmp_path / "ghidra_install"
+    (g / "support").mkdir(parents=True)
+    (g / "support" / "analyzeHeadless").write_text("#!/bin/sh\n")
+    return g
+
+
+# --- path guards -----------------------------------------------------------------------------------------------
+
+
+def test_flatpak_rejects_dot_path():
+    with pytest.raises(SystemExit) as e:
+        rebuild.check_paths(Path.home() / ".cache" / "x", flatpak=True)
+    assert e.value.code == 2
+
+
+def test_flatpak_rejects_outside_home():
+    with pytest.raises(SystemExit) as e:
+        rebuild.check_paths(Path("/tmp/ftm150-work"), flatpak=True)
+    assert e.value.code == 2
+
+
+def test_native_allows_outside_home():
+    rebuild.check_paths(Path("/tmp/ftm150-work"), flatpak=False)
+
+
+def test_flatpak_allows_plain_home_path():
+    rebuild.check_paths(Path.home() / "ftm150-rebuild", flatpak=True)
+
+
+# --- firmware hashes -------------------------------------------------------------------------------------------
+
+
+def test_wrong_hash_refused(tmp_path, capsys):
+    f = tmp_path / "FTM-150_MAIN_EXP_V0103.SFL"
+    f.write_bytes(b"another firmware version")
+    actual = hashlib.sha256(b"another firmware version").hexdigest()
+    expected = "f49ebcb002e3922cabd71e39bba5a85c34288176e2d53f436cc44d19bc98f0d7"
+    with pytest.raises(SystemExit) as e:
+        rebuild.verify_hash(f, expected)
+    assert e.value.code == 2
+    err = capsys.readouterr().err
+    assert expected in err and actual in err
+
+
+def test_right_hash_accepted(tmp_path):
+    f = tmp_path / "x.bin"
+    f.write_bytes(b"abc")
+    rebuild.verify_hash(f, hashlib.sha256(b"abc").hexdigest())
+
+
+def test_wrong_firmware_refused_before_ghidra(tmp_path, calls, capsys):
+    work = tmp_path / "work"
+    fw = work / "firmware"
+    fw.mkdir(parents=True)
+    (fw / "FTM-150_MAIN_EXP_V0103.SFL").write_bytes(b"V01.04 or something else")
+    rc = rebuild.main(["--work", str(work), "--ghidra", str(_fake_ghidra(tmp_path)), "--programs", "main"])
+    assert rc == 2
+    assert calls == []
+    assert "f49ebcb002e3922cabd71e39bba5a85c34288176e2d53f436cc44d19bc98f0d7" in capsys.readouterr().err
+
+
+# --- existing work dir ----------------------------------------------------------------------------------------
+
+
+def test_existing_work_requires_force(tmp_path, calls, capsys):
+    work = tmp_path / "work"
+    (work / "ghidra").mkdir(parents=True)
+    (work / "ghidra" / "ftm150_main.gpr").write_text("")
+    rc = rebuild.main(["--work", str(work), "--ghidra", str(_fake_ghidra(tmp_path)), "--programs", "main"])
+    assert rc == 2
+    assert calls == []
+    assert "--force" in capsys.readouterr().err
+
+
+def test_existing_work_names_step_runs_only_names(tmp_path, calls):
+    work = tmp_path / "work"
+    (work / "ghidra").mkdir(parents=True)
+    (work / "ghidra" / "ftm150_main.gpr").write_text("")
+    rc = rebuild.main(["--work", str(work), "--ghidra", str(_fake_ghidra(tmp_path)), "--programs", "main",
+                       "--steps", "names"])
+    assert rc == 0
+    assert len(calls) == 1
+    assert "FTM150ApplyNames.java" in calls[0]
+    assert "-import" not in calls[0]
+
+
+def test_force_refuses_project_it_did_not_create(tmp_path, calls, capsys):
+    work = tmp_path / "work"
+    (work / "ghidra").mkdir(parents=True)
+    (work / "ghidra" / "ftm150_main.gpr").write_text("")
+    rc = rebuild.main(["--work", str(work), "--ghidra", str(_fake_ghidra(tmp_path)), "--programs", "main",
+                       "--steps", "import", "--force"])
+    assert rc == 2
+    assert calls == []
+    assert (work / "ghidra" / "ftm150_main.gpr").exists()
+
+
+# --- --apply-to guards ----------------------------------------------------------------------------------------
+
+
+def _user_project(tmp_path):
+    p = tmp_path / "ghidra_v2"
+    p.mkdir()
+    (p / "ftm150_be.gpr").write_text("")
+    return p
+
+
+def test_apply_to_refuses_when_ghidra_running(tmp_path, calls, monkeypatch, capsys):
+    proj = _user_project(tmp_path)
+    monkeypatch.setattr(rebuild, "ghidra_running", lambda: True)
+    before = sorted(proj.iterdir())
+    rc = rebuild.main(["--apply-to", str(proj), "ftm150_be", "--program", "main",
+                       "--ghidra", str(_fake_ghidra(tmp_path)), "--work", str(tmp_path / "w")])
+    assert rc == 2
+    assert calls == []
+    assert sorted(proj.iterdir()) == before
+    assert "ghidraRun" in capsys.readouterr().err
+
+
+def test_apply_to_refuses_with_lock_file(tmp_path, calls, capsys):
+    proj = _user_project(tmp_path)
+    (proj / "ftm150_be.lock").write_text("")
+    before = sorted(proj.iterdir())
+    rc = rebuild.main(["--apply-to", str(proj), "ftm150_be", "--program", "main",
+                       "--ghidra", str(_fake_ghidra(tmp_path)), "--work", str(tmp_path / "w")])
+    assert rc == 2
+    assert calls == []
+    assert sorted(proj.iterdir()) == before
+    assert ".lock" in capsys.readouterr().err
+
+
+def test_apply_to_rejects_import_step(tmp_path, calls):
+    proj = _user_project(tmp_path)
+    rc = rebuild.main(["--apply-to", str(proj), "ftm150_be", "--program", "main",
+                       "--ghidra", str(_fake_ghidra(tmp_path)), "--steps", "import"])
+    assert rc == 2
+    assert calls == []
+
+
+def test_apply_to_runs_on_named_project(tmp_path, calls):
+    proj = _user_project(tmp_path)
+    rc = rebuild.main(["--apply-to", str(proj), "ftm150_be", "--program", "main",
+                       "--ghidra", str(_fake_ghidra(tmp_path)), "--steps", "names", "--work", str(tmp_path / "w")])
+    assert rc == 0
+    assert len(calls) == 1
+    cmd = calls[0]
+    assert cmd[1:3] == [str(proj), "ftm150_be"]
+    assert "-noanalysis" in cmd and "-import" not in cmd
+
+
+# --- generated commands ---------------------------------------------------------------------------------------
+
+
+def test_dry_run_main_commands(cfg):
+    work = Path.home() / "ftm150-rebuild"
+    cmds = rebuild.build_commands(cfg, work, "main", ["import"], FLATPAK)
+    assert len(cmds) == 1
+    c = " ".join(cmds[0])
+    assert c.startswith("flatpak run --env=JAVA_TOOL_OPTIONS=-XX:-UsePerfData "
+                        "--command=/app/lib/ghidra/support/analyzeHeadless org.ghidra_sre.Ghidra")
+    assert "-processor rx62t:BE:32:default" in c
+    assert "-loader-baseAddr 0xFFF80000" in c
+    assert "-preScript EnableParamId.java" in c
+    assert "-preScript FTM150SeedEntries.java" in c
+    assert c.index("EnableParamId.java") < c.index("FTM150SeedEntries.java")
+    assert "-postScript FTM150FixSignatures.java" in c
+    assert f"-scriptPath {rebuild.home_spelled(REPO / 'ghidra_scripts')}" in c
+
+
+def test_dry_run_sub_commands(cfg):
+    work = Path.home() / "ftm150-rebuild"
+    cmds = rebuild.build_commands(cfg, work, "sub", ["import", "functions"], FLATPAK)
+    c = " ".join(cmds[0])
+    assert "-processor rx62t:LE:32:default" in c and "-loader-baseAddr 0xFFE00000" in c
+    assert "-preScript FTM150SubSeed.java" in c
+    f = " ".join(cmds[1])
+    assert f.index("FTM150SubFixups.java") < f.index("FTM150ApplyFunctions.java")
+
+
+def test_types_before_names(cfg):
+    cmds = rebuild.build_commands(cfg, Path.home() / "w", "main", list(rebuild.STEPS), FLATPAK)
+    flat = [" ".join(c) for c in cmds]
+    t = [i for i, c in enumerate(flat) if "FTM150ApplyTypes.java" in c]
+    n = [i for i, c in enumerate(flat) if "FTM150ApplyNames.java" in c]
+    assert t and n and max(t) < min(n)
+    tcmd = cmds[t[0]]
+    specs = [tcmd[i + 2] for i, a in enumerate(tcmd) if a == "-postScript" and tcmd[i + 1] == "FTM150ApplyTypes.java"]
+    assert [Path(s).name for s in specs] == ["main_types.spec", "main_vMA.spec", "main_vMB.spec", "main_vMC.spec",
+                                            "main_merge.spec"]
+
+
+def test_names_order_main(cfg):
+    (cmd,) = rebuild.build_commands(cfg, Path.home() / "w", "main", ["names"], FLATPAK)
+    i = cmd.index("FTM150ApplyNames.java")
+    tsvs = [a for a in cmd[i + 1:] if a.endswith(".tsv")]
+    rel = [str(Path(t).resolve().relative_to(REPO / "annotations")) for t in tsvs]
+    assert rel[0] == "main/main_core.tsv"
+    r = [k for k, t in enumerate(rel) if Path(t).name.startswith("main_r")]
+    v = [k for k, t in enumerate(rel) if Path(t).name.startswith("main_v")]
+    assert r and v and max(r) < min(v)
+    assert "main/functions.tsv" not in rel
+
+
+def test_steps_order_and_logs(cfg):
+    work = Path.home() / "w"
+    cmds = rebuild.build_commands(cfg, work, "main", list(rebuild.STEPS), FLATPAK)
+    joined = [" ".join(c) for c in cmds]
+    assert any("-readOnly" in c and "FTM150CheckTypes.java" in c for c in joined)
+    assert any(f"FTM150ExportBundle.java {work / 'bundle' / 'main'}" in c for c in joined)
+    assert rebuild.log_path(work, "main", "names") == work / "logs" / "main-names.log"
+
+
+def test_dry_run_prints_and_runs_nothing(tmp_path, calls, capsys):
+    rc = rebuild.main(["--work", str(Path.home() / "ftm150-rebuild"), "--flatpak", "--dry-run"])
+    assert rc == 0
+    assert calls == []
+    out = capsys.readouterr().out
+    assert "FTM150ApplyNames.java" in out and "rx62t:LE:32:default" in out
+
+
+def test_paths_spelled_as_home(cfg):
+    (cmd,) = rebuild.build_commands(cfg, Path.home() / "w", "main", ["names"], FLATPAK)
+    i = cmd.index("-scriptPath")
+    assert cmd[i + 1].startswith(str(Path.home()) + "/")

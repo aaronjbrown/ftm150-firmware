@@ -1,0 +1,46 @@
+# Order in which tools/rebuild.py applies the annotations (workspace README §5a).
+# Paths are relative to annotations/. Each entry is a glob pattern; its matches are applied in sorted order,
+# and entries are applied in the order listed. All type specs are applied before any name table.
+# Each type spec is its own FTM150ApplyTypes.java run; all name tables go to one FTM150ApplyNames.java run.
+
+[main]
+functions = "main/functions.tsv"
+types = [
+  "main/main_types.spec",
+  "main/main_vMA.spec",
+  "main/main_vMB.spec",
+  "main/main_vMC.spec",
+  "main/main_merge.spec",
+]
+names = [
+  "main/main_core.tsv",
+  "main/main_eeprom.tsv",
+  "main/main_settings.tsv",
+  "main/main_backup.tsv",
+  "main/main_state_flags.tsv",
+  "main/main_ui_flags.tsv",
+  "main/main_timers_popup.tsv",
+  "main/main_band_evt.tsv",
+  "main/main_structs.tsv",
+  "main/main_r?.tsv",
+  "main/main_v??.tsv",
+  "main/main_o??.tsv",
+  "main/main_gui_*.tsv",
+]
+
+[sub]
+functions = "sub/functions.tsv"
+types = [
+  "sub/sub_vSB.spec",
+  "sub/sub_vSC.spec",
+  "sub/sub_vSD.spec",
+  "sub/sub_vSE.spec",
+  "sub/sub_merge.spec",
+]
+names = [
+  "sub/sub_sd.tsv",
+  "sub/sub_rS?.tsv",
+  "sub/sub_v??.tsv",
+  "sub/sub_o??.tsv",
+  "sub/sub_gui_*.tsv",
+]
