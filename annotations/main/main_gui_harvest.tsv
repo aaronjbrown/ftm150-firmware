@@ -1,0 +1,21 @@
+program	address	kind	name	type	confidence	comment
+main	fff86abd	func	freq_bcd_cmp	int freq_bcd_cmp(bcd_freq_t * freq_a, bcd_freq_t * freq_b)	I	harvested from GUI 2026-11-15
+main	fff8706f	func	band_load_rec_fields	void band_load_rec_fields(chan_mode_flags_t flags)	I	harvested from GUI 2026-11-15
+main	fff88517	func	vfo_freq_out_of_range	bool vfo_freq_out_of_range(int band_lut_byte_ofs)	I	harvested from GUI 2026-11-15
+main	3017c	global	g_scratch_r0	vreg32_t	I	harvested from GUI 2026-11-15
+main	30180	global	g_scratch_r1	vreg32_t	I	harvested from GUI 2026-11-15
+main	30184	global	g_scratch_r2	vreg32_t	I	harvested from GUI 2026-11-15
+main	3018c	global	g_scratch_r4	vreg32_t	I	harvested from GUI 2026-11-15
+main	304f8	global	g_vfo_working_a	vfo_working_t	I	harvested from GUI 2026-11-15
+main	30508	global	g_vfo_working_b	vfo_working_t	I	harvested from GUI 2026-11-15
+main	386c1	global	g_lcd_text_cells	lcd_cell_t[16]	I	harvested from GUI 2026-11-15
+main	38777	global	g_band_lut_byte_ofs	uint	I	harvested from GUI 2026-11-15
+main	38985	global	g_entry_vfo_band	freq_entry_t	I	harvested from GUI 2026-11-15
+main	393cb	global	g_sys_err_flags	undefined1	I	harvested from GUI 2026-11-15
+main	fff8021c	global	g_subkhz_encode_lut	byte[50]	I	harvested from GUI 2026-11-15
+main	fff8052e	global	g_subkhz_lut_band0	byte[80]	I	harvested from GUI 2026-11-15
+main	fff8057e	global	g_subkhz_lut_other	byte[80]	I	harvested from GUI 2026-11-15
+main	fff82370	global	g_vfo_def_band2_reg_lo	vfo_record_t	I	harvested from GUI 2026-11-15
+main	fff82380	global	g_vfo_def_band2_reg_hi	vfo_record_t	I	harvested from GUI 2026-11-15
+main	fff853e6	global	g_sql_mode_word_tbl	sql_mode_word_t[12]	I	harvested from GUI 2026-11-15
+main	fff85572	global	g_name_layout_end_mask_tbl	name_layout_t[17]	I	harvested from GUI 2026-11-15
