@@ -12,11 +12,11 @@ All commands run from the root of your clone. Example paths use `~/ftm150-work` 
 |---|---|---|
 | Python | ≥ 3.11 (stdlib `tomllib`) | your distribution |
 | Ghidra | **12.1.3**, native or Flatpak | [ghidra-sre.org](https://ghidra-sre.org/) or Flathub (`org.ghidra_sre.Ghidra`) |
-| RX extension | release `v12.1.3-rxfix1` | [rx-proc-ghidra releases](https://github.com/<owner>/rx-proc-ghidra/releases/tag/v12.1.3-rxfix1) |
+| RX extension | branch `rx-gap-fixes`, built locally | [rx-proc-ghidra](https://github.com/<owner>/rx-proc-ghidra) |
 | SFL decoder | `yaesu-sfl` | [yaesu-sfl](https://github.com/<owner>/yaesu-sfl) |
 | Firmware | MAIN V01.03, SUB V01.02 (EXP) | Yaesu, see §4 |
 
-Other Ghidra versions may work but are not tested; the extension release is built for 12.1.3.
+Other Ghidra versions may work but are not tested; the extension is built and tested for 12.1.3.
 
 ## 2. Ghidra
 
@@ -47,14 +47,22 @@ under your home directory, with no `.`-prefixed directory anywhere in the path.
 
 ## 3. The RX extension
 
-The rebuild needs the RX processor module from the `rx-proc-ghidra` fork. Its release provides the
+The rebuild needs the RX processor module from the `rx-proc-ghidra` fork. It provides the
 `rx62t:LE:32:default` language (SUB) and the `rx62t:BE:32:default` language (MAIN: big-endian data, little-endian
 instruction tokens, which is how a big-endian RX fetches code), and it fixes semantic bugs that changed the decompiler
 output of hundreds of functions (truncated register compares, `SCcnd.L`, a phantom fifth argument). The numbers are in
 [`docs/notes/rx-extension/`](notes/rx-extension/) and [08 Tooling and history](writeup/08-tooling-history.md).
 
-1. Download the release zip from
-   [rx-proc-ghidra v12.1.3-rxfix1](https://github.com/<owner>/rx-proc-ghidra/releases/tag/v12.1.3-rxfix1).
+No prebuilt zip is published: the upstream project states no licence, so the fork shares source only. You build the
+zip yourself, which takes a few seconds.
+
+1. Clone the fork and build the zip (it uses your Ghidra's `support/sleigh`, native if `GHIDRA_INSTALL_DIR` is set,
+   otherwise the Flatpak):
+   ```bash
+   git clone --branch rx-gap-fixes https://github.com/<owner>/rx-proc-ghidra ~/rx-proc-ghidra
+   ~/rx-proc-ghidra/tools/build_release.sh
+   ```
+   The zip is written to `~/rx-proc-ghidra/dist/ghidra_12.1.3_PUBLIC_<date>_RX62T.zip`.
 2. Start Ghidra. In the project window choose *File → Install Extensions*, click **+**, and pick the zip. If an older
    RX extension is listed, untick it first.
 3. Restart Ghidra.
@@ -235,7 +243,7 @@ crash can be removed once no Ghidra process is running.
 **"Language … previously defined" in a log, or decompiler output that looks like the unfixed extension.** Ghidra
 loads **every** `.ldefs` file under an extension's `data/` directory. A backup copy of `data/languages` kept inside the
 extension (an older source-install script did this) redefines `rx62t:LE`, and the old, unfixed definition can win.
-Keep backups outside the `Extensions/` tree, remove stray copies, and reinstall the zip. After the fix, the import
+Keep backups outside the `Extensions/` tree, remove stray copies, and reinstall the zip you built. After the fix, the import
 language list shows each `rx62t` language once.
 
 **Testing a different extension build without touching your install.** Point Ghidra at a scratch settings directory:

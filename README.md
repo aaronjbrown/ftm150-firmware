@@ -57,9 +57,10 @@ You need Python ≥ 3.11 and Ghidra; the pipeline was developed on Linux. Full d
 directory if you use the Flatpak (see setup).
 
 1. **Install Ghidra 12.1.3**, native or Flatpak (`org.ghidra_sre.Ghidra`).
-2. **Install the RX extension**: download the release zip from
-   [rx-proc-ghidra v12.1.3-rxfix1](https://github.com/<owner>/rx-proc-ghidra/releases/tag/v12.1.3-rxfix1) and add it
-   in Ghidra with *File → Install Extensions → +*. Restart Ghidra.
+2. **Build and install the RX extension**: clone the `rx-gap-fixes` branch of
+   [rx-proc-ghidra](https://github.com/<owner>/rx-proc-ghidra), run its `tools/build_release.sh` to build the zip
+   locally, and add it in Ghidra with *File → Install Extensions → +*. Restart Ghidra. (No prebuilt zip is published
+   until upstream states a licence; see [setup §3](docs/setup.md#3-the-rx-extension).)
 3. **Install the decoder** (in a virtual environment, see setup):
    ```bash
    python3 -m pip install git+https://github.com/<owner>/yaesu-sfl
@@ -96,7 +97,7 @@ If you use AI agents for naming work, see [`AGENTS.md`](AGENTS.md) and [`agents/
 | Repo | What it is |
 |---|---|
 | [yaesu-sfl](https://github.com/<owner>/yaesu-sfl) | Decoder for Yaesu `.SFL` firmware update files (`yaesu-sfl decode`, `yaesu-sfl info`) |
-| [rx-proc-ghidra](https://github.com/<owner>/rx-proc-ghidra) (release `v12.1.3-rxfix1`) | Fork of the Ghidra RX processor module with semantic fixes and the `rx62t:BE:32:default` language |
+| [rx-proc-ghidra](https://github.com/<owner>/rx-proc-ghidra) (branch `rx-gap-fixes`) | Fork of the Ghidra RX processor module with semantic fixes and the `rx62t:BE:32:default` language |
 | [ftm150-backup](https://github.com/<owner>/ftm150-backup) | The FTM-150 SD backup file format and a Python tool to read and edit it |
 
 ## Legal
