@@ -1,38 +1,63 @@
 #!/usr/bin/env python3
-"""Validate names/*.tsv (format: main_output/analysis/names/SPEC.md) before applying them with FTM150ApplyNames.java.
+"""Validate the annotation name tables (format: annotations/SPEC.md) before applying them with FTM150ApplyNames.java.
 
-usage: python3 -I tools/names_check.py [--bundle main_output/analysis/bundle_v3] [TSV ...]
-       (default: every main_output/analysis/names/*.tsv)
+usage: python3 -I tools/names_check.py [--annotations DIR] [--bundle DIR] [TSV ...]
+       (default: every annotations/*/*.tsv except functions.tsv; DIR defaults to annotations/ in this repo)
 
-Reports: malformed rows, func rows that are not function entries in the bundle, prototypes whose name differs,
+Function entries come from annotations/<prog>/functions.tsv (committed; header entry, name, size, body).
+If a program has no functions.tsv, they come from <bundle>/<prog>/functions.tsv when --bundle is given;
+otherwise entry validation is skipped for that program with a WARN.
+
+Reports: malformed rows, func rows that are not function entries, prototypes whose name differs,
 the same address named differently in two rows, the same name used at two addresses, names that collide with an
-existing (non-default) symbol name in the bundle at another address, and remaining FUN_ counts per 4 KiB.
+existing (non-default) symbol name in the function list at another address, and remaining FUN_ counts per 4 KiB.
 Exit status 1 if any error was found.
 """
 import argparse, collections, glob, os, re, sys
 
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IDENT = re.compile(r'[A-Za-z_][A-Za-z0-9_]*$')
 DEFAULT = re.compile(r'^(FUN|DAT|LAB|SUB|PTR|s|u)_')
 
 
-def load_bundle(d):
+def load_functions(p):
     funcs = {}
-    p = os.path.join(d, 'functions.tsv')
-    if os.path.exists(p):
-        for l in open(p, encoding='utf-8').read().splitlines()[1:]:
-            c = l.split('\t')
-            funcs[c[0].lower().lstrip('0')] = c[1]
+    for l in open(p, encoding='utf-8').read().splitlines()[1:]:
+        if not l.strip():
+            continue
+        c = l.split('\t')
+        funcs[c[0].lower().replace('0x', '').lstrip('0') or '0'] = c[1] if len(c) > 1 else ''
     return funcs
+
+
+def function_source(ann, bundle, prog):
+    for d in (ann, bundle):
+        if d:
+            p = os.path.join(d, prog, 'functions.tsv')
+            if os.path.exists(p):
+                return p
+    return None
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--bundle', default='main_output/analysis/bundle_v3')
+    ap.add_argument('--annotations', default=os.path.join(REPO, 'annotations'),
+                    help='annotations dir (default: annotations/ in this repo)')
+    ap.add_argument('--bundle', help='fallback: a text bundle dir with <prog>/functions.tsv')
     ap.add_argument('tsv', nargs='*')
     a = ap.parse_args()
-    files = a.tsv or sorted(glob.glob('main_output/analysis/names/*.tsv'))
-    bundles = {p: load_bundle(os.path.join(a.bundle, p)) for p in ('main', 'sub')}
+    files = a.tsv or sorted(f for f in glob.glob(os.path.join(a.annotations, '*', '*.tsv'))
+                            if os.path.basename(f) != 'functions.tsv')
     errs = warns = 0
+    bundles = {}
+    for prog in ('main', 'sub'):
+        src = function_source(a.annotations, a.bundle, prog)
+        if src:
+            bundles[prog] = load_functions(src)
+        else:
+            bundles[prog] = {}
+            print(f'WARN {prog}: no functions.tsv in annotations/{prog} or the bundle; entry validation skipped')
+            warns += 1
     byaddr = collections.defaultdict(list)
     byname = collections.defaultdict(list)
     covered = collections.defaultdict(set)

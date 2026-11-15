@@ -1,0 +1,4 @@
+entry	name	size	body
+fff80000	reset_entry	57	fff80000-fff80038
+fff86718	FUN_fff86718	4	fff86718-fff8671b
+fff90000	do_thing	16	fff90000-fff9000f,fff91000-fff91003

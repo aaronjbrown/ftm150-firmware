@@ -1,0 +1,5 @@
+program	address	kind	name	type	confidence	comment
+# good fixture
+main	fff80000	func	reset_entry	void reset_entry(void)	C	reset vector target
+main	fff86718	func	crt_init		I	looks like CRT init
+main	0000a000	global	g_counter	uint	I	a counter

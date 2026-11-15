@@ -1,0 +1,3 @@
+program	address	kind	name	type	confidence	comment
+main	fff80000	func	reset_entry		C	ok
+main	fff12345	func	not_an_entry		I	this address is not in functions.tsv
