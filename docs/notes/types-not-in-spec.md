@@ -4,16 +4,26 @@ Found on 2026-11-15 by comparing the `type` rows of a read-only `FTM150ExportSta
 project with the `struct`/`enum` lines of `annotations/main/*.spec`. SUB has none: its 27 program types are all in
 `annotations/sub/*.spec`.
 
-These nine MAIN types were made in the Ghidra GUI and never written to a spec. A clean rebuild therefore lacks them, and
-the `annotations/main/main_gui_harvest.tsv` rows that use them (`vreg32_t`, `lcd_cell_t[16]`, `freq_entry_t`,
-`sql_mode_word_t[12]`, `name_layout_t[17]`) cannot be typed (ApplyNames reports a type problem for each and keeps the
-name). The equivalence report counts them as differences until a follow-up adds the specs.
+These nine MAIN types were made in the Ghidra GUI and never written to a spec (`main_types.spec` says so in its
+header: "Types not listed here (vreg32_t, lcd_cell_t, pmg_entry_t, ...) are left untouched"). A clean rebuild therefore
+lacks them, and every row that uses them cannot be typed. FTM150ApplyNames reports a type problem for each and keeps
+the name:
+
+- existing tables: `main_core.tsv` `g_band_ofs` (`vreg32_t`), `main_settings.tsv` `g_pmg_list` (`pmg_entry_t[5]`),
+  `main_ui_flags.tsv` `g_mem_layout_a/b`, `g_home_layout_a/b`, `g_edit_layout` (`name_layout_t`);
+- `main_types.spec`: the `vfo_working_t.sql_mode_word` field (`sql_mode_word_t`) and `retype 000304a8 pmg_entry_t[5]`;
+- `main_gui_harvest.tsv`: `g_scratch_r0/r1/r2/r4` (`vreg32_t`), `g_lcd_text_cells` (`lcd_cell_t[16]`),
+  `g_entry_vfo_band` (`freq_entry_t`), `g_sql_mode_word_tbl` (`sql_mode_word_t[12]`), `g_name_layout_end_mask_tbl`
+  (`name_layout_t[17]`).
+
+This is the largest group of differences in [equivalence.md](equivalence.md): 37 of MAIN's 47, and 15 `FTM150CheckTypes`
+mismatches.
 
 **Follow-up:** write spec lines for them (the layouts below are exact copies of the project's types, made with
 `FTM150DumpTypes`), decide whether they are **C** or **I**, then re-run the rebuild and the equivalence compare. Nothing
 was added to the specs here; a spec line needs its own evidence.
 
-| Type | Kind | Size | Used by (harvest rows) | Layout |
+| Type | Kind | Size | Used by (harvest rows; see the list above for table rows) | Layout |
 |---|---|---|---|---|
 | `freq_entry_t` | struct | 4 | `g_entry_vfo_band` MAIN 38985 | +0 `byte band`, +1 `bcd_freq_t freq` |
 | `lcd_cell_t` | struct | 2 | `g_lcd_text_cells` MAIN 386c1 (`[16]`) | +0 `byte hi_byte`, +1 `byte lo_byte` |

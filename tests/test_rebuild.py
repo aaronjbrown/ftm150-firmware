@@ -249,11 +249,12 @@ def test_steps_order_and_logs(cfg):
 
 
 def test_dry_run_prints_and_runs_nothing(tmp_path, calls, capsys):
-    rc = rebuild.main(["--work", str(Path.home() / "ftm150-rebuild"), "--flatpak", "--dry-run"])
+    rc = rebuild.main(["--work", str(tmp_path / "w"), "--ghidra", str(_fake_ghidra(tmp_path)), "--dry-run"])
     assert rc == 0
     assert calls == []
     out = capsys.readouterr().out
     assert "FTM150ApplyNames.java" in out and "rx62t:LE:32:default" in out
+    assert not (tmp_path / "w").exists()
 
 
 def test_paths_spelled_as_home(cfg):

@@ -1,6 +1,7 @@
 // Applies main_output/analysis/types/*.spec to the current program: creates or replaces the listed enums
 // and structs (DataTypeConflictHandler.REPLACE_HANDLER, so existing uses keep pointing at them), then runs
-// the `relabel` (forced, USER_DEFINED, only if the current name matches), `retype` (clear, then create) and
+// the `relabel` (forced, USER_DEFINED, only if the current name matches or the address has only a default name),
+// `retype` (clear, then create), `unfunc` (remove a function named as given, or still default-named) and
 // `delabel` (remove a misplaced label) lines. Syntax is described at the top of the spec file. Types the spec does not list are left alone.
 // usage (headless): -postScript FTM150ApplyTypes.java <spec>
 //@category FTM150
@@ -92,7 +93,9 @@ public class FTM150ApplyTypes extends GhidraScript {
             try {
                 if (t[0].equals("unfunc")) {
                     Function fn = getFunctionAt(a);
-                    if (fn != null && fn.getName().equals(t[2])) { removeFunction(fn); nRelabel++; }
+                    // A clean rebuild has the analysis' default name (FUN_/thunk_FUN_) where the project had t[2].
+                    if (fn != null && (fn.getName().equals(t[2]) || fn.getSymbol().getSource() == SourceType.DEFAULT
+                            || fn.getSymbol().getSource() == SourceType.ANALYSIS)) { removeFunction(fn); nRelabel++; }
                     else if (fn != null) problems.add("unfunc " + a + ": function is " + fn.getName() + ", expected " + t[2]);
                     continue;
                 }
@@ -105,7 +108,14 @@ public class FTM150ApplyTypes extends GhidraScript {
                 if (t[0].equals("relabel")) {
                     Symbol s = st.getPrimarySymbol(a);
                     if (s != null && s.getName().equals(t[3])) continue;
-                    if (s == null || !s.getName().equals(t[2])) {
+                    if (s == null || s.getSource() == SourceType.DEFAULT) {
+                        // Clean rebuild: the old name never existed here, so give the item its final name.
+                        Symbol n = st.createLabel(a, t[3], SourceType.USER_DEFINED);
+                        n.setPrimary();
+                        nRelabel++;
+                        continue;
+                    }
+                    if (!s.getName().equals(t[2])) {
                         problems.add("relabel " + a + ": expected " + t[2] + ", found " + (s == null ? "nothing" : s.getName()));
                         continue;
                     }

@@ -169,7 +169,7 @@ def log_path(work: Path, prog: str, step: str) -> Path:
 
 
 def home_spelled(p: Path | str) -> str:
-    """Spell a path under $HOME the way $HOME spells it (not through a symlinked mount point), as the Flatpak sees it."""
+    """Spell a path under $HOME the way $HOME spells it (not via a symlinked mount point), as the Flatpak sees it."""
     p = Path(p)
     home = Path.home()
     try:

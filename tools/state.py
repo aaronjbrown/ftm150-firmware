@@ -200,17 +200,22 @@ def harvest(state, annotation_rows, program: str = "main", date: str | None = No
             continue
         a_int = int(r.address, 16)
         rows = by_addr.get((a_int, "global"), [])
-        if (any(a.name == r.name for a in rows) or SEED_NAMES.match(r.name) or (a_int, r.name) in relabels
-                or (baseline and key_of(r) in baseline["label"])):
+        if SEED_NAMES.match(r.name):
             continue
         if "::" in r.name:
-            skipped.append(f"{r.address}\t{r.name}\tlocal label (no table row can express it)")
+            if not (baseline and key_of(r) in baseline["label"]):
+                skipped.append(f"{r.address}\t{r.name}\tlocal label (no table row can express it)")
             continue
+        name_needed = not (any(a.name == r.name for a in rows) or (a_int, r.name) in relabels
+                           or (baseline and key_of(r) in baseline["label"]))
         d = state["data"].get(r.address)
         typ = d.type if d is not None and not any(a.type for a in rows) else ""
         if typ and baseline and baseline["data"].get(r.address) is not None and baseline["data"][r.address].type == typ:
             typ = ""
-        out.append("\t".join([program, r.address, "global", r.name, typ, "I", cmt]))
+        if typ and not name_needed and any(a.name == r.name for a in rows):
+            typ = ""  # the table row owns this item; it chose to leave the type out
+        if name_needed or typ:
+            out.append("\t".join([program, r.address, "global", r.name, typ, "I", cmt]))
     return out
 
 
@@ -221,6 +226,7 @@ def harvest(state, annotation_rows, program: str = "main", date: str | None = No
 class Report:
     differences: list[str] = field(default_factory=list)
     counts: dict[str, int] = field(default_factory=dict)
+    ignored: int = 0  # plate lines written from a GUI harvest table (the reference holds that item without a plate)
 
     @property
     def ok(self) -> bool:
@@ -231,7 +237,25 @@ class Report:
         self.counts[category] = self.counts.get(category, 0) + 1
 
     def summary(self) -> list[str]:
-        return [f"# {k}: {v}" for k, v in sorted(self.counts.items())]
+        out = [f"# {k}: {v}" for k, v in sorted(self.counts.items())]
+        if self.ignored:
+            out.append(f"# ignored: {self.ignored} plate lines from *_gui_* harvest tables")
+        return out
+
+
+HARVEST_TAG = re.compile(r"\{names/[a-z]+_gui_[^}]*\}$")
+
+
+def _strip_harvest(plates: dict[str, Row]) -> tuple[dict[str, Row], int]:
+    """Drop plate-comment lines that FTM150ApplyNames wrote from a GUI harvest table; drop plates left empty."""
+    out, n = {}, 0
+    for k, r in plates.items():
+        lines = r.extra.split("\n")
+        keep = [x for x in lines if not HARVEST_TAG.search(x)]
+        n += len(lines) - len(keep)
+        if keep:
+            out[k] = r._replace(extra="\n".join(keep))
+    return out, n
 
 
 # Fields compared per kind (source types are not compared: rebuilt names are IMPORTED, GUI names USER_DEFINED).
@@ -254,6 +278,8 @@ def compare(a_state, b_state) -> Report:
     rep = Report()
     for kind in KINDS:
         a, b = a_state.get(kind, {}), b_state.get(kind, {})
+        if kind == "plate":
+            b, rep.ignored = _strip_harvest(b)
         for k in sorted(a.keys() - b.keys()):
             r = a[k]
             rep.add(f"{kind} missing", f"{kind} {k} missing in rebuild ({_desc(r)})")

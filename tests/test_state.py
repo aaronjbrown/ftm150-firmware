@@ -136,3 +136,21 @@ def test_harvest_baseline_excludes_what_the_rebuild_reproduces(tmp_path):
     s = state.load_state(_write(tmp_path, "s.tsv", BASE))
     base = state.load_state(_write(tmp_path, "b.tsv", BASE.replace("USER_DEFINED", "IMPORTED")))
     assert state.harvest(s, [], "main", date="d", baseline=base) == []
+
+
+def test_compare_ignores_plate_lines_from_the_harvest_table(tmp_path):
+    a = state.load_state(_write(tmp_path, "a.tsv", BASE))
+    rebuilt = BASE + "plate\t000393d4\t\t\t\t[I] harvested from GUI 2026-11-15 {names/main_gui_harvest.tsv}\n"
+    rebuilt = rebuilt.replace("second\\tline", "second\\tline\\n[I] harvested from GUI d {names/main_gui_harvest.tsv}")
+    b = state.load_state(_write(tmp_path, "b.tsv", rebuilt))
+    r = state.compare(a, b)
+    assert r.ok, r.differences
+    assert r.ignored == 2
+
+
+def test_harvest_keeps_type_of_relabel_target(tmp_path):
+    extra = "data\t00030238\tg_wx_rec_a\t\tvfo_record_t\t16\n"
+    s = state.load_state(_write(tmp_path, "s.tsv", BASE + EXTRA + extra))
+    spec = _write(tmp_path, "main_types.spec", "relabel 00030238 g_special_rec_a g_wx_rec_a\n")
+    rows = state.harvest(s, [], "main", date="d", relabels=state.spec_relabels([spec]))
+    assert "main\t30238\tglobal\tg_wx_rec_a\tvfo_record_t\tI\tharvested from GUI d" in rows

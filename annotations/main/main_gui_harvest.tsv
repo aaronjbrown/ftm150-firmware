@@ -6,6 +6,10 @@ main	3017c	global	g_scratch_r0	vreg32_t	I	harvested from GUI 2026-11-15
 main	30180	global	g_scratch_r1	vreg32_t	I	harvested from GUI 2026-11-15
 main	30184	global	g_scratch_r2	vreg32_t	I	harvested from GUI 2026-11-15
 main	3018c	global	g_scratch_r4	vreg32_t	I	harvested from GUI 2026-11-15
+main	30238	global	g_wx_rec_a	vfo_record_t	I	harvested from GUI 2026-11-15
+main	30248	global	g_wx_rec_b	vfo_record_t	I	harvested from GUI 2026-11-15
+main	30278	global	g_aux_rec_a	vfo_record_t	I	harvested from GUI 2026-11-15
+main	30288	global	g_aux_rec_b	vfo_record_t	I	harvested from GUI 2026-11-15
 main	304f8	global	g_vfo_working_a	vfo_working_t	I	harvested from GUI 2026-11-15
 main	30508	global	g_vfo_working_b	vfo_working_t	I	harvested from GUI 2026-11-15
 main	386c1	global	g_lcd_text_cells	lcd_cell_t[16]	I	harvested from GUI 2026-11-15

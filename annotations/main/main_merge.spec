@@ -52,3 +52,7 @@ delabel fff84fe0 g_menu_scr_band_skip_lbl
 retype  fff830ef char[512] 512
 retype  fff851de byte[36] 36
 retype  00038bed vfo_record_t 16
+
+# clean-rebuild fix (2026-11-15): analysis puts a pointer at fff82401 inside the lower band-edge table, so
+# main_rA's bcd_freq_t[37] row cannot be created there (the same fix main_types.spec makes for fff82390)
+retype  fff823ff bcd_freq_t[37] 111
