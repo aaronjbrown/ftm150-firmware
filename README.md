@@ -74,8 +74,8 @@ directory if you use the Flatpak (see setup).
    python3 -I tools/rebuild.py --work work --ghidra "$GHIDRA_INSTALL_DIR"  # native Ghidra
    ```
    This checks the firmware hashes, decodes both files, analyses both images headless, creates the function list,
-   applies types and names, checks them, and exports a text bundle to `work/bundle/{main,sub}`. It takes about 20
-   minutes. `work/` is git-ignored.
+   applies types and names, checks them, and exports a text bundle to `work/bundle/{main,sub}`. It takes a few
+   minutes (about 2 on a desktop). `work/` is git-ignored.
 6. **Open** `work/ghidra/ftm150_main.gpr` or `work/ghidra/ftm150_sub.gpr` in Ghidra, or grep `work/bundle/`.
 
 ## Contributing

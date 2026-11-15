@@ -109,7 +109,7 @@ python3 -I tools/privacy_scan.py                                    # privacy sc
 python3 -I -m pytest tests -q                                       # unit tests
 ruff check .                                                        # lint
 python3 -I tools/rebuild.py --work work --flatpak --dry-run         # print the Ghidra commands
-python3 -I tools/rebuild.py --work work --flatpak                   # full rebuild (~20 min)
+python3 -I tools/rebuild.py --work work --flatpak                   # full rebuild (a few minutes)
 python3 -I tools/rebuild.py --work work --flatpak --steps names,check,export   # re-apply after a TSV edit
 ```
 

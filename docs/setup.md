@@ -1,10 +1,12 @@
 # Setting up and rebuilding the Ghidra projects
 
 This guide takes you from a fresh clone to the two named, typed Ghidra projects (MAIN and SUB) that the annotations
-describe. The rebuild runs headless and takes about 20 minutes. After that, the inner loop (edit a table, re-apply,
-check) takes a few minutes.
+describe. The rebuild runs headless and takes a few minutes (about 2 minutes for both images on a desktop). After
+that, the inner loop (edit a table, re-apply, check) takes a few minutes too.
 
-All commands run from the root of your clone. Example paths use `~/ftm150-work` and similar; pick your own.
+The commands are written to run from the root of your clone, but they work just as well with absolute paths instead
+of a `cd` (e.g. `python3 -I ~/ftm150-firmware/tools/rebuild.py --work ~/ftm150-work …`). Example paths use
+`~/ftm150-work` and similar; pick your own.
 
 ## 1. What you need
 
@@ -76,8 +78,8 @@ Headless Ghidra uses the same user settings directory as the GUI, so the extensi
 
 The firmware is not in this repo. Download it from Yaesu:
 
-1. Go to Yaesu's FTM-150 product page (the URL is `download_page` in [`firmware.lock`](../firmware.lock)) and open
-   **Files/Downloads**.
+1. Go to Yaesu's site (`download_page` in [`firmware.lock`](../firmware.lock) records only the home page), then the
+   FTM-150 product page, then **Files/Downloads**.
 2. Download the **FTM-150 EXP firmware update** (`FTM-150_EXP_Firmware_Update_202504.zip`). Read Yaesu's notes; the
    files are for personal use.
 3. Unzip it. It contains `FTM-150_MAIN_EXP_V0103.SFL` and `FTM-150_SUB_V0102.SFL`.
@@ -125,7 +127,14 @@ For MAIN it writes `…FFF80000.flash.bin` (the exact flash, code byte-swapped p
 `…FFF80000.ghidra.bin` (code words un-swapped into fetch order; this is what Ghidra imports). For SUB it writes
 `…FFE00000.flash.bin`. See [01 Firmware files](writeup/01-firmware-files.md) for why.
 
-For contributing you also want the test tools: `python3 -m pip install pytest ruff`.
+For contributing, and for the checks in §8, install the test tools into the same venv now:
+
+```bash
+python3 -m pip install pytest ruff
+```
+
+Decoding into `<work>/images/` beforehand with the commands above is fine: `rebuild.py` re-verifies the image hashes
+against `firmware.lock` and skips the `decode` step for an image that is already there and matches.
 
 ## 6. The rebuild
 
@@ -139,13 +148,16 @@ python3 -I tools/rebuild.py --work work --ghidra "$GHIDRA_INSTALL_DIR"  # native
 `--ghidra` falls back to `$GHIDRA_INSTALL_DIR` when it is not given. Add `--dry-run` to print the Ghidra command lines
 without running anything.
 
+`--work` may be any directory, including an absolute path outside the clone, e.g. `--work ~/ftm150-work`. The
+examples use `work`, which is `work/` in your clone.
+
 The full command line:
 
 ```text
 rebuild.py --work DIR [--firmware DIR] (--flatpak | --ghidra GHIDRA_INSTALL_DIR)
            [--programs main,sub] [--steps STEP,…] [--force] [--dry-run]
 rebuild.py --apply-to PROJECT_DIR PROJECT_NAME --program {main,sub}
-           (--flatpak | --ghidra DIR) [--steps …] [--dry-run]
+           (--flatpak | --ghidra DIR) [--work DIR] [--steps …] [--dry-run]
 rebuild.py --compare REF_DIR --work DIR
 ```
 
@@ -161,7 +173,7 @@ The steps run in this order (the default is all of them):
 | `types` | One `FTM150ApplyTypes.java <spec>` per type spec, in `annotations/apply-order.toml` order |
 | `names` | One `FTM150ApplyNames.java <tsv…>` with every names table, in `apply-order.toml` order |
 | `check` | `FTM150CheckTypes.java` (read-only): every typed row against the project |
-| `export` | `FTM150ExportBundle.java <work>/bundle/<prog>`: the grep-friendly text bundle |
+| `export` | `FTM150ExportBundle.java <work>/bundle/<prog>`: the grep-friendly text bundle; then `FTM150ExportState.java <work>/state/<prog>_state.tsv`: the project state that `--compare` reads |
 
 `--steps` runs a subset, e.g. `--steps names,check,export` after editing a TSV, or `--steps types,names,check` after
 editing a type spec. `--programs sub` restricts the run to one image.
@@ -171,25 +183,28 @@ by accident. `--force` replaces only projects that `rebuild.py` created itself. 
 existing projects are updated in place.
 
 `--apply-to` applies the annotations to an existing project of your own (for example one you built by hand in the GUI)
-without importing or analysing; it accepts only `functions types names check export`. It refuses if a Ghidra process is
-running or a `.lock` file exists in the project dir.
+without importing or analysing; it accepts only `functions types names check export` (default: all but `export`). It
+refuses if a Ghidra process is running or a `.lock` file exists in the project dir. Its `--work DIR` holds only the
+logs and the export output; it defaults to `~/ftm150-apply`, so the logs go to `~/ftm150-apply/logs/<prog>-<step>.log`.
 
 ### The work dir
 
 | Path | Contents |
 |---|---|
 | `<work>/firmware/` | the two `.SFL` files (default for `--firmware`) |
-| `<work>/images/` | decoded images |
+| `<work>/images/` | decoded images, plus `NAME.blocks.json` per file (header, key, block map; written by the decoder) |
 | `<work>/ghidra/` | the projects `ftm150_main` and `ftm150_sub` (`.gpr` + `.rep/`) |
 | `<work>/bundle/{main,sub}/` | `functions.tsv`, `decomp.c`, `disasm.asm`, `strings.tsv`, `globals.tsv` |
+| `<work>/state/<prog>_state.tsv` | the project state written by the `export` step (`FTM150ExportState.java`) |
 | `<work>/logs/<prog>-<step>.log` | one Ghidra log per program and step |
+| `<work>/rebuild-created.txt` | the projects `rebuild.py` created in this work dir; `--force` replaces only those |
 
 Everything under `work/` is git-ignored. None of it may be committed or published: it is derived from Yaesu's firmware.
 
 ### How long it takes
 
-About 20 minutes for both images on a current desktop, most of it auto-analysis in the `import` step. The apply steps
-take a few minutes. If a step fails, read its log in `<work>/logs/`; Ghidra script output appears there as
+A few minutes: about 2 minutes for both images on a desktop (MAIN about 35 s, SUB about 40 s of Ghidra, plus
+decoding), most of it auto-analysis in the `import` step. The apply steps alone take less. If a step fails, read its log in `<work>/logs/`; Ghidra script output appears there as
 `INFO  <Script>.java> …`.
 
 ## 7. Opening the projects in the GUI
@@ -215,7 +230,9 @@ python3 -I tools/names_check.py
 python3 -I tools/privacy_scan.py
 ```
 
-All three need no firmware and are what CI runs.
+All three need no firmware and are what CI runs. Run them in the venv from §5, which has pytest. On success, pytest
+reports every test passed, `names_check.py` prints its summary (`… files, … named rows, 0 errors, 0 warnings`) and
+exits 0, and `privacy_scan.py` prints nothing and exits 0.
 
 ## 9. Troubleshooting
 
@@ -251,6 +268,9 @@ add `-Dapplication.settingsdir=$HOME/rx-test/config` to `JAVA_TOOL_OPTIONS`, and
 `rx-test/config/ghidra/ghidra_12.1.3_FLATPAK/Extensions/` (the version directory name differs for native Ghidra).
 `--env=XDG_CONFIG_HOME=…` does **not** work under the Flatpak, because the Flatpak overrides it.
 [`tools/regress/regress.sh`](../tools/regress/regress.sh) uses this to compare extension builds on both images.
+
+**A `venv/` directory in a clone.** It is a contributor's local virtual environment, not part of the repo, and is
+git-ignored. Create your own (§5); it can live inside the clone or anywhere else.
 
 **Wrong hash.** You have a different firmware version or region. The annotations do not apply to it. Check the file
 names and the hashes in §4.
