@@ -1,8 +1,6 @@
 # 8. How this was done: tooling, numbers and lessons
 
-This chapter is for people who want to continue the work, or repeat it on another firmware. It records the
-pipeline, the decompiler fixes that made the results trustworthy, how the naming was parallelised, and what went
-wrong along the way.
+This chapter is for people who want to continue the work, or repeat it on another firmware. It records the pipeline, the decompiler fixes that made the results trustworthy, how the naming was parallelised, and what went wrong along the way.
 
 ## 8.1 The pipeline
 
@@ -13,41 +11,27 @@ annotations/*.spec ──FTM150ApplyTypes──▶  typed projects
 annotations/*.tsv  ──FTM150ApplyNames──▶  named projects  ──FTM150ExportBundle──▶  text bundle
 ```
 
-- **Decoding.** The `.SFL` decoder started from `decode.py` in the `sparerib` project (MIT) and grew key recovery,
-  checksum verification and MAIN's code/data un-swapping ([chapter 1](01-firmware-files.md)). It now lives in the
-  `yaesu-sfl` repo.
-- **Analysis.** Two headless passes per image: (1) import, seed and analyse; (2) create functions for unreferenced
-  code (`FTM150OrphanFunctions`), fix signatures (`FTM150FixSignatures`) and export. `EnableParamId.java` turns on
-  Decompiler Parameter ID, which is off by default for this language.
-- **Annotations as source.** Names, types and function-entry fixes are text in `annotations/`, applied by scripts.
-  Names are written with source type `IMPORTED`, so re-runs update them but **never overwrite a name a person typed
-  in the GUI**. Plate comments carry the `[C]`/`[I]` tag and the source table.
-- **The text bundle.** `FTM150ExportBundle` writes grep-friendly files: `functions.tsv`, `decomp.c`, `disasm.asm`,
-  `strings.tsv` and `globals.tsv`. Every function starts with a `//@@ FUNC <entry> <name>` marker. Most of the
-  analysis, by people and by agents, was done on this bundle rather than in the GUI.
+- **Decoding.** The Node.js decoder in the `sparerib` project did not decode these files, but it showed the idea: the payload is S-record text under a repeating additive key. A new Python decoder was written for this project and grew key recovery, checksum verification and MAIN's code/data un-swapping ([chapter 1](01-firmware-files.md)). It now lives in the [`yaesu-sfl`](https://github.com/aaronjbrown/yaesu-sfl) repo (GPL-3.0-or-later).
+- **Analysis.** Two headless passes per image: (1) import, seed and analyse; (2) create functions for unreferenced code (`FTM150OrphanFunctions`), fix signatures (`FTM150FixSignatures`) and export. `EnableParamId.java` turns on Decompiler Parameter ID, which is off by default for this language.
+- **Annotations as source.** Names, types and function-entry fixes are text in `annotations/`, applied by scripts. Names are written with source type `IMPORTED`, so re-runs update them but **never overwrite a name a person typed in the GUI**. Plate comments carry the `[C]`/`[I]` tag and the source table.
+- **The text bundle.** `FTM150ExportBundle` writes grep-friendly files: `functions.tsv`, `decomp.c`, `disasm.asm`, `strings.tsv` and `globals.tsv`. Every function starts with a `//@@ FUNC <entry> <name>` marker. Most of the analysis, by people and by agents, was done on this bundle rather than in the GUI.
 
-`tools/rebuild.py` runs the whole chain in one command; see [`../setup.md`](../setup.md) and
-[`../workflow.md`](../workflow.md).
+`tools/rebuild.py` runs the whole chain in one command; see [`../setup.md`](../setup.md) and [`../workflow.md`](../workflow.md).
 
 ## 8.2 Fixing the decompiler first
 
-The RX processor module (Tim--- `rx-proc-ghidra`) decoded nearly every instruction, but its p-code semantics and
-calling convention had bugs that made the decompiler print **plausible but wrong C**: comparisons against
-truncated constants, phantom peripheral writes, inverted conditional moves, phantom arguments. For reverse
-engineering that is worse than an obvious failure. The guiding question for every fix was: *does the decompiler's
-C now mean what the CPU does?* Every encoding claim was checked against binutils' `rx-decode.opc`.
+The RX processor module (Tim--- `rx-proc-ghidra`) decoded nearly every instruction, but its p-code semantics and calling convention had bugs that made the decompiler print **plausible but wrong C**: comparisons against truncated constants, phantom peripheral writes, inverted conditional moves, phantom arguments. For reverse engineering that is worse than an obvious failure. The guiding question for every fix was: *does the decompiler's C now mean what the CPU does?* Every encoding claim was checked against binutils' `rx-decode.opc`.
 
-The fixes are on branch `rx-gap-fixes` of the fork: 18 commits, each green on the fork's own test suite (vector
-tests, both languages). The design, plan and regression numbers are in [`../notes/rx-extension/`](../notes/rx-extension/).
+The fixes are in the fork: 18 commits, each green on the fork's own test suite (vector tests, both languages). The design, plan and regression numbers are in [`../notes/rx-extension/`](../notes/rx-extension/).
 
-| Defect | Effect before the fix |
-|---|---|
+| Defect                                                               | Effect before the fix                                                        |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | register-register compares, masks and arithmetic truncated to a byte | wrong constants and masks (193 MAIN / 510 SUB functions use such operations) |
-| `SCcnd.L` decoded as a memory store | wrong boolean results, fake peripheral writes |
-| R15 treated as an argument register | a phantom 5th argument `in_R15` on SUB calls |
-| `RTSD #imm,Rd-Rd2` frame size computed from register values | stack-depth artifacts |
-| `SHAR` flags, `SUNTIL`/`SWHILE`, `XCHG` memory forms, `STNZ`/`STZ` | various wrong semantics or decodes |
-| no big-endian-data language | MAIN data read little-endian; fixed by the new `rx62t:BE:32:default` |
+| `SCcnd.L` decoded as a memory store                                  | wrong boolean results, fake peripheral writes                                |
+| R15 treated as an argument register                                  | a phantom 5th argument `in_R15` on SUB calls                                 |
+| `RTSD #imm,Rd-Rd2` frame size computed from register values          | stack-depth artifacts                                                        |
+| `SHAR` flags, `SUNTIL`/`SWHILE`, `XCHG` memory forms, `STNZ`/`STZ`   | various wrong semantics or decodes                                           |
+| no big-endian-data language                                          | MAIN data read little-endian; fixed by the new `rx62t:BE:32:default`         |
 
 Whole-firmware regression, old module (MAIN loaded little-endian) against the fixed one: **C**
 
@@ -58,37 +42,29 @@ Whole-firmware regression, old module (MAIN loaded little-endian) against the fi
 | all `in_*` / `unaff_*` artifacts | 23 | 10 | 4,163 | 334 |
 | "Removing unreachable block" warnings | 625 | 142 | 655 | 36 |
 
-MAIN's disassembly is identical (0 of 74,485 addresses differ). SUB differs at 3 addresses, all intended
-(`STNZ` → `STZ`). **C** One bogus MAIN function in the `FF` fill, seeded from the linker table, disappeared.
+MAIN's disassembly is identical (0 of 74,485 addresses differ). SUB differs at 3 addresses, all intended (`STNZ` → `STZ`). **C** One bogus MAIN function in the `FF` fill, seeded from the linker table, disappeared.
 
-Still open: 142 unreachable-block warnings in 9 MAIN dispatcher functions (the MAIN fffb3dae family), and SUB's
-remaining `in_stack_*` / `in_R15`, which are mostly tables decoded as code (a seeding issue).
+Still open: 142 unreachable-block warnings in 9 MAIN dispatcher functions (the MAIN fffb3dae family), and SUB's remaining `in_stack_*` / `in_R15`, which are mostly tables decoded as code (a seeding issue).
 
-**Practical consequence.** Anything concluded from an older, unfixed export that rests on register compares,
-masks, booleans or 5+-argument calls must be re-checked. The notes in this repo were made with the fixed module.
+**Practical consequence.** Anything concluded from an older, unfixed export that rests on register compares, masks, booleans or 5+-argument calls must be re-checked. The notes in this repo were made with the fixed module.
 
 ## 8.3 Parallel naming with agents
 
-All naming was done by **many agents in parallel, each with an explicit ownership boundary**, followed by a single
-writer that applied the results. The briefs are in [`../../agents/`](../../agents/).
+All naming was done by **many agents in parallel, each with an explicit ownership boundary**, followed by a single writer that applied the results. The briefs are in [`../../agents/`](../../agents/).
 
-| Round | Agents | Boundary | Output |
-|---|---|---|---|
-| topics | one per topic | core, EEPROM, settings, backup/link, SD writer | topic tables and findings |
-| ranges | 13 (MAIN A–F, SUB S1–S7) | an address range each | every remaining `FUN_` named |
-| variables | 8 (MAIN MA–MC, SUB SA–SE) | a RAM or ROM window each | `DAT_`/`PTR_` names and type fragments |
-| open items | 3 (OA, OB, OC) | a list of questions each | answers, new rows, type fixes |
+| Round      | Agents                    | Boundary                                       | Output                                 |
+| ---------- | ------------------------- | ---------------------------------------------- | -------------------------------------- |
+| topics     | one per topic             | core, EEPROM, settings, backup/link, SD writer | topic tables and findings              |
+| ranges     | 13 (MAIN A–F, SUB S1–S7)  | an address range each                          | every remaining `FUN_` named           |
+| variables  | 8 (MAIN MA–MC, SUB SA–SE) | a RAM or ROM window each                       | `DAT_`/`PTR_` names and type fragments |
+| open items | 3 (OA, OB, OC)            | a list of questions each                       | answers, new rows, type fixes          |
 
 **The rules that made it work:**
 
-- Agents read **only the text bundle**, never the Ghidra projects, and emit TSV rows. Exactly one writer applies
-  them, with Ghidra closed.
+- Agents read **only the text bundle**, never the Ghidra projects, and emit TSV rows. Exactly one writer applies them, with Ghidra closed.
 - Each agent has an explicit boundary (a topic or an address range) and must not name anything outside it.
-- Agents **append results incrementally**. A usage limit once stopped all 13 range agents before any of them had
-  written anything; incremental output is cheap insurance.
-- `tools/names_check.py` catches malformed rows, non-entry addresses and clashes between tables. Clashes are
-  settled by reading the disassembly; the losing row is kept as `#dup-resolved` and its text survives in the
-  winner's comment.
+- Agents **append results incrementally**. A usage limit once stopped all 13 range agents before any of them had written anything; incremental output is cheap insurance.
+- `tools/names_check.py` catches malformed rows, non-entry addresses and clashes between tables. Clashes are settled by reading the disassembly; the losing row is kept as `#dup-resolved` and its text survives in the winner's comment.
 
 The result, as of 2026-11-15: **C**
 
@@ -103,42 +79,31 @@ The result, as of 2026-11-15: **C**
 
 Another 1,019 SUB ROM addresses are pointer targets inside glyph bitmaps and are deliberately left unnamed.
 
-**Quality.** 30–60 % of function names per range are `I`. The agents aimed for full coverage, so an opaque function
-gets a subsystem prefix and its address rather than a guess. A cross-check caught real factual errors, for example:
+**Quality.** 30–60 % of function names per range are `I`. The agents aimed for full coverage, so an opaque function gets a subsystem prefix and its address rather than a guess. A cross-check caught real factual errors, for example:
 
 - MAIN fff90555 is a PC/SCI1 probe, not a handshake with SUB;
 - SUB ffe7347a is a one-shot timer ISR, not a periodic tick;
 - SUB ffe43ca1 enters deep standby; it does not set up pins;
 - a restore does **not** carry over RF alignment.
 
-Expect such errors at boundaries (ISRs, power functions, RAM mirrors), and verify disputed roles in the
-disassembly.
+Expect such errors at boundaries (ISRs, power functions, RAM mirrors), and verify disputed roles in the disassembly.
 
 ## 8.4 Lessons and gotchas
 
 **Ghidra and Flatpak**
 
-- Flatpak Ghidra cannot see `/tmp`. Everything passed to headless scripts must be under `$HOME`, and project paths
-  must have no `.`-prefixed elements.
+- Flatpak Ghidra cannot see `/tmp`. Everything passed to headless scripts must be under `$HOME`, and project paths must have no `.`-prefixed elements.
 - Run headless with `JAVA_TOOL_OPTIONS=-XX:-UsePerfData` while a GUI is open, or a JVM lock warning lands on stdout.
-- **One writer per project.** Check for a running Ghidra (`ps -eo args | grep '[g]hidraRun'`; `pgrep -f ghidra`
-  matches its own command line) and for `*.lock` files before any write.
-- To test a modified extension without touching the installed one, pass `-Dapplication.settingsdir=<dir>/config`.
-  `XDG_CONFIG_HOME` does not work under Flatpak.
-- **Never keep an extension backup inside the extension.** Ghidra loads every `.ldefs` under `data/`, so a backup
-  copy there redefined `rx62t:LE` and the old, unfixed language could win.
+- **One writer per project.** Check for a running Ghidra (`ps -eo args | grep '[g]hidraRun'`; `pgrep -f ghidra` matches its own command line) and for `*.lock` files before any write.
+- To test a modified extension without touching the installed one, pass `-Dapplication.settingsdir=<dir>/config`. `XDG_CONFIG_HOME` does not work under Flatpak.
+- **Never keep an extension backup inside the extension.** Ghidra loads every `.ldefs` under `data/`, so a backup copy there redefined `rx62t:LE` and the old, unfixed language could win.
 
 **Reading this firmware**
 
-- MAIN `0x3017C`–`0x30187` are compiler temporaries, not globals. `g_band_ofs` is the dword at `0x30188`; its low
-  byte `0x3018B` is the per-band offset.
-- The decompiler hides many return values in SUB's FS code (functions shown as `void` that return in R1), and in
-  MAIN range D it sometimes drops a `return` after an `if`. Check the disassembly when control flow or a return
-  value matters.
-- MAIN LCD text is sometimes ASCII − 0x1D, and menu strings are drawn by index. Search for file names and magic
-  values instead.
+- MAIN `0x3017C`–`0x30187` are compiler temporaries, not globals. `g_band_ofs` is the dword at `0x30188`; its low byte `0x3018B` is the per-band offset.
+- The decompiler hides many return values in SUB's FS code (functions shown as `void` that return in R1), and in MAIN range D it sometimes drops a `return` after an `if`. Check the disassembly when control flow or a return value matters.
+- MAIN LCD text is sometimes ASCII − 0x1D, and menu strings are drawn by index. Search for file names and magic values instead.
 - Firmware-only evidence is not radio testing. A **C** here means "seen in code or data", not "tested on a radio".
 
-Evidence: [../notes/rx-extension/regression.md](../notes/rx-extension/regression.md),
-[../notes/rx-extension/design.md](../notes/rx-extension/design.md), [../notes/README.md](../notes/README.md) ·
+Evidence: [../notes/rx-extension/regression.md](../notes/rx-extension/regression.md), [../notes/rx-extension/design.md](../notes/rx-extension/design.md), [../notes/README.md](../notes/README.md) ·
 Open questions: [../open-questions.md](../open-questions.md) #1–#3 (the decompiler items)

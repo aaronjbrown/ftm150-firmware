@@ -1,7 +1,6 @@
 # Names-table spec (input to ghidra_scripts/FTM150ApplyNames.java)
 
-One TSV per topic: `annotations/<prog>/<topic>.tsv`. UTF-8, tab-separated, first line is the header below,
-`#` lines are comments. Columns:
+One TSV per topic: `annotations/<prog>/<topic>.tsv`. UTF-8, tab-separated, first line is the header below, `#` lines are comments. Columns:
 
 ```
 program	address	kind	name	type	confidence	comment
@@ -24,14 +23,10 @@ Rules:
 
 ### `local` rows (function-local labels)
 
-A `local` row names a code address **inside** a function body, such as a loop head or an error exit. The `name` column
-holds only the label (`entry_invalid`), not `function::label`. FTM150ApplyNames creates the label in the namespace of
-the function whose body contains the address, so Ghidra shows it as `medit_parse_rx_freq::entry_invalid`, and it
-follows the function when the function is renamed. `type` stays empty. The comment becomes the plate comment at the
-label, like every other row.
+A `local` row names a code address **inside** a function body, such as a loop head or an error exit. The `name` column holds only the label (`entry_invalid`), not `function::label`. FTM150ApplyNames creates the label in the namespace of the function whose body contains the address, so Ghidra shows it as `medit_parse_rx_freq::entry_invalid`, and it
+follows the function when the function is renamed. `type` stays empty. The comment becomes the plate comment at the label, like every other row.
 
-`names_check.py` checks that the address lies inside a function body listed in `annotations/<prog>/functions.tsv`.
-The same label name may appear in different functions, but only once per function.
+`names_check.py` checks that the address lies inside a function body listed in `annotations/<prog>/functions.tsv`. The same label name may appear in different functions, but only once per function.
 
 ```
 main	fffa111a	local	entry_invalid		I	(example) label inside medit_parse_rx_freq

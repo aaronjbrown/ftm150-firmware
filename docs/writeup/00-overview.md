@@ -1,29 +1,19 @@
 # 0. Overview: how the FTM-150 firmware is organised
 
-This write-up explains what is known about the firmware of the Yaesu FTM-150, a dual-band FM mobile transceiver
-(model code `AH086`). It covers the two firmware images in Yaesu's public update package, **MAIN V01.03** and
-**SUB V01.02**. Other versions are not covered, and the repo's tooling refuses them by hash.
+This write-up explains what is known about the firmware of the Yaesu FTM-150, a dual-band FM mobile transceiver (model code `AH086`). It covers the two firmware images in Yaesu's public update package, **MAIN V01.03** and **SUB V01.02**. Other versions are not covered, and the repo's tooling refuses them by hash.
 
-You do not need Ghidra to read it. Each chapter gives the architecture in prose and tables, and links to the
-evidence notes in [`../notes/`](../notes/), which hold the address-level detail.
+You do not need Ghidra to read it. Each chapter gives the architecture in prose and tables, and links to the evidence notes in [`../notes/`](../notes/), which hold the address-level detail.
 
 ## How to read the tags and citations
 
 - **C** (confirmed): seen directly in code or in ROM data.
 - **I** (inferred): reasoned from the evidence but not seen directly. Treat these as hypotheses.
-- `MAIN fffad8d2` is an address in the MAIN image (big-endian, flash at `FFF80000`). `SUB ffe6861a` is an address
-  in the SUB image (little-endian, flash at `FFE00000`). RAM and peripheral addresses are written as plain hex
-  (`0x393CC`). They always belong to the CPU the paragraph is about.
-- Function names are the ones in [`annotations/`](../../annotations/). A name whose annotation row is tagged `I` is
-  a guess about the function's role, even when the paragraph around it is **C**.
+- `MAIN fffad8d2` is an address in the MAIN image (big-endian, flash at `FFF80000`). `SUB ffe6861a` is an address in the SUB image (little-endian, flash at `FFE00000`). RAM and peripheral addresses are written as plain hex (`0x393CC`). They always belong to the CPU the paragraph is about.
+- Function names are the ones in [`annotations/`](../../annotations/). A name whose annotation row is tagged `I` is a guess about the function's role, even when the paragraph around it is **C**.
 
 ## The radio in one paragraph
 
-The FTM-150 has **two Renesas RX microcontrollers**. **MAIN** runs the radio: frequencies, the two PLL
-synthesisers, tones, keys, menus, the settings EEPROM and the external data port. **SUB** runs the front panel and
-the storage. It drives the LCD, scans the panel keys and encoders, and runs the SD card, the Bluetooth module, the
-USB port and the voice recorder. The two talk over a 500 kbit/s serial link. MAIN sends the screen content and
-file requests. SUB sends back key, encoder and SD status. **C** (see chapters 5 and 6.)
+The FTM-150 has **two Renesas RX microcontrollers**. **MAIN** runs the radio: frequencies, the two PLL synthesisers, tones, keys, menus, the settings EEPROM and the external data port. **SUB** runs the front panel and the storage. It drives the LCD, scans the panel keys and encoders, and runs the SD card, the Bluetooth module, the USB port and the voice recorder. The two talk over a 500 kbit/s serial link. MAIN sends the screen content and file requests. SUB sends back key, encoder and SD status. **C** (see chapters 5 and 6.)
 
 | | MAIN | SUB |
 |---|---|---|
@@ -61,23 +51,14 @@ The address ranges below are the ones the naming work was split into. Each has i
 | `ffe73000`–`ffe8efff` (S3–S6) | LCD screen renderers, software clock, C library | 6 | [sub_rS3](../notes/sub_rS3.md) … [sub_rS6](../notes/sub_rS6.md) |
 | `ffe8f000`–end (S7) | soft-double runtime routines and 199 `RTE` vector stubs | 6 | [sub_core](../notes/sub_core.md) |
 
-Variables and types have their own notes: MAIN [main_types](../notes/main_types.md),
-[main_vMA](../notes/main_vMA.md); SUB [sub_vSA](../notes/sub_vSA.md) … [sub_vSE](../notes/sub_vSE.md). The last
-round of open items is in [open_OA](../notes/open_OA.md), [open_OB](../notes/open_OB.md) and
-[open_OC](../notes/open_OC.md).
+Variables and types have their own notes: MAIN [main_types](../notes/main_types.md), [main_vMA](../notes/main_vMA.md); SUB [sub_vSA](../notes/sub_vSA.md) … [sub_vSE](../notes/sub_vSE.md). The last round of open items is in [open_OA](../notes/open_OA.md), [open_OB](../notes/open_OB.md) and [open_OC](../notes/open_OC.md).
 
 ## The two headline answers
 
 The original question was about backups. Two answers came out of it, and both are now well supported.
 
-1. **Where the settings live.** Every setting and channel is in **one external I2C EEPROM** on MAIN, bit-banged in
-   software. Neither CPU stores settings in its own flash. Most changes are written straight away. One 128-byte
-   operating-state block is written back only at power-off or power-fail. **C** See
-   [chapter 4](04-settings-storage.md).
-2. **How a backup reaches the SD card.** MAIN reads the EEPROM in 128-byte blocks and streams them over the link,
-   four blocks per 512-byte job, as hex text (`bk_stream_next_group` MAIN fffad8d2). SUB decodes each job and
-   appends it to an open file with its own FAT library, through the on-chip SD host. The file is a raw EEPROM image
-   behind a 128-byte `AH086$` header. **C** See [chapter 7](07-sd-and-backup.md).
+1. **Where the settings live.** Every setting and channel is in **one external I2C EEPROM** on MAIN, bit-banged in software. Neither CPU stores settings in its own flash. Most changes are written straight away. One 128-byte operating-state block is written back only at power-off or power-fail. **C** See [chapter 4](04-settings-storage.md).
+2. **How a backup reaches the SD card.** MAIN reads the EEPROM in 128-byte blocks and streams them over the link, four blocks per 512-byte job, as hex text (`bk_stream_next_group` MAIN fffad8d2). SUB decodes each job and appends it to an open file with its own FAT library, through the on-chip SD host. The file is a raw EEPROM image behind a 128-byte `AH086$` header. **C** See [chapter 7](07-sd-and-backup.md).
 
 ## Reading guide
 
@@ -92,15 +73,11 @@ The original question was about backups. Two answers came out of it, and both ar
 | understand SD backups and the file system | [7. SD card and backup](07-sd-and-backup.md) |
 | know how this was done and what went wrong on the way | [8. Tooling and history](08-tooling-history.md) |
 
-The byte-level backup format (`CLNFTM150nn.dat` and friends) is not repeated here. It lives in the
-**ftm150-backup** repo. Chapter 7 gives a summary and the firmware evidence for it.
+The byte-level backup format (`CLNFTM150nn.dat` and friends) is not repeated here. It lives in the **ftm150-backup** repo. Chapter 7 gives a summary and the firmware evidence for it.
 
 ## How sure is any of this?
 
-Every function in both images has a name, but many names are inferred. Per range, 30–60 % of the function names
-are tagged `I`; MAIN ranges A and D are the least certain (113 of 194 and 115 of 195). An opaque function keeps
-its subsystem prefix and its address in the name, for example `disp_s24_draw_icon_afc4b6`. **Treat `I` names as
-hypotheses.** Confirming or correcting them is the most useful contribution you can make.
+Every function in both images has a name, but many names are inferred. Per range, 30–60 % of the function names are tagged `I`; MAIN ranges A and D are the least certain (113 of 194 and 115 of 195). An opaque function keeps its subsystem prefix and its address in the name, for example `disp_s24_draw_icon_afc4b6`. **Treat `I` names as hypotheses.** Confirming or correcting them is the most useful contribution you can make.
 
 Evidence: [../notes/README.md](../notes/README.md) (index of all notes) ·
 Open questions: [../open-questions.md](../open-questions.md)

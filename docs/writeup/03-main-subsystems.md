@@ -1,8 +1,6 @@
 # 3. MAIN subsystems
 
-MAIN's code was named in six address ranges, A to F, plus topic tables for the core, the EEPROM, settings and the
-backup/link code. This chapter walks through the radio features in the order a reader usually looks for them.
-Storage is in [chapter 4](04-settings-storage.md) and the link in [chapter 5](05-main-sub-link.md).
+MAIN's code was named in six address ranges, A to F, plus topic tables for the core, the EEPROM, settings and the backup/link code. This chapter walks through the radio features in the order a reader usually looks for them. Storage is in [chapter 4](04-settings-storage.md) and the link in [chapter 5](05-main-sub-link.md).
 
 ## 3.1 Range overview
 
@@ -26,12 +24,9 @@ Storage is in [chapter 4](04-settings-storage.md) and the link in [chapter 5](05
 | 1 | 1 MHz digit | 10 MHz digit |
 | 2 | 10 kHz digit | 100 kHz digit |
 
-`freq_bcd_cmp` (MAIN fff86abd) compares the 100 MHz digit, then bytes 1 and 2, and only then the whole first byte,
-so the fraction code breaks ties. **C** `vfo_step_freq` (MAIN fff873ae) and its neighbours do step and alignment
-arithmetic directly in BCD. **C**
+`freq_bcd_cmp` (MAIN fff86abd) compares the 100 MHz digit, then bytes 1 and 2, and only then the whole first byte, so the fraction code breaks ties. **C** `vfo_step_freq` (MAIN fff873ae) and its neighbours do step and alignment arithmetic directly in BCD. **C**
 
-**Five VFO bands.** The ROM tables `g_band_upper_freq_lut` (MAIN fff82390) and `g_band_lower_freq_lut`
-(MAIN fff823ff) hold 37 BCD frequencies each. Entries 32–36 are the RX band edges: **C** (ROM bytes)
+**Five VFO bands.** The ROM tables `g_band_upper_freq_lut` (MAIN fff82390) and `g_band_lower_freq_lut` (MAIN fff823ff) hold 37 BCD frequencies each. Entries 32–36 are the RX band edges: **C** (ROM bytes)
 
 | VFO band | Range (MHz) | Coverage |
 |---|---|---|
@@ -41,13 +36,9 @@ arithmetic directly in BCD. **C**
 | 3 | 400.000–550.000 | UHF, including 70 cm |
 | 4 | 550.000–999.995 | UHF-high |
 
-Entries 0–31 are TX windows: 16 for VHF and 16 for UHF, indexed by the low nibble of the region byte (EE `0xA0`).
-**C** (indexing in `vfo_load_band_limits` MAIN fff88615). Reading each pair as "wide TX / amateur TX" for one
-region jumper is an interpretation, **I**. Which entry the TX range check `vfo_freq_out_of_range` (MAIN fff88517)
-uses is not known, because its offset arrives in a register the decompiler loses. That is an open question.
+Entries 0–31 are TX windows: 16 for VHF and 16 for UHF, indexed by the low nibble of the region byte (EE `0xA0`). **C** (indexing in `vfo_load_band_limits` MAIN fff88615). Reading each pair as "wide TX / amateur TX" for one region jumper is an interpretation, **I**. Which entry the TX range check `vfo_freq_out_of_range` (MAIN fff88517) uses is not known, because its offset arrives in a register the decompiler loses. That is an open question.
 
-**Repeater shift and ARS.** `ars_auto_shift_lookup` (MAIN fff87c9e) applies the automatic repeater shift from a ROM
-table; the offset is stored in 50 kHz units. **C** (table and units)
+**Repeater shift and ARS.** `ars_auto_shift_lookup` (MAIN fff87c9e) applies the automatic repeater shift from a ROM table; the offset is stored in 50 kHz units. **C** (table and units)
 
 ## 3.3 Synthesiser and RF path
 
@@ -63,15 +54,11 @@ table; the offset is stored in 50 kHz units. **C** (table and units)
 
 ## 3.4 Per-band tasks, scan and band scope
 
-Each band has a task state machine, run from the 2 kHz tick (see [chapter 2](02-main-platform.md)): states 0 RX
-busy, 1 RX poll, 2 standby, 3 TX, 4 TX end, 5 idle (tables `g_task_band0_tbl` MAIN fff858fc and
-`g_task_band1_tbl` MAIN fff85914). **C** (table), **I** (the state names)
+Each band has a task state machine, run from the 2 kHz tick (see [chapter 2](02-main-platform.md)): states 0 RX busy, 1 RX poll, 2 standby, 3 TX, 4 TX end, 5 idle (tables `g_task_band0_tbl` MAIN fff858fc and `g_task_band1_tbl` MAIN fff85914). **C** (table), **I** (the state names)
 
-- **Scan**: `scan_vfo_begin` (MAIN fffa39d9) and `scan_stop` (MAIN fffa3a6d); per-band scan flags in `0x39834`
-  (bit 2 scanning, bit 3 direction); scan ticks dispatched by mode through ROM `fff85b38`. **C** (flags), **I** (names)
+- **Scan**: `scan_vfo_begin` (MAIN fffa39d9) and `scan_stop` (MAIN fffa3a6d); per-band scan flags in `0x39834` (bit 2 scanning, bit 3 direction); scan ticks dispatched by mode through ROM `fff85b38`. **C** (flags), **I** (names)
 - **Tone search** steps CTCSS 0–49 and DCS 0–103 (`tone_search_start` MAIN fffb38d2). **C**
-- **Band scope** ("BAND SCOPE" string at `fff82c68`): `scope_setup` (MAIN fff8e67f) and `scope_enter`
-  (MAIN fff9d82b); 121-byte RSSI and peak arrays per band, cursor centred at 60. **C** (data), **I** (most names)
+- **Band scope** ("BAND SCOPE" string at `fff82c68`): `scope_setup` (MAIN fff8e67f) and `scope_enter` (MAIN fff9d82b); 121-byte RSSI and peak arrays per band, cursor centred at 60. **C** (data), **I** (most names)
 - **PMG** (primary memory group) and its monitor sweep: up to five entries, see chapter 4. **C**
 
 ## 3.5 Keys, encoders and the UI event loop
@@ -84,13 +71,9 @@ Inputs arrive from three places. **C**
 | front microphone | measured by SUB, sent in frame bytes `0xD`/`0xE` (`mic_front_key_scan` MAIN fff92c3f) |
 | rear (body) microphone | MAIN ADC AN006/AN007 (`mic_rear_key_scan` MAIN fff93012) |
 
-Both microphones use a 5 × 5 resistor ladder decoded through ROM `fff8080d` into digits, A–D, `*`, `#`, UP/DWN and
-the P1–P4 keys. P1–P4 map through settings bytes `0x5F`–`0x62`, so **those four bytes are the P-key assignments**.
-**C**
+Both microphones use a 5 × 5 resistor ladder decoded through ROM `fff8080d` into digits, A–D, `*`, `#`, UP/DWN and the P1–P4 keys. P1–P4 map through settings bytes `0x5F`–`0x62`, so **those four bytes are the P-key assignments**. **C**
 
-Events collect in the bitmap `0x393FB` (key press, key hold, dial, PTT) and are dispatched by `ui_evt_poll`
-(MAIN fffa189d). Key presses go to `key_short_dispatch` (MAIN fff9a949) and then to a handler from
-`g_key_mode_handler_tbl` (MAIN fff85ac8), indexed by `mode × 7 + key`: **C**
+Events collect in the bitmap `0x393FB` (key press, key hold, dial, PTT) and are dispatched by `ui_evt_poll` (MAIN fffa189d). Key presses go to `key_short_dispatch` (MAIN fff9a949) and then to a handler from `g_key_mode_handler_tbl` (MAIN fff85ac8), indexed by `mode × 7 + key`: **C**
 
 | Mode | digit | key 0x11 | key 0x12 | V/M | hold 0x11 | hold 0x12 | hold digit |
 |---|---|---|---|---|---|---|---|
@@ -99,19 +82,13 @@ Events collect in the bitmap `0x393FB` (key press, key hold, dial, PTT) and are 
 | HOME | `key_err_beep` | `key_home_up` | `key_home_down` | `key_home_vm` | `key_home_nop` | `key_home_nop` | `key_err_beep` |
 | WX | `key_nop` | `key_wx_up` | `key_wx_down` | `key_wx_vm` | `key_wx_scan_hold_a` | `key_wx_scan_hold_b` | `key_nop` |
 
-Whether 0x11 is "up" and 0x12 "down" is **I** (it follows the step sign). Direct entry of a frequency or channel
-number is in `dent_start`/`dent_add_digit` (MAIN fff9c3e9/fff9c7e8). **C**
+Whether 0x11 is "up" and 0x12 "down" is **I** (it follows the step sign). Direct entry of a frequency or channel number is in `dent_start`/`dent_add_digit` (MAIN fff9c3e9/fff9c7e8). **C**
 
-The volume and squelch knobs change RAM levels (volume 0–31, squelch 0–16) and set the state-dirty bit, so these
-values are saved at power-off (chapter 4). **C**
+The volume and squelch knobs change RAM levels (volume 0–31, squelch 0–16) and set the state-dirty bit, so these values are saved at power-off (chapter 4). **C**
 
 ## 3.6 Memory channels, list and edit
 
-`mem_store_channel` (MAIN fffa165d) is the one store primitive: it writes the record, the name, the name layout
-word and the "used" cache byte. `mem_delete_channel` (MAIN fffa01cd) clears all four and fixes up the PMG list.
-**C** The memory-list UI (`memlist_*`, `medit_*`) has a small state machine: off, list, actions, field edit,
-paste/confirm. **C** Some list actions are gated by bits in a SUB status frame, for a reason not yet known. **C**
-(gate), **I** (purpose)
+`mem_store_channel` (MAIN fffa165d) is the one store primitive: it writes the record, the name, the name layout word and the "used" cache byte. `mem_delete_channel` (MAIN fffa01cd) clears all four and fixes up the PMG list. **C** The memory-list UI (`memlist_*`, `medit_*`) has a small state machine: off, list, actions, field edit, paste/confirm. **C** Some list actions are gated by bits in a SUB status frame, for a reason not yet known. **C** (gate), **I** (purpose)
 
 ## 3.7 Tones, DTMF and beeps
 
@@ -135,16 +112,11 @@ Besides the EEPROM bus, MAIN bit-bangs two more I2C buses and one serial DAC. **
 | an audio IC at `0x30` | SDA P67, SCL P61 | `aic_write_reg` MAIN fff9a8b3 | **C** (bus), **I** (chip unidentified) |
 | 8-channel serial DAC (trims, biases) | PA1/P67/PD5, 4-bit channel + 8-bit value | `dac8_write` MAIN fff95e71 | **C** |
 
-Analogue monitors: S-meter and squelch from ADCs with calibration points in the alignment block; supply voltage
-(above 17 V → power off); PA temperature switches the fan on PA3. **C**
+Analogue monitors: S-meter and squelch from ADCs with calibration points in the alignment block; supply voltage (above 17 V → power off); PA temperature switches the fan on PA3. **C**
 
 ## 3.9 Service adjust mode
 
-Ten alignment items are dispatched from `g_adj_item_handler_tbl` (MAIN fff85b60) by `adj_item_dispatch`
-(MAIN fffa5911), with labels from ROM `fff81e71`: REFERENCE, TUNE, POWER, DEVIATION, DCS DEV, CTCSS DEV, SMETER,
-SQL, BATTERY, RF BIAS, ADCOFFSET. **C** Mapping each label to its handler relies on the order of both tables, so
-it is **I**, but strong for POWER (`adj_item2_tx_power` MAIN fffa5ac1). Every changing item ends by writing the
-alignment block EE `0x400`–`0x45F`, and nothing else writes it at runtime. **C**
+Ten alignment items are dispatched from `g_adj_item_handler_tbl` (MAIN fff85b60) by `adj_item_dispatch` (MAIN fffa5911), with labels from ROM `fff81e71`: REFERENCE, TUNE, POWER, DEVIATION, DCS DEV, CTCSS DEV, SMETER, SQL, BATTERY, RF BIAS, ADCOFFSET. **C** Mapping each label to its handler relies on the order of both tables, so it is **I**, but strong for POWER (`adj_item2_tx_power` MAIN fffa5ac1). Every changing item ends by writing the alignment block EE `0x400`–`0x45F`, and nothing else writes it at runtime. **C**
 
 ## 3.10 SET menu
 
@@ -157,15 +129,11 @@ Each of the 64 SET-menu items has four handlers in four ROM tables, all indexed 
 | `fff85fdc` | screen builder plus a flag word (plain list item or own sub-screen) |
 | `fff861dc` | value display |
 
-Item names are 19-byte strings from ROM `fff82c1c`. The handlers are named `menu_{chg,aux,scr,disp}_<item>`. The
-categories (DISPLAY, TX, RX, MEMORY, CONFIG, AUDIO, SIGNALING, SCAN, DATA, SD CARD, OPTION, RESET/CLONE) are drawn
-by SUB. **C** A table once thought to be per-item handlers, `fff85cdc`, is really a run of the link-state,
-PC-command, voice-unit and Bluetooth tables back to back. **C**
+Item names are 19-byte strings from ROM `fff82c1c`. The handlers are named `menu_{chg,aux,scr,disp}_<item>`. The categories (DISPLAY, TX, RX, MEMORY, CONFIG, AUDIO, SIGNALING, SCAN, DATA, SD CARD, OPTION, RESET/CLONE) are drawn by SUB. **C** A table once thought to be per-item handlers, `fff85cdc`, is really a run of the link-state, PC-command, voice-unit and Bluetooth tables back to back. **C**
 
 ## 3.11 FVS-2 voice unit and voice guide
 
-The optional FVS-2 unit is driven over a **bit-banged 1200 bit/s UART** on P21, one bit per TPU5 interrupt
-(`isr_tpu5_vu_tx_bit` MAIN fffaed17, `vu_tx_start` MAIN fffaedd7). Frames are `[cmd][args…][sum8]`. **C**
+The optional FVS-2 unit is driven over a **bit-banged 1200 bit/s UART** on P21, one bit per TPU5 interrupt (`isr_tpu5_vu_tx_bit` MAIN fffaed17, `vu_tx_start` MAIN fffaedd7). Frames are `[cmd][args…][sum8]`. **C**
 
 | Command | Meaning |
 |---|---|
@@ -174,25 +142,17 @@ The optional FVS-2 unit is driven over a **bit-banged 1200 bit/s UART** on P21, 
 | `83 xx` / `84 xx` | FREE memory / LAST-30-s memory: record, stop, play track n, stop play, clear |
 | `85 <vol>` | volume |
 
-The "sub" scheduler task is the voice unit's state machine (`vu_st1_idle` MAIN fffaf842). The voice guide builds
-announcements of band, channel, frequency digits and WX channel (`vg_build_announcement` MAIN fffaf126); the
-LANGUAGE setting selects a second word bank. **C** (frames), **I** (some function roles)
+The "sub" scheduler task is the voice unit's state machine (`vu_st1_idle` MAIN fffaf842). The voice guide builds announcements of band, channel, frequency digits and WX channel (`vg_build_announcement` MAIN fffaf126); the LANGUAGE setting selects a second word bank. **C** (frames), **I** (some function roles)
 
 ## 3.12 Bluetooth, through SUB
 
-The Bluetooth module is wired to SUB, not MAIN. MAIN's "main" scheduler task tracks it from status bytes in SUB's
-frames: boot, off, idle, connected, pairing (`bt_st3_connected` MAIN fffb0154, `bt_st4_pairing` MAIN fffb02e5).
-The paired-device list at `0x303C8` (8 × 28 bytes) lives **only in RAM**, is cleared at boot and refilled from SUB.
-It is not in the EEPROM, so it is not in any backup. **C**
+The Bluetooth module is wired to SUB, not MAIN. MAIN's "main" scheduler task tracks it from status bytes in SUB's frames: boot, off, idle, connected, pairing (`bt_st3_connected` MAIN fffb0154, `bt_st4_pairing` MAIN fffb02e5). The paired-device list at `0x303C8` (8 × 28 bytes) lives **only in RAM**, is cleared at boot and refilled from SUB. It is not in the EEPROM, so it is not in any backup. **C**
 
 ## 3.13 Display content for SUB
 
-MAIN decides everything that appears on the LCD. Ranges D and F build two 220-byte display frames (A and B) with
-frequencies, icons, menu text and popups; SUB only renders them. **C** The frame layout is in chapters 5 and 6.
+MAIN decides everything that appears on the LCD. Ranges D and F build two 220-byte display frames (A and B) with frequencies, icons, menu text and popups; SUB only renders them. **C** The frame layout is in chapters 5 and 6.
 
-Evidence: [../notes/main_rA.md](../notes/main_rA.md), [../notes/main_rB.md](../notes/main_rB.md),
-[../notes/main_rC.md](../notes/main_rC.md), [../notes/main_rD.md](../notes/main_rD.md),
-[../notes/main_rE.md](../notes/main_rE.md), [../notes/main_rF.md](../notes/main_rF.md),
+Evidence: [../notes/main_rA.md](../notes/main_rA.md), [../notes/main_rB.md](../notes/main_rB.md), [../notes/main_rC.md](../notes/main_rC.md), [../notes/main_rD.md](../notes/main_rD.md), [../notes/main_rE.md](../notes/main_rE.md), [../notes/main_rF.md](../notes/main_rF.md),
 [../notes/main_types.md](../notes/main_types.md), [../notes/open_OA.md](../notes/open_OA.md) ·
 Open questions: [../open-questions.md](../open-questions.md) #4 (`vfo_freq_out_of_range`), #8 (the `0x30`
 audio IC), #9 (the PLL part), #10 (the region nibble), #19 (every `I` name)

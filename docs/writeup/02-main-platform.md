@@ -4,21 +4,18 @@
 
 The service manual is not public, so the part number has to come from the code.
 
-| Evidence | Conclusion | Tag |
-|---|---|---|
-| `reset_entry` (MAIN fff80000) writes the **EXTB** register and FPSW | an RXv3 core with an FPU; EXTB exists only on RXv3 | **C** |
-| clock, mode, RTC, DAC, TPU, ADC and ICU register addresses (SCKCR `0x80020`, PLLCR `0x80028`, DPSBKR0 `0x8C2A0`, GRPBL0 `0x87630`, SLIBXR128 `0x87780`, …) | the RX65N / RX651 / RX72M / RX72N / RX66N register layout | **I** |
-| the set of populated interrupt vector slots | matches the RX65N-group vector list | **I** |
-| both together | an RXv3 member of that group: **RX66N / RX72N / RX72M** (RX671 also possible) | **I** |
+| Evidence                                                                                                                                                   | Conclusion                                                                    | Tag   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----- |
+| `reset_entry` (MAIN fff80000) writes the **EXTB** register and FPSW                                                                                        | an RXv3 core with an FPU; EXTB exists only on RXv3                            | **C** |
+| clock, mode, RTC, DAC, TPU, ADC and ICU register addresses (SCKCR `0x80020`, PLLCR `0x80028`, DPSBKR0 `0x8C2A0`, GRPBL0 `0x87630`, SLIBXR128 `0x87780`, …) | the RX65N / RX651 / RX72M / RX72N / RX66N register layout                     | **I** |
+| the set of populated interrupt vector slots                                                                                                                | matches the RX65N-group vector list                                           | **I** |
+| both together                                                                                                                                              | an RXv3 member of that group: **RX66N / RX72N / RX72M** (RX671 also possible) | **I** |
 
 The Ghidra language is still called `rx62t`; that is the module's name, not the chip.
 
 ## 2.2 Clocks and timers
 
-`clk_init` sets PLLCR = `0x1700` (× 12 from the main oscillator) and SCKCR = `0x22C22222` (all clocks = PLL ÷ 4).
-That gives ICLK = PCLK = **48 MHz from a 16 MHz crystal**. **C** The beep generator proves it: its pitch table
-holds Hz values (440, 523, 587 …), and the DDS increment Hz × `0x3EF` only produces those pitches at a sample rate
-of 48 MHz ÷ 2880 = 16,667 Hz, which is TPU3's setting. **C**
+`clk_init` sets PLLCR = `0x1700` (× 12 from the main oscillator) and SCKCR = `0x22C22222` (all clocks = PLL ÷ 4). That gives ICLK = PCLK = **48 MHz from a 16 MHz crystal**. **C** The beep generator proves it: its pitch table holds Hz values (440, 523, 587 …), and the DDS increment Hz × `0x3EF` only produces those pitches at a sample rate of 48 MHz ÷ 2880 = 16,667 Hz, which is TPU3's setting. **C**
 
 `tpu_init` (MAIN fff90ce8) sets up the timers:
 
@@ -31,17 +28,12 @@ of 48 MHz ÷ 2880 = 16,667 Hz, which is TPU3's setting. **C**
 | TPU4 | 4.8 kHz | – | configured but not started | **C** |
 | TPU5 | 1.2 kHz | `isr_tpu5_vu_tx_bit` MAIN fffaed17 | 1200 bit/s serial to the FVS-2 voice unit | **C** |
 
-No CMT, IWDT or WDT register is touched anywhere. **There is no watchdog refresh in the application.** A watchdog
-could only be running if the bootloader's option bytes start one, and the bootloader is not in the update.
-**C** (absence)
+No CMT, IWDT or WDT register is touched anywhere. **There is no watchdog refresh in the application.** A watchdog could only be running if the bootloader's option bytes start one, and the bootloader is not in the update. **C** (absence)
 
 ## 2.3 Boot sequence
 
-1. **`reset_entry`** (MAIN fff80000): user stack `0x1410`, interrupt stack `0x4410`, EXTB, INTB, FPSW; calls
-   `startup_init_sections`; sets PSW; calls `main`; a `BRK` follows in case `main` returns. **C**
-2. **`startup_init_sections`** (MAIN fffba41e) is the CC-RX `_INITSCT` routine. It clears `0x0004`–`0x040B` and
-   copies 4 bytes to `0x040C`. The C sections are tiny: **all application globals live at `0x30000`–`0x3FFFF`**,
-   which `main` zeroes itself. **C**
+1. **`reset_entry`** (MAIN fff80000): user stack `0x1410`, interrupt stack `0x4410`, EXTB, INTB, FPSW; calls `startup_init_sections`; sets PSW; calls `main`; a `BRK` follows in case `main` returns. **C**
+2. **`startup_init_sections`** (MAIN fffba41e) is the CC-RX `_INITSCT` routine. It clears `0x0004`–`0x040B` and copies 4 bytes to `0x040C`. The C sections are tiny: **all application globals live at `0x30000`–`0x3FFFF`**, which `main` zeroes itself. **C**
 3. **`main`** (MAIN fff8fda9), in order (**C** unless marked):
    - `clk_init`, module-stop release, RAM clear, port and ADC set-up;
    - supply checks: PC0 low → power off; supply ADC out of range → shutdown (**I** for the meaning);
@@ -50,8 +42,7 @@ could only be running if the bootloader's option bytes start one, and the bootlo
    - wait for the power key to be held, else return to standby;
    - SCI and TPU set-up, then the **link handshake with SUB**: up to 20 tries, shutdown if SUB never answers;
    - `pccmd_probe_at_boot` (MAIN fff90555): a probe of the PC/clone port on SCI1 (see [chapter 5](05-main-sub-link.md));
-   - `sys_init_and_run` (MAIN fff90069): DAC, interrupt enables, scheduler states, then `main_loop` forever, or the
-     PC-command loop `pccmd_mode_loop` (MAIN fff902c7) if the probe found a PC.
+   - `sys_init_and_run` (MAIN fff90069): DAC, interrupt enables, scheduler states, then `main_loop` forever, or the PC-command loop `pccmd_mode_loop` (MAIN fff902c7) if the probe found a PC.
 
 ## 2.4 The scheduler: a cooperative super-loop
 
@@ -73,9 +64,7 @@ audio_tick(); link_tick(); link_sm_poll();   /* link_sm_poll runs the link task 
 | link | `0x300E4` | `fff85cc8` (`g_link_state_handler_tbl`) | SD jobs over the MAIN↔SUB link | **C** |
 | band 0 / band 1 | `0x30164` / `0x30168` | `fff858fc` / `fff85914` | per-band RX busy, RX poll, standby, TX, TX end, idle | **C** |
 
-Each state machine has a setter by state number and one by pointer (for example `sched_set_link_state`
-MAIN fffabf9b). The band tasks run when the 2 kHz TPU2 interrupt counts their period down to zero and sets
-`g_sys_flags` bit 3 or bit 2. **C** There is no RTOS.
+Each state machine has a setter by state number and one by pointer (for example `sched_set_link_state` MAIN fffabf9b). The band tasks run when the 2 kHz TPU2 interrupt counts their period down to zero and sets `g_sys_flags` bit 3 or bit 2. **C** There is no RTOS.
 
 ## 2.5 Interrupts
 
@@ -90,20 +79,14 @@ Most of the 256 INTB slots are 2-byte `RTE` stubs (`isr_unused_vNNN`). The live 
 | 110 | `isr_groupbl0_sci_err` MAIN fffba468 | SCI1 and SCI6 error interrupts | **C** |
 | 128–131 | TPU3, TPU2, TPU1, TPU5 handlers | see §2.2 | **C** |
 
-The exception table at EXTB holds bare `RTE` handlers, an NMI that loops on itself, and the reset vector. The word
-at `FFFF9FF8` is an image checksum, not a vector. **C**
+The exception table at EXTB holds bare `RTE` handlers, an NMI that loops on itself, and the reset vector. The word at `FFFF9FF8` is an image checksum, not a vector. **C**
 
 ## 2.6 Compiler patterns worth knowing
 
-- **Virtual registers.** RAM `0x3017C`–`0x30187` is used by the compiler as scratch registers. They are read and
-  written in place and never saved. `0x30180` also carries pointer arguments between functions. **C**
-- **Band offset.** `band_select_ofs` (MAIN fff96ae8, 125 callers) sets the dword `g_band_ofs` at `0x30188` to 0 or
-  `0x10`. Code then indexes per-band arrays with its low byte `0x3018B`, so a decompiled `(byte)DAT_00030188` means
-  "current band × 16". **C**
-- **No C library.** MAIN has no `memcpy`, `memset` or 64-bit maths helpers. Copies are inlined byte loops and
-  multiply/divide use the hardware instructions. **C**
-- **Beeps** are byte patterns: bit 7 = tone on, bits 6–4 = a duration index, bits 3–0 = a pitch index.
-  `snd_beep_play` (MAIN fff91471) plays pattern *n* from a table of 53. **C**
+- **Virtual registers.** RAM `0x3017C`–`0x30187` is used by the compiler as scratch registers. They are read and written in place and never saved. `0x30180` also carries pointer arguments between functions. **C**
+- **Band offset.** `band_select_ofs` (MAIN fff96ae8, 125 callers) sets the dword `g_band_ofs` at `0x30188` to 0 or `0x10`. Code then indexes per-band arrays with its low byte `0x3018B`, so a decompiled `(byte)DAT_00030188` means "current band × 16". **C**
+- **No C library.** MAIN has no `memcpy`, `memset` or 64-bit maths helpers. Copies are inlined byte loops and multiply/divide use the hardware instructions. **C**
+- **Beeps** are byte patterns: bit 7 = tone on, bits 6–4 = a duration index, bits 3–0 = a pitch index. `snd_beep_play` (MAIN fff91471) plays pattern *n* from a table of 53. **C**
 
 ## 2.7 Power
 
@@ -114,6 +97,5 @@ at `FFFF9FF8` is an image checksum, not a vector. **C**
 | `pwr_off_sequence` MAIN fff90e73 | the normal power-off path; always saves the state block | **C** |
 | `isr_irq14_power_fail` MAIN fff8fd7a | saves the state block on power loss ([chapter 4](04-settings-storage.md)) | **C** |
 
-Evidence: [../notes/main_core.md](../notes/main_core.md), [../notes/main_rB.md](../notes/main_rB.md),
-[../notes/settings_writeback.md](../notes/settings_writeback.md) ·
+Evidence: [../notes/main_core.md](../notes/main_core.md), [../notes/main_rB.md](../notes/main_rB.md), [../notes/settings_writeback.md](../notes/settings_writeback.md) ·
 Open questions: [../open-questions.md](../open-questions.md) #1 (decompiler warnings in the MAIN fffb3dae family), #5 (the IRQ14 pin)
