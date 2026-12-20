@@ -26,7 +26,7 @@ slots, `g_mem_used_cache`, `g_sys_flags`, `g_ee_ctl_flags`, `g_prev_freq_a`, `g_
 fields inside `vfo_working_t` (`g_bs_freq_a` …) and `g_dial_step_lo` now have an empty type.
 
 `main_core.tsv` now matches the GUI pointer tables (updated 2026-11-14). The rows carry the element type (`pointer`, or
-`undefined *` for the section table) instead of `dword[n]`. The vector tables use your per-entry labels (`int_vect_000`,
+`undefined *` for the section table) instead of `dword[n]`. The vector tables use the analyzer's per-entry labels (`int_vect_000`,
 `exc_vect_00`), and `image_reset_ptr` (FFFF9FF4) and `image_checksum` (FFFF9FF8) have rows. The old comment put the
 reset vector at FFFF9FFC, which is past the end of the image. fff858fc keeps the TSV name `g_task_band0_tbl` to pair with
 `g_task_band1_tbl`, and ApplyNames keeps your GUI label `ptr_table_FFF858FC` there.

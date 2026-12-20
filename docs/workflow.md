@@ -112,17 +112,23 @@ Your GUI names, prototypes and types exist only in your local project until you 
    flatpak run --env=JAVA_TOOL_OPTIONS=-XX:-UsePerfData \
      --command=/app/lib/ghidra/support/analyzeHeadless org.ghidra_sre.Ghidra \
      ~/ftm150-firmware/work/ghidra ftm150_main \
-     -process FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin -readOnly -noanalysis \
+     -process FTM-150_MAIN_EXP_V0103.SFL.FFF80000.flash.bin -readOnly -noanalysis \
      -scriptPath ~/ftm150-firmware/ghidra_scripts -postScript FTM150ExportState.java ~/ftm150-state/main_state.tsv
    ```
-   (Native: `$GHIDRA_INSTALL_DIR/support/analyzeHeadless` with the same arguments. Flatpak paths must be absolute, under `$HOME`, without dot-dirs. The SUB program is `FTM-150_SUB_V0102.SFL.FFE00000.flash.bin` in `ftm150_sub`.)
+   (Native: `$GHIDRA_INSTALL_DIR/support/analyzeHeadless` with the same arguments. Flatpak paths must be absolute, under `$HOME`, without dot-dirs. The SUB program is `FTM-150_SUB_V0102.SFL.FFE00000.flash.bin` in `ftm150_sub`. In a project built before the switch to the extension's loader, the MAIN program is named `…FFF80000.ghidra.bin`.)
 2. Turn the state into annotation rows:
    ```bash
    python3 -I tools/state.py harvest …
    ```
-   (run `python3 -I tools/state.py harvest --help` for the arguments). It emits SPEC.md rows for every `USER_DEFINED` item that differs from the existing tables, with confidence `I` and the comment `harvested from GUI <date>`.
-3. Review the rows: fix the confidence, write real evidence into the comments, and move them into the right topic table (or keep them in `<prog>_gui_harvest.tsv`).
-4. Run `names_check.py`, apply with `--steps names,check`, and open a PR.
+   (run `python3 -I tools/state.py harvest --help` for the arguments). It emits SPEC.md rows for every `USER_DEFINED` item that differs from the existing tables, with confidence `I` and the comment `harvested from GUI <date>`. With `--baseline` (the state export of a clean rebuild, `rebuild.py --work DIR` then `DIR/state/<prog>_state.tsv`) it also emits `comment` rows for the EOL, pre and post comments and the plate lines you added (SPEC.md, "`comment` rows"); without it, comments are listed in `--skipped` instead.
+3. Turn the types you made or changed in the GUI into type-spec lines:
+   ```bash
+   python3 -I tools/state.py harvest-types ~/ftm150-state/main_state.tsv --program main \
+     --baseline <clean rebuild>/state/main_state.tsv --rewrite -o ~/ftm150-state/main_new_types.spec
+   ```
+   New enums, structs and unions are written to the `-o` file as spec blocks (dependencies first, members `I`), with a `retype` line for unlabelled data that uses them. With `--rewrite`, a changed type is edited in place in the spec file that defines it (the last one in apply order): unchanged member lines stay as they are, changed, inserted or removed members are rewritten, added or dropped, and confidence and comment come back from Ghidra's `[C]`/`[I]` member comments. Review those edits with `git diff annotations/`. Rewriting in place keeps one definition of each type, so the diff shows a change where the type is defined: `setfield` lines could not express a size change or an inserted member, and a second full definition later in the apply order would leave the first one silently out of date. The output also lists, as `#` lines, removed types, `setfield` lines that override a rewritten type, and the data that uses a type whose size changed: check those addresses with `FTM150RangeAudit` (§8) before rebuilding. Bit-fields, typedefs and function definitions have no spec form and are listed in `--skipped`.
+4. Review the rows and blocks: fix the confidence, write real evidence into the comments, and move rows into the right topic table (or keep them in `<prog>_gui_harvest.tsv`) and new type blocks into the right spec (normally `<prog>_gui_types.spec`).
+5. Run `names_check.py`, apply with `--steps types,names,check`, and open a PR.
 
 `python3 -I tools/state.py compare …` diffs two state exports; `rebuild.py --compare REF_DIR --work DIR` uses it to prove that a clean rebuild matches a reference project.
 
@@ -134,7 +140,7 @@ Your GUI names, prototypes and types exist only in your local project until you 
 
 **Menu strings are drawn by index.** Strings such as `BACKUP` sit in fixed-width tables and are drawn by index, so they usually have no XREFs. To find the code behind a menu item, search for file names and magic values (`$Index`, `AH086$`, `I:\FTM150\BACKUP`) instead; the code does reference those.
 
-**Data byte order.** In the Ghidra projects MAIN data reads big-endian, as on the CPU. Outside Ghidra, read MAIN data values from the `flash.bin` image, big-endian; the `ghidra.bin` image has its code words un-swapped and is meant only for Ghidra.
+**Data byte order.** In the Ghidra projects MAIN data reads big-endian, as on the CPU. The projects hold `flash.bin` exactly as stored (the extension's *RX Raw Binary* loader does not change it; the `RX:BE` language fetches code words byte-reversed, see [01 Firmware files](writeup/01-firmware-files.md#12-mains-byte-swapped-code)), so outside Ghidra read MAIN data values from `flash.bin`, big-endian, at the same offsets. The decoder's `ghidra.bin` (code words un-swapped) was for the old `rx62t:BE` language and is not used.
 
 ## 7. `#dup-resolved` rows
 
@@ -145,3 +151,26 @@ When two tables named the same address differently, the conflict was settled onc
 ```
 
 Its text survives in the winning row's comment. Leave these lines in place: they record which names were rejected and why. If you overturn a resolution, swap the rows and say why in the winner's comment.
+
+## 8. RE helper scripts
+
+These are Ghidra helpers for investigating before you write annotations. Run them headless with Ghidra closed, against a rebuilt project, and with `-readOnly` (MakeFunction too, for a dry run, until you are sure).
+
+| Script and arguments | What it does | Example |
+|---|---|---|
+| `FTM150DataAt <addr> [...]` | Prints the data item containing each address: its start, type, length and label | Finding which struct member a decompiler `_DAT_` reference falls in |
+| `FTM150DataRange <start> <end> [...]` | Lists defined data, labels, label sources and types in each range | Checking a table's extent before writing its row |
+| `FTM150DumpTypes <out.txt>` | Dumps the program's own types, the data that uses them, USER_DEFINED symbols and the functions whose signatures mention them | How `main_gui_types.spec` was copied from the maintainer's GUI project |
+| `FTM150MakeFunction <addr> [...]` | Disassembles and creates a function at each address, and prints the instruction count, body range and references to the entry | Testing a candidate entry before adding it to `functions.tsv` |
+| `FTM150RangeAudit <in.tsv> <out.txt>` | For each `<addr>\t<type>` line, lists everything inside the new type's range that a `retype` would destroy | How every `main_merge.spec` retype was audited |
+| `FTM150RefCensus <out.txt>` | Lists every memory reference and hashes the loaded bytes; diff two outputs with `comm -3` to prove two rebuilds equivalent | The 0.4.0 rebuilds in [`notes/equivalence.md`](notes/equivalence.md) |
+
+A typical call, from the repo root with a rebuilt `work/`:
+
+```bash
+flatpak run --env=JAVA_TOOL_OPTIONS=-XX:-UsePerfData --command=/app/lib/ghidra/support/analyzeHeadless org.ghidra_sre.Ghidra \
+  "$PWD/work/ghidra" ftm150_main -process FTM-150_MAIN_EXP_V0103.SFL.FFF80000.flash.bin -noanalysis -readOnly \
+  -scriptPath "$PWD/ghidra_scripts" -postScript FTM150DataRange.java fff85aa0 fff85ac0
+```
+
+(Native: `$GHIDRA_INSTALL_DIR/support/analyzeHeadless` with the same arguments. Flatpak paths must be absolute and under `$HOME`.)

@@ -52,8 +52,7 @@ Label: `decompiler`
 
 Label: `decompiler`
 
-- **Known:** the `Decompiler Parameter ID` analyser is off by default for the `rx62t` languages.
-  `ghidra_scripts/EnableParamId.java` turns it on for headless runs (**C**, hand-off §1).
+- **Known:** the `Decompiler Parameter ID` analyser is off by default for the RX languages. The RX Raw Binary loader turns it on for fresh imports (**C**, rx-proc-ghidra `RX62TLoader`).
 - **Approach:** find out why the analyser is off by default for this processor (the language or `.pspec` settings in the extension fork). Decide whether the fork should turn it on, so that GUI imports get the same prototypes as the headless rebuild.
 
 ## 4. The lost R1 offset in `vfo_freq_out_of_range`

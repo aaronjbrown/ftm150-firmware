@@ -26,6 +26,8 @@ IDENT = re.compile(r'[A-Za-z_][A-Za-z0-9_]*$')
 DEFAULT = re.compile(r'^(FUN|DAT|LAB|SUB|PTR|s|u)_')
 
 
+COMMENT_TYPES = ('', 'plate', 'pre', 'eol', 'post')  # a `comment` row's type column
+
 def load_functions(p):
     funcs = {}
     with open(p, encoding='utf-8') as fh:
@@ -96,6 +98,7 @@ def main():
     byname = collections.defaultdict(list)
     bylocal = collections.defaultdict(list)
     covered = collections.defaultdict(set)
+    bycomment = collections.defaultdict(list)
     for f in files:
         fn = os.path.basename(f)
         with open(f, encoding='utf-8') as fh:
@@ -129,6 +132,13 @@ def main():
                 if typ and not re.search(r'\b' + re.escape(name) + r'\s*\(', typ):
                     print(f'ERROR {where}: prototype does not contain {name}(')
                     errs += 1
+            if kind == 'comment':
+                if typ not in COMMENT_TYPES:
+                    print(f'ERROR {where}: comment type {typ!r} not one of plate, pre, eol, post (or empty for plate)')
+                    errs += 1
+                    continue
+                if typ in ('pre', 'eol', 'post'):
+                    bycomment[(prog, addr, typ)].append(where)
             if kind == 'local':
                 if not name:
                     print(f'ERROR {where}: local row without a label name')
@@ -145,6 +155,10 @@ def main():
             if name:
                 byaddr[(prog, addr)].append((name, where))
                 byname[(prog, name)].append((addr, where))
+    for (prog, addr, typ), v in sorted(bycomment.items()):
+        if len(v) > 1:
+            print(f'CLASH comment {prog}:{addr} {typ}: ' + ', '.join(v))
+            errs += 1
     for (prog, addr), v in sorted(byaddr.items()):
         if len({n for n, _ in v}) > 1:
             print(f'CLASH addr {prog}:{addr}: ' + ', '.join(f'{n} ({w})' for n, w in v))

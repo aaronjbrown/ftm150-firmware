@@ -1,13 +1,20 @@
 // Sets up the FTM-150 MAIN CPU image for analysis. Import FIRST with the big-endian RX language:
-//   file     FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin  (tools/sfl_decode.py output: code words in
-//            fetch order, data and vector tables exactly as in flash)
-//   language rx62t:BE:32:default, Raw Binary, base FFF80000, do not auto-analyse yet.
-// The script then
-//  * adds RAM and PERIPH blocks so references to globals and I/O registers become XREFs;
-//  * reads INTB/EXTB from the reset code and splits the image into reset / const_BE / intvect / code / extvect;
-//  * seeds the reset entry, both vector tables and the code-pointer tables inside const_BE.
+//   file     FTM-150_MAIN_EXP_V0103.SFL.FFF80000.flash.bin  (yaesu-sfl output: the raw flash)
+//   format   RX Raw Binary (the rx-proc-ghidra 0.5.0 release; it loads the image as stored), base FFF80000,
+//            "Add RX RAM and peripheral I/O blocks" on (the default)
+//   language RX:BE:32:RXv3 (fetches each instruction word byte-reversed, as the CPU does), do not auto-analyse yet.
+// Run this script before the first Auto Analyze. It
+//  * reads INTB/EXTB from the reset code and splits the image into reset / const_BE / intvect / code / extvect,
+//    so data sits in non-executable blocks and code in executable ones;
+//  * labels the reset entry (and makes it an entry point), image_reset_ptr and image_checksum after EXTB;
+//  * comments the loader's RAM and PERIPH blocks.
+// Auto Analyze then runs the extension's RX Platform Setup analyzer, which lays the vector tables (with their
+// int_vect_NNN / exc_vect_NN labels), the pointer runs and the functions at code-pointer targets. If analysis
+// already ran, run this script and then Analysis > One Shot > RX Platform Setup.
 // It refuses to run on a little-endian language or on an image whose vector tables are word-swapped
 // (e.g. the old make_hybrid.py output), because both would silently seed garbage.
+// Labels are created with source ANALYSIS, as the analyzer's are, so tools/state.py harvest never takes them for
+// GUI work.
 //@category FTM150
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
@@ -17,22 +24,21 @@ import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.mem.Memory;
 import ghidra.program.model.mem.MemoryBlock;
 import ghidra.program.model.scalar.Scalar;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import ghidra.program.model.symbol.SourceType;
+import ghidra.program.model.symbol.Symbol;
 
 public class FTM150SeedEntries extends GhidraScript {
 
     // Fixed by the image layout: a 0x100-byte reset stub, then the big-endian constant section.
     // (tools/sfl_decode.py's blocks.json shows the same boundary.)
+    private static final long IMAGE_BASE = 0xFFF80000L;   // the loader's RAM block at 0 is the minimum address
     private static final long RESET_STUB_LEN = 0x100;
     private static final int INTB_ENTRIES = 256;
     private static final int EXTB_ENTRIES = 31;      // followed by [reset pointer][image checksum]
 
-    private void seed(Address a, String name) throws Exception {
-        if (getInstructionAt(a) == null) disassemble(a);
-        if (getFunctionAt(a) == null) createFunction(a, name);
+    private void label(Address a, String name) throws Exception {
+        Symbol s = currentProgram.getSymbolTable().createLabel(a, name, SourceType.ANALYSIS);
+        s.setPrimary();
     }
 
     private MemoryBlock splitAt(long at, String name, boolean exec, String comment) throws Exception {
@@ -49,26 +55,13 @@ public class FTM150SeedEntries extends GhidraScript {
         return b;
     }
 
-    private void addUninitialized(String name, long start, long len, boolean vol, String comment) throws Exception {
-        Memory mem = currentProgram.getMemory();
-        Address s = toAddr(start), e = toAddr(start + len - 1);
-        if (mem.intersects(s, e)) return;
-        MemoryBlock b = mem.createUninitializedBlock(name, s, len, false);
-        b.setRead(true); b.setWrite(true); b.setExecute(false); b.setVolatile(vol);
-        b.setComment(comment);
-    }
-
     private long dword(Address a) throws Exception {
-        return getInt(a) & 0xFFFFFFFFL;               // big-endian under rx62t:BE
+        return getInt(a) & 0xFFFFFFFFL;               // big-endian under RX:BE
     }
 
     private boolean isCodePtr(long v) {
         MemoryBlock b = currentProgram.getMemory().getBlock(toAddr(v));
         return b != null && b.isExecute() && b.isInitialized();
-    }
-
-    private boolean isFill(long v) throws Exception {
-        return v == 0xFFFFFFFFL || (isCodePtr(v) && dword(toAddr(v)) == 0xFFFFFFFFL);
     }
 
     private static int regIndex(Register r) {
@@ -110,51 +103,6 @@ public class FTM150SeedEntries extends GhidraScript {
         return new int[] { nonEmpty, code };
     }
 
-    /** Pointer table at start; returns the number of slots that seeded code. */
-    private int pointerTable(long start, int entries, String fmt) throws Exception {
-        int code = 0;
-        for (int i = 0; i < entries; i++) {
-            Address slot = toAddr(start + 4L * i);
-            long target = dword(slot);
-            clearListing(slot, slot.add(3));
-            createData(slot, PointerDataType.dataType);
-            createLabel(slot, String.format(fmt, i), true);
-            if (target != 0 && isCodePtr(target) && !isFill(target)) {
-                seed(toAddr(target), null);
-                code++;
-            }
-        }
-        return code;
-    }
-
-    // Code-pointer tables inside const_BE: runs of >= 4 aligned dwords (one non-pointer gap allowed)
-    // pointing into executable memory, with at least 2 distinct targets and no target in FF fill.
-    // (Excludes e.g. the linker's section table, whose entries repeat the end-of-code address.)
-    private void codePointerTables(long constStart, long constEnd) throws Exception {
-        List<Address> run = new ArrayList<>();
-        int tables = 0, ptrs = 0;
-        for (long a = constStart; a <= constEnd; a += 4) {
-            Address ad = toAddr(a);
-            boolean hit = a < constEnd && isCodePtr(dword(ad)) && !isFill(dword(ad));
-            if (hit) { run.add(ad); continue; }
-            if (!run.isEmpty() && a - run.get(run.size() - 1).getOffset() <= 4 && a < constEnd) continue;
-            Set<Long> targets = new HashSet<>();
-            for (Address p : run) targets.add(dword(p));
-            if (run.size() >= 4 && targets.size() >= 2) {
-                tables++;
-                createLabel(run.get(0), String.format("ptr_table_%08X", run.get(0).getOffset()), true);
-                for (Address p : run) {
-                    clearListing(p, p.add(3));
-                    createData(p, PointerDataType.dataType);
-                    seed(toAddr(dword(p)), null);
-                    ptrs++;
-                }
-            }
-            run.clear();
-        }
-        println("const_BE: " + tables + " code-pointer tables, " + ptrs + " pointers");
-    }
-
     private void fail(String msg) {
         println("FTM150SeedEntries: ERROR: " + msg);
         if (!isRunningHeadless()) popup(msg);
@@ -164,23 +112,29 @@ public class FTM150SeedEntries extends GhidraScript {
     public void run() throws Exception {
         if (!currentProgram.getLanguage().isBigEndian()) {
             fail("MAIN runs in big-endian mode: re-import " +
-                 "FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin with language rx62t:BE:32:default.");
+                 "FTM-150_MAIN_EXP_V0103.SFL.FFF80000.flash.bin with language RX:BE:32:RXv3.");
             return;
         }
-        MemoryBlock image = currentProgram.getMemory().getBlock(currentProgram.getMinAddress());
-        if (image == null || !image.isInitialized()) {
-            fail("No initialized image block at " + currentProgram.getMinAddress() + "; import with base FFF80000.");
+        Memory mem = currentProgram.getMemory();
+        MemoryBlock image = mem.getBlock(toAddr(IMAGE_BASE));
+        if (image == null || !image.isInitialized() || !image.getStart().equals(toAddr(IMAGE_BASE))) {
+            fail("No initialized image block starting at FFF80000; import with base FFF80000.");
             return;
         }
+        MemoryBlock ram = mem.getBlock("RAM"), periph = mem.getBlock("PERIPH");
+        if (ram == null || periph == null) {
+            fail("No RAM/PERIPH block: import with the RX Raw Binary loader with 'Add RX RAM and peripheral I/O " +
+                 "blocks' on (the default).");
+            return;
+        }
+        ram.setComment("On-chip RAM (stacks at 0x1410/0x4410, globals ~0x30000-0x3A000)");
+        periph.setComment("Peripheral I/O registers (volatile)");
+
         long resetOff = image.getStart().getOffset();
         Address reset = toAddr(resetOff);
-
-        addUninitialized("RAM",    0x00000000L, 0x80000L, false, "On-chip RAM (stacks at 0x1410/0x4410, globals ~0x30000-0x3A000)");
-        addUninitialized("PERIPH", 0x00080000L, 0x80000L, true,  "Peripheral I/O registers (volatile)");
-
         addEntryPoint(reset);
-        createLabel(reset, "reset_entry", true);
-        seed(reset, "reset_entry");
+        label(reset, "reset_entry");
+        if (getInstructionAt(reset) == null) disassemble(reset);
         long[] vb = vectorBases(reset);
         long intb = vb[0], extb = vb[1];
         if (intb == 0 || extb == 0) {
@@ -194,7 +148,7 @@ public class FTM150SeedEntries extends GhidraScript {
                               resetOff, constStart, intb, codeStart, extb));
 
         image.setName("reset");
-        splitAt(constStart, "const_BE", false, "Constant data (big-endian; read natively by rx62t:BE)");
+        splitAt(constStart, "const_BE", false, "Constant data (big-endian; read natively by RX:BE)");
         splitAt(intb, "intvect", false, "Relocatable interrupt vector table (INTB), 256 entries");
         splitAt(codeStart, "code", true, "Program code");
         splitAt(extb, "extvect", false, "Exception vector table (EXTB) + reset pointer + checksum");
@@ -203,21 +157,18 @@ public class FTM150SeedEntries extends GhidraScript {
         int[] votes = tableVotes(intb, INTB_ENTRIES);
         if (votes[0] == 0 || votes[1] * 2 < votes[0]) {
             fail(String.format("Only %d of %d non-empty INTB slots point into code: the vector tables look " +
-                 "word-swapped. Use tools/sfl_decode.py's .ghidra.bin, not a hybrid/word-swapped image.",
+                 "word-swapped. Import the decoder's flash.bin with the RX Raw Binary loader.",
                  votes[1], votes[0]));
             return;
         }
-        println("int_vect: " + pointerTable(intb, INTB_ENTRIES, "int_vect_%03d") + " handlers");
-        println("exc_vect: " + pointerTable(extb, EXTB_ENTRIES, "exc_vect_%02d") + " handlers");
-        codePointerTables(constStart, intb);
 
         Address t = toAddr(tail);
         clearListing(t, t.add(7));
         createData(t, PointerDataType.dataType);
-        createLabel(t, "image_reset_ptr", true);
+        label(t, "image_reset_ptr");
         createDWord(t.add(4));
-        createLabel(t.add(4), "image_checksum", true);
+        label(t.add(4), "image_checksum");
 
-        println("Done. Run Analysis > Auto Analyze (tick Decompiler Parameter ID) if it doesn't start.");
+        println("Done. Run Auto Analyze now; the RX Platform Setup analyzer lays the vector tables and pointer runs.");
     }
 }

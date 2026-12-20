@@ -161,3 +161,18 @@ def test_local_label_same_name_twice_in_one_function_fails(tmp_path):
     ])
     r = run('--annotations', ann)
     assert r.returncode == 1
+
+
+def test_names_check_comment_types(tmp_path):
+    ann = annotations(tmp_path)
+    write(ann / 'main' / 'c.tsv', [('main', 'fff80010', 'comment', '', 'eol', 'I', 'sets ISP'),
+                                   ('main', 'fff80010', 'comment', '', 'pre', 'I', 'stack setup')])
+    r = run('--annotations', ann)
+    assert r.returncode == 0, r.stdout
+    write(ann / 'main' / 'c.tsv', [('main', 'fff80010', 'comment', '', 'side', 'I', 'x')])
+    r = run('--annotations', ann)
+    assert r.returncode == 1 and 'plate, pre, eol, post' in r.stdout
+    write(ann / 'main' / 'c.tsv', [('main', 'fff80010', 'comment', '', 'eol', 'I', 'a'),
+                                   ('main', 'fff80010', 'comment', '', 'eol', 'I', 'b')])
+    r = run('--annotations', ann)
+    assert r.returncode == 1 and 'fff80010' in r.stdout

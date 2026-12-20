@@ -23,7 +23,7 @@ The FTM-150 has **two Renesas RX microcontrollers**. **MAIN** runs the radio: fr
 | Clock | 16 MHz crystal → 48 MHz CPU and peripherals (**C**) | 12 MHz crystal → 96 MHz CPU, 48 MHz peripherals (**I**, from the clock registers and the 48 MHz USB clock) |
 | Functions | 1,762, all named | 1,595, all named |
 | Owns | RF, audio, tones, keys, menus, settings EEPROM, PC/clone port | LCD, panel inputs, SD card, Bluetooth, USB, voice recorder |
-| Ghidra language | `rx62t:BE:32:default` (from the RX extension fork) | `rx62t:LE:32:default` |
+| Ghidra language | `RX:BE:32:RXv3` (from the RX extension fork) | `RX:LE:32:RXv2` |
 
 ## Subsystem map
 

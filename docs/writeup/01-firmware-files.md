@@ -28,7 +28,7 @@ The full format, and the decoder, are in the **`yaesu-sfl`** repo (its `FORMAT.m
 - The first S-record line carries a model prefix: `AH086MAIN\x01\x03` followed by spaces for MAIN and `AH086MSUB\x01\x02` for SUB. The two bytes after the name are the version. **C**
 - There is no termination record, so a truncated download would decode into a short image without an error. The decoder therefore refuses a file whose size does not match the header. **C**
 
-## 1.2 Why MAIN must be un-swapped
+## 1.2 MAIN's byte-swapped code
 
 MAIN runs the RX core in **big-endian** mode. In that mode data is big-endian, but the CPU fetches instructions as **little-endian 32-bit words**. In flash, MAIN's code is therefore byte-reversed within each 32-bit word, while its strings, tables and vector tables are plain big-endian. **C**
 
@@ -36,23 +36,25 @@ The decoder writes two images for MAIN:
 
 | Output | Use |
 |---|---|
-| `FTM-150_MAIN_EXP_V0103.SFL.FFF80000.flash.bin` | the exact flash contents. Read **data** values from this file, big-endian. |
-| `FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin` | code words un-swapped into fetch order; everything else unchanged. **Import this one into Ghidra.** |
+| `FTM-150_MAIN_EXP_V0103.SFL.FFF80000.flash.bin` | the exact flash contents. Read **data** values from this file, big-endian. **The rebuild imports this one**, with the extension's loader (below). |
+| `FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin` | code words un-swapped into fetch order; everything else unchanged. It was for the old `rx62t:BE:32:default` language (§1.3), and is not used any more. |
 
-To build the Ghidra image, the decoder classifies every 32-bit word as code or data. It uses the vector tables, runs of big-endian pointers, a byte-pair model of RX code, readable text, and Viterbi smoothing of the section boundaries. For V01.03, every instruction Ghidra finds lies inside a code block, and no flash reference lands in the middle of an instruction. **C** For any other build, repeat that check after the first analysis.
+To build `ghidra.bin`, the decoder classifies every 32-bit word as code or data. It uses the vector tables, runs of big-endian pointers, a byte-pair model of RX code, readable text, and Viterbi smoothing of the section boundaries. For V01.03, every instruction Ghidra finds lies inside a code block, and no flash reference lands in the middle of an instruction. **C** For any other build, repeat that check after the first analysis.
 
-SUB is little-endian, so its `FTM-150_SUB_V0102.SFL.FFE00000.flash.bin` is imported as is. **C**
+From version 0.3.0 to 0.4.0 the RX extension did the same un-swap during import: its loader classified the words in the same way and un-swapped only the code words, and the V01.03 `flash.bin` loaded byte-for-byte identical to `ghidra.bin` (all 124,927 words, checked 2026-11-21). **C** Since 0.5.0, which follows upstream, nothing is un-swapped and no classifier guesses where code is: the `RX:BE` languages fetch the instruction byte at address A from A ^ 3, so the image is loaded exactly as stored and decodes correctly wherever the disassembler goes. The loaded bytes of the V01.03 MAIN project have the SHA-256 of `flash.bin` itself, and a clean rebuild gives the same functions, names and types as with 0.4.0 ([`../notes/equivalence.md`](../notes/equivalence.md#rebuild-with-extension-050)). **C** (checked 2026-12-20).
+
+SUB is little-endian, so its `FTM-150_SUB_V0102.SFL.FFE00000.flash.bin` is imported as is; the same loader loads it verbatim. **C**
 
 ## 1.3 The Ghidra language
 
-Stock Ghidra has no RX processor. This work uses the community module `rx-proc-ghidra` (Tim--- fork) with fixes described in [chapter 8](08-tooling-history.md). That branch adds a language **`rx62t:BE:32:default`**: big-endian data with little-endian instruction tokens, which is exactly how a big-endian RX fetches code. Under it, MAIN's constant tables, vector tables and mixed-width RAM accesses all read correctly without any per-datum endian overrides. **C**
+Stock Ghidra has no RX processor. This work uses a fork of the community module `rx-proc-ghidra` with fixes described in [chapter 8](08-tooling-history.md); since 0.5.0 the fork follows upstream (redballoonsecurity) and uses its language IDs. MAIN uses **`RX:BE:32:RXv3`**: big-endian data, and little-endian instruction words fetched byte-reversed from the image, which is exactly how a big-endian RX fetches code. Under it, MAIN's constant tables, vector tables and mixed-width RAM accesses all read correctly without any per-datum endian overrides. **C** (Up to 0.4.0 the fork had its own `rx62t:BE:32:default`, which read code in fetch order and so needed the un-swap above.) MAIN builds identically under `RX:BE:32:RXv2`, so it uses no RXv3-only instruction; RXv3 is used because the reset code's FPU and EXTB set-up point to an RXv3 core (chapter 2). **C** The fork also has the *RX Raw Binary* loader and an *RX Platform Setup* analyzer, both built from a checkout into `lib/RX62T.jar` (not in the release zip). The rebuild uses both (the 0.5.0 release). The analyzer lays INTB as `pointer[256]` and EXTB as `pointer[31]` (ExtBase+00h to +78h, per the RXv2 and RXv3 manuals, §1.7.1) and marks other pointer runs one pointer per slot (see [setup §3](../setup.md#3-the-rx-extension)). **C**
 
-| Image              | Language              | Base         | Seed script                                       |
-| ------------------ | --------------------- | ------------ | ------------------------------------------------- |
-| MAIN `…ghidra.bin` | `rx62t:BE:32:default` | `0xFFF80000` | `FTM150SeedEntries.java`                          |
-| SUB `…flash.bin`   | `rx62t:LE:32:default` | `0xFFE00000` | `FTM150SubSeed.java`, then `FTM150SubFixups.java` |
+| Image             | Loader          | Language        | Base         | Seed script                                       |
+| ----------------- | --------------- | --------------- | ------------ | ------------------------------------------------- |
+| MAIN `…flash.bin` | *RX Raw Binary* | `RX:BE:32:RXv3` | `0xFFF80000` | `FTM150SeedEntries.java`                          |
+| SUB `…flash.bin`  | *RX Raw Binary* | `RX:LE:32:RXv2` | `0xFFE00000` | `FTM150SubSeed.java`, then `FTM150SubFixups.java` |
 
-The seed script for MAIN refuses a little-endian language and refuses an image whose vector tables look word-swapped. Both mistakes otherwise produce a project that looks plausible and is wrong. **C** The whole pipeline is one command, `tools/rebuild.py`; see [`../setup.md`](../setup.md) and [`../workflow.md`](../workflow.md).
+Import with the loader's default options: it also adds the `RAM` and `PERIPH` blocks. The seed script for MAIN refuses a little-endian language, an import without the `RAM` and `PERIPH` blocks (for example with Ghidra's plain *Raw Binary* loader), and an image whose vector tables look word-swapped. Both mistakes otherwise produce a project that looks plausible and is wrong. **C** The whole pipeline is one command, `tools/rebuild.py`; see [`../setup.md`](../setup.md) and [`../workflow.md`](../workflow.md).
 
 ## 1.4 MAIN memory map
 

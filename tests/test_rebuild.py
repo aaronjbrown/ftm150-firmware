@@ -3,6 +3,7 @@
 import hashlib
 import importlib.util
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -196,12 +197,15 @@ def test_dry_run_main_commands(cfg):
     c = " ".join(cmds[0])
     assert c.startswith("flatpak run --env=JAVA_TOOL_OPTIONS=-XX:-UsePerfData "
                         "--command=/app/lib/ghidra/support/analyzeHeadless org.ghidra_sre.Ghidra")
-    assert "-processor rx62t:BE:32:default" in c
+    assert "-processor RX:BE:32:RXv3" in c
     assert "-loader-baseAddr 0xFFF80000" in c
-    assert "-preScript EnableParamId.java" in c
+    assert "EnableParamId" not in c
     assert "-preScript FTM150SeedEntries.java" in c
-    assert c.index("EnableParamId.java") < c.index("FTM150SeedEntries.java")
-    assert "-postScript FTM150FixSignatures.java" in c
+    assert "-loader RX62TLoader -loader-baseAddr 0xFFF80000 -processor RX:BE:32:RXv3" in c
+    assert "rxMemoryMap" not in c  # the loader adds RAM/PERIPH (with Scalar Operand References on)
+    assert "FFF80000.flash.bin" in c and "ghidra.bin" not in c
+    assert "DisableRxPlatformSetup" not in c   # rx-proc-ghidra 0.4.0+: the platform analyzer stays on
+    assert "-postScript RxFixSignatures.java" in c and "FTM150FixSignatures" not in c
     assert f"-scriptPath {rebuild.home_spelled(REPO / 'ghidra_scripts')}" in c
 
 
@@ -209,10 +213,123 @@ def test_dry_run_sub_commands(cfg):
     work = Path.home() / "ftm150-rebuild"
     cmds = rebuild.build_commands(cfg, work, "sub", ["import", "functions"], FLATPAK)
     c = " ".join(cmds[0])
-    assert "-processor rx62t:LE:32:default" in c and "-loader-baseAddr 0xFFE00000" in c
+    assert "-processor RX:LE:32:RXv2" in c and "-loader-baseAddr 0xFFE00000" in c
     assert "-preScript FTM150SubSeed.java" in c
+    assert "-loader RX62TLoader" in c and "rxMemoryMap" not in c
+    assert "DisableRxPlatformSetup" not in c
     f = " ".join(cmds[1])
     assert f.index("FTM150SubFixups.java") < f.index("FTM150ApplyFunctions.java")
+
+
+def test_analyse2_uses_fork_scripts(cfg):
+    (cmd,) = rebuild.build_commands(cfg, Path.home() / "w", "main", ["analyse2"], FLATPAK)
+    c = " ".join(cmd)
+    assert "-postScript RxOrphanFunctions.java -postScript RxFixSignatures.java" in c
+    assert "-postScript FTM150" not in c
+
+
+# --- --settings-dir and the extension check -------------------------------------------------------------------
+
+
+def test_flatpak_settings_dir_in_java_options():
+    s = Path.home() / "rs"
+    gh = rebuild.Launcher.flatpak(settings_dir=s)
+    assert f"--env=JAVA_TOOL_OPTIONS=-XX:-UsePerfData -Dapplication.settingsdir={rebuild.home_spelled(s)}" in gh.argv
+
+
+def test_native_settings_dir_via_env(tmp_path):
+    gh = rebuild.Launcher.native(_fake_ghidra(tmp_path), settings_dir=tmp_path / "rs")
+    assert gh.argv[:2] == ("env", f"JAVA_TOOL_OPTIONS=-XX:-UsePerfData -Dapplication.settingsdir={tmp_path / 'rs'}")
+    assert gh.argv[2].endswith("support/analyzeHeadless")
+
+
+LANGS_050 = ("RX:LE:32:RXv2", "RX:LE:32:RXv3", "RX:BE:32:RXv2", "RX:BE:32:RXv3")
+LANGS_040 = ("rx62t:LE:32:default", "rx62t:BE:32:default")
+NEEDED = ("RX:BE:32:RXv3", "RX:LE:32:RXv2")   # firmware.lock's languages
+
+
+def _ldefs(ext_dir, ids):
+    f = ext_dir / "data" / "languages" / "rx62t.ldefs"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("<language_definitions>\n" + "".join(
+        f'  <language processor="RX" id="{i}">\n    <compiler name="default" spec="rx62t.cspec" id="default"/>\n'
+        "  </language>\n" for i in ids) + "</language_definitions>\n")
+
+
+def _marker(f, fixed=True):
+    """A marker file; the jar is a real zip whose loader class has (or lacks) the memory-map fix."""
+    f.parent.mkdir(parents=True, exist_ok=True)
+    if f.name != "RX62T.jar":
+        f.write_text("")
+        return
+    with zipfile.ZipFile(f, "w") as z:
+        z.writestr("rx62t/RX62TLoader.class", b"\xca\xfe" + (b"Scalar Operand References" if fixed else b"Decompiler"))
+
+
+def _ext(root, *markers, fixed=True, langs=LANGS_050):
+    d = root / "ghidra" / "ghidra_12.1.3_FLATPAK" / "Extensions" / "RX62T"
+    for m in markers:
+        _marker(d / m, fixed)
+    _ldefs(d, langs)
+
+
+def test_extension_check_passes_with_both_markers(tmp_path):
+    _ext(tmp_path, *rebuild.EXT_MARKERS)
+    rebuild.check_extension(rebuild.Launcher.flatpak(settings_dir=tmp_path), NEEDED)
+
+
+def test_extension_check_refuses_040_languages(tmp_path, capsys):
+    """0.4.0 has the same jar, scripts and loader class as 0.5.0; only its language IDs tell them apart."""
+    _ext(tmp_path, *rebuild.EXT_MARKERS, langs=LANGS_040)
+    with pytest.raises(SystemExit) as e:
+        rebuild.check_extension(rebuild.Launcher.flatpak(settings_dir=tmp_path), NEEDED)
+    err = capsys.readouterr().err
+    assert e.value.code == 2 and "RX:BE:32:RXv3" in err and "0.5.0" in err and "setup" in err
+
+
+def test_extension_check_refuses_prerelease(tmp_path, capsys):  # jar but no RxUnlockSignatures
+    _ext(tmp_path, "lib/RX62T.jar")
+    with pytest.raises(SystemExit) as e:
+        rebuild.check_extension(rebuild.Launcher.flatpak(settings_dir=tmp_path), NEEDED)
+    err = capsys.readouterr().err
+    assert e.value.code == 2 and "setup" in err and "RxUnlockSignatures.java" in err
+
+
+def test_extension_check_refuses_jar_without_memory_map_fix(tmp_path, capsys):
+    """A 0.4.0 jar from before the fix loses about 10% of references with the loader's RAM block at 0."""
+    _ext(tmp_path, *rebuild.EXT_MARKERS, fixed=False)
+    with pytest.raises(SystemExit) as e:
+        rebuild.check_extension(rebuild.Launcher.flatpak(settings_dir=tmp_path), NEEDED)
+    err = capsys.readouterr().err
+    assert e.value.code == 2 and "Scalar Operand References" in err and "setup" in err
+
+
+def test_extension_check_accepts_native_system_install(tmp_path):
+    g = _fake_ghidra(tmp_path)
+    (g / "Ghidra").mkdir()
+    (g / "Ghidra" / "application.properties").write_text("application.version=12.1.3\napplication.release.name=PUBLIC\n")
+    for m in rebuild.EXT_MARKERS:
+        _marker(g / "Ghidra" / "Extensions" / "RX62T" / m)
+    _ldefs(g / "Ghidra" / "Extensions" / "RX62T", LANGS_050)
+    rebuild.check_extension(rebuild.Launcher.native(g, settings_dir=tmp_path / "empty"), NEEDED)
+
+
+def test_extension_dirs_native_user_settings(tmp_path):
+    g = _fake_ghidra(tmp_path)
+    (g / "Ghidra").mkdir()
+    (g / "Ghidra" / "application.properties").write_text("application.version=12.0.4\n")
+    dirs = rebuild.extension_dirs(rebuild.Launcher.native(g, settings_dir=tmp_path / "s"))
+    assert dirs == [tmp_path / "s" / "ghidra" / "ghidra_12.0.4_PUBLIC" / "Extensions" / "RX62T",
+                    g / "Ghidra" / "Extensions" / "RX62T"]
+
+
+def test_rebuild_import_refused_without_extension(tmp_path, calls, monkeypatch, capsys):
+    monkeypatch.setattr(rebuild, "do_verify", lambda *a: None)
+    monkeypatch.setattr(rebuild, "check_paths", lambda *a, **k: None)
+    rc = rebuild.main(["--work", str(tmp_path / "w"), "--flatpak", "--settings-dir", str(tmp_path / "none"),
+                       "--programs", "main", "--steps", "verify,import"])
+    assert rc == 2 and calls == []
+    assert "0.5.0 release" in capsys.readouterr().err
 
 
 def test_types_before_names(cfg):
@@ -253,7 +370,7 @@ def test_dry_run_prints_and_runs_nothing(tmp_path, calls, capsys):
     assert rc == 0
     assert calls == []
     out = capsys.readouterr().out
-    assert "FTM150ApplyNames.java" in out and "rx62t:LE:32:default" in out
+    assert "FTM150ApplyNames.java" in out and "RX:LE:32:RXv2" in out
     assert not (tmp_path / "w").exists()
 
 

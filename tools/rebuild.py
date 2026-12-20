@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rebuild the annotated FTM-150 Ghidra projects from the downloaded firmware, headless.
 
-    rebuild.py --work DIR [--firmware DIR] (--flatpak | --ghidra GHIDRA_INSTALL_DIR)
+    rebuild.py --work DIR [--firmware DIR] (--flatpak | --ghidra GHIDRA_INSTALL_DIR) [--settings-dir DIR]
                [--programs main,sub] [--steps STEP,...] [--force] [--dry-run]
     rebuild.py --apply-to PROJECT_DIR PROJECT_NAME --program {main,sub}
                (--flatpak | --ghidra DIR) [--work DIR] [--steps ...] [--dry-run]
@@ -10,8 +10,9 @@
 Steps, in order:
   verify     check the SHA-256 of each .SFL in --firmware against firmware.lock
   decode     decode each .SFL into <work>/images with yaesu-sfl (skipped when the image is already there and verified)
-  import     pass 1: import, EnableParamId, seed script, auto-analysis, FTM150FixSignatures
-  analyse2   pass 2: FTM150OrphanFunctions, FTM150FixSignatures
+  import     pass 1: import (RX Raw Binary loader, with its RAM/PERIPH blocks), seed script, auto-analysis
+             (including RX Platform Setup), RxFixSignatures
+  analyse2   pass 2: RxOrphanFunctions, RxFixSignatures (both from the extension)
   functions  fix-up scripts from firmware.lock, then FTM150ApplyFunctions with annotations/<prog>/functions.tsv
   types      FTM150ApplyTypes, once per type spec, in annotations/apply-order.toml order
   names      FTM150ApplyNames with every name table, in apply-order.toml order
@@ -21,6 +22,10 @@ Steps, in order:
 
 --apply-to runs a subset (functions, types, names, check, export) on an existing project, for example the
 maintainer's own; it never imports or analyses, and it refuses while Ghidra runs or the project has a .lock file.
+Before import or analyse2, the installed RX62T extension must be the rx-proc-ghidra 0.5.0 release: it is found in
+Ghidra's user settings directory (Flatpak or ~/.config) or, for a native Ghidra, in <install>/Ghidra/Extensions.
+--settings-dir DIR makes Ghidra use DIR as its user settings directory (-Dapplication.settingsdir), for example a
+staged extension (tools/regress/regress.sh).
 Logs go to <work>/logs/<prog>-<step>.log. Stdlib only.
 """
 
@@ -29,10 +34,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tomllib
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -44,8 +51,29 @@ STEPS = ("verify", "decode", "import", "analyse2", "functions", "types", "names"
 APPLY_STEPS = ("functions", "types", "names", "check", "export")
 APPLY_DEFAULT = ("functions", "types", "names", "check")
 PROGRAMS = ("main", "sub")
-FLATPAK_CMD = ["flatpak", "run", "--env=JAVA_TOOL_OPTIONS=-XX:-UsePerfData",
-               "--command=/app/lib/ghidra/support/analyzeHeadless", "org.ghidra_sre.Ghidra"]
+FLATPAK_ID = "org.ghidra_sre.Ghidra"
+JAVA_OPTS = "-XX:-UsePerfData"
+FLATPAK_CMD = ["flatpak", "run", f"--env=JAVA_TOOL_OPTIONS={JAVA_OPTS}",
+               "--command=/app/lib/ghidra/support/analyzeHeadless", FLATPAK_ID]
+FLATPAK_GHIDRA_VERSION = "12.1.3"
+# An installed extension records no fork version. Files only the 0.4.0 release and later install together:
+EXT_MARKERS = ("lib/RX62T.jar", "ghidra_scripts/RxUnlockSignatures.java")
+# 0.5.0 keeps the jar, the scripts and the loader class but renames the languages (rx62t:BE:32:default became
+# RX:BE:32:RXv2/RXv3), so the language IDs firmware.lock asks for must be in the extension's .ldefs files.
+EXT_RELEASE = "0.5.0"
+LDEFS_ID = re.compile(r'<language\b[^>]*?\bid="([^"]+)"')
+# The loader (0.4.0 release and later) turns Scalar Operand References on when its RAM block puts the minimum address at 0
+# (Ghidra then defaults that analyzer off); a jar without it loses about 10% of the references.
+EXT_LOADER_CLASS = "rx62t/RX62TLoader.class"
+EXT_LOADER_FIX = b"Scalar Operand References"
+
+
+def _jar_has_fix(jar: Path) -> bool:
+    try:
+        with zipfile.ZipFile(jar) as z:
+            return EXT_LOADER_FIX in z.read(EXT_LOADER_CLASS)
+    except (OSError, KeyError, zipfile.BadZipFile):
+        return False
 CREATED_MARKER = "rebuild-created.txt"
 
 
@@ -60,17 +88,75 @@ class Launcher:
 
     argv: tuple[str, ...]
     in_flatpak: bool
+    settings_dir: Path | None = None
+    install_dir: Path | None = None
 
     @classmethod
-    def flatpak(cls) -> Launcher:
-        return cls(tuple(FLATPAK_CMD), True)
+    def flatpak(cls, settings_dir: Path | None = None) -> Launcher:
+        argv = list(FLATPAK_CMD)
+        if settings_dir is not None:
+            argv[2] = f"--env=JAVA_TOOL_OPTIONS={JAVA_OPTS} -Dapplication.settingsdir={home_spelled(settings_dir)}"
+        return cls(tuple(argv), True, settings_dir)
 
     @classmethod
-    def native(cls, install_dir: Path) -> Launcher:
+    def native(cls, install_dir: Path, settings_dir: Path | None = None) -> Launcher:
         exe = Path(install_dir) / "support" / "analyzeHeadless"
         if not exe.exists():
             fail(f"{exe} not found; give --ghidra GHIDRA_INSTALL_DIR or set GHIDRA_INSTALL_DIR")
-        return cls((str(exe),), False)
+        pre = () if settings_dir is None else ("env", f"JAVA_TOOL_OPTIONS={JAVA_OPTS} -Dapplication.settingsdir={settings_dir}")
+        return cls((*pre, str(exe)), False, settings_dir, Path(install_dir))
+
+
+def _app_properties(install_dir: Path) -> dict[str, str]:
+    f = install_dir / "Ghidra" / "application.properties"
+    out = {}
+    if f.is_file():
+        for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+            k, sep, v = line.partition("=")
+            if sep and not k.lstrip().startswith("#"):
+                out[k.strip()] = v.strip()
+    return out
+
+
+def extension_dirs(gh: Launcher) -> list[Path]:
+    """Where an installed RX62T extension can be, for this launcher."""
+    if gh.in_flatpak:
+        root = gh.settings_dir or Path.home() / ".var" / "app" / FLATPAK_ID / "config"
+        return [Path(root) / "ghidra" / f"ghidra_{FLATPAK_GHIDRA_VERSION}_FLATPAK" / "Extensions" / "RX62T"]
+    props = _app_properties(gh.install_dir)
+    ver = props.get("application.version", FLATPAK_GHIDRA_VERSION)
+    rel = props.get("application.release.name", "PUBLIC")
+    root = gh.settings_dir or Path.home() / ".config"
+    return [Path(root) / "ghidra" / f"ghidra_{ver}_{rel}" / "Extensions" / "RX62T",
+            gh.install_dir / "Ghidra" / "Extensions" / "RX62T"]
+
+
+def ldefs_languages(ext_dir: Path) -> set[str]:
+    """Language IDs defined by the .ldefs files of an installed extension."""
+    out: set[str] = set()
+    for f in sorted((ext_dir / "data" / "languages").glob("*.ldefs")):
+        out.update(LDEFS_ID.findall(f.read_text(encoding="utf-8", errors="replace")))
+    return out
+
+
+def check_extension(gh: Launcher, languages=()) -> None:
+    """Refuse to run Ghidra's import or analysis unless the rx-proc-ghidra 0.5.0 release is installed: the marker
+    files, the loader's Scalar Operand References fix, and every language in `languages` (from firmware.lock)."""
+    dirs = extension_dirs(gh)
+    missing = {}
+    for d in dirs:
+        lack = [m for m in EXT_MARKERS if not (d / m).is_file()]
+        if not lack and not _jar_has_fix(d / "lib" / "RX62T.jar"):
+            lack = ["the loader fix for Scalar Operand References in lib/RX62T.jar"]
+        if not lack:
+            have = ldefs_languages(d)
+            lack = [f"language {lang}" for lang in languages if lang not in have]
+        if not lack:
+            return
+        missing[d] = lack
+    detail = "; ".join(f"{d}: missing {', '.join(m)}" for d, m in missing.items())
+    fail(f"the installed RX62T extension is missing or is not the rx-proc-ghidra {EXT_RELEASE} release; "
+         f"the rx-proc-ghidra {EXT_RELEASE} release is needed (see docs/setup.md §3). Searched: {detail}")
 
 
 # --- configuration ---------------------------------------------------------------------------------------------
@@ -194,14 +280,13 @@ def step_command(cfg: dict, work: Path, prog: str, step: str, ghidra: Launcher,
     if step in ("verify", "decode"):
         return None
     if step == "import":
-        cmd = head + ["-import", home_spelled(work / "images" / c["image"]), "-loader", "BinaryLoader",
-                      "-loader-baseAddr", c["base"], "-processor", c["language"], *sp,
-                      "-preScript", "EnableParamId.java"]
+        cmd = head + ["-import", home_spelled(work / "images" / c["image"]), "-loader", c.get("loader", "BinaryLoader"),
+                      "-loader-baseAddr", c["base"], *c.get("loader_args", []), "-processor", c["language"], *sp]
         for s in c["seed"]:
             cmd += ["-preScript", s]
-        return cmd + _post("FTM150FixSignatures.java")
+        return cmd + _post("RxFixSignatures.java")
     if step == "analyse2":
-        return head + proc + _post("FTM150OrphanFunctions.java") + _post("FTM150FixSignatures.java")
+        return head + proc + _post("RxOrphanFunctions.java") + _post("RxFixSignatures.java")
     if step == "functions":
         cmd = head + proc
         for s in c["fixups"]:
@@ -275,12 +360,14 @@ def _parse_steps(s: str | None, allowed: tuple[str, ...], default: tuple[str, ..
 
 
 def _launcher(args) -> Launcher:
+    sdir = getattr(args, "settings_dir", None)
+    sdir = Path(sdir).expanduser().absolute() if sdir else None
     if args.flatpak:
-        return Launcher.flatpak()
+        return Launcher.flatpak(sdir)
     gdir = args.ghidra or os.environ.get("GHIDRA_INSTALL_DIR")
     if not gdir:
         fail("give --flatpak or --ghidra GHIDRA_INSTALL_DIR (or set GHIDRA_INSTALL_DIR)")
-    return Launcher.native(Path(gdir))
+    return Launcher.native(Path(gdir), sdir)
 
 
 def _run(cmds: list[tuple[list[str], Path]], dry: bool) -> int:
@@ -305,6 +392,8 @@ def cmd_rebuild(args, cfg) -> int:
     gh = _launcher(args)
     check_paths(work, gh.in_flatpak)
     check_paths(REPO, gh.in_flatpak)
+    if gh.settings_dir is not None:
+        check_paths(gh.settings_dir, gh.in_flatpak)
     firmware = Path(args.firmware).expanduser().absolute() if args.firmware else work / "firmware"
     progs = [p.strip() for p in args.programs.split(",") if p.strip()]
     if any(p not in PROGRAMS for p in progs):
@@ -334,6 +423,8 @@ def cmd_rebuild(args, cfg) -> int:
     if "verify" in steps:
         for prog in progs:
             do_verify(cfg, firmware, prog)
+    if {"import", "analyse2"} & set(steps):
+        check_extension(gh, sorted({cfg[p]["language"] for p in progs}))
     for prog in progs:
         if "decode" in steps:
             do_decode(cfg, firmware, work, prog)
@@ -426,6 +517,7 @@ def main(argv: list[str] | None = None) -> int:
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--flatpak", action="store_true")
     g.add_argument("--ghidra")
+    ap.add_argument("--settings-dir", help="Ghidra user settings directory to use (-Dapplication.settingsdir)")
     ap.add_argument("--programs", default="main,sub")
     ap.add_argument("--steps")
     ap.add_argument("--force", action="store_true")

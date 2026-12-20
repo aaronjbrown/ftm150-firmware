@@ -1,46 +1,30 @@
-// Sets up the FTM-150 SUB CPU image (Renesas RX, little-endian, loaded at 0xFFE00000):
-// RAM/PERIPH blocks, reset entry, INTB/EXTB vector tables read from the reset code.
+// Sets up the FTM-150 SUB CPU image (Renesas RX, little-endian, loaded at 0xFFE00000) before the first Auto Analyze:
+// names the image block sub_rom, labels the reset entry (and makes it an entry point), and types ExtBase+7Ch, the
+// word after the exception table, as a pointer labelled image_reset_ptr (it holds the reset entry, as on MAIN).
+// Import with the RX Raw Binary loader (the rx-proc-ghidra 0.5.0 release, language RX:LE:32:RXv2), which adds RAM and
+// PERIPH; Auto Analyze then runs RX Platform Setup, which lays the INTB/EXTB vector tables with their int_vect_NNN /
+// exc_vect_NN labels and handler functions. Labels are created with source ANALYSIS, as the analyzer's are.
 //@category FTM150
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.data.PointerDataType;
-import ghidra.program.model.mem.Memory;
 import ghidra.program.model.mem.MemoryBlock;
+import ghidra.program.model.symbol.SourceType;
+import ghidra.program.model.symbol.Symbol;
 
 public class FTM150SubSeed extends GhidraScript {
 
     private static final long RESET = 0xFFE00000L;
+    private static final long EXTB_RESET_SLOT = 0x7C;
 
-    private void seed(Address a, String name) throws Exception {
-        if (getInstructionAt(a) == null) disassemble(a);
-        if (getFunctionAt(a) == null) createFunction(a, name);
+    private void label(Address a, String name) throws Exception {
+        Symbol s = currentProgram.getSymbolTable().createLabel(a, name, SourceType.ANALYSIS);
+        s.setPrimary();
     }
 
-    private void addUninitialized(String name, long start, long len, boolean vol) throws Exception {
-        Memory mem = currentProgram.getMemory();
-        Address s = toAddr(start), e = toAddr(start + len - 1);
-        if (mem.intersects(s, e)) return;
-        MemoryBlock b = mem.createUninitializedBlock(name, s, len, false);
-        b.setRead(true); b.setWrite(true); b.setExecute(false); b.setVolatile(vol);
-    }
-
-    private boolean inImage(long v) {
-        MemoryBlock b = currentProgram.getMemory().getBlock(toAddr(v));
+    private boolean inImage(Address a) {
+        MemoryBlock b = currentProgram.getMemory().getBlock(a);
         return b != null && b.isInitialized();
-    }
-
-    private void table(long start, int entries, String prefix) throws Exception {
-        int seeded = 0;
-        for (int i = 0; i < entries; i++) {
-            Address slot = toAddr(start + 4L * i);
-            if (!inImage(slot.getOffset())) break;
-            long t = getInt(slot) & 0xFFFFFFFFL;
-            clearListing(slot, slot.add(3));
-            createData(slot, PointerDataType.dataType);
-            createLabel(slot, String.format("%s_%03d", prefix, i), true);
-            if (t != 0 && t != 0xFFFFFFFFL && inImage(t)) { seed(toAddr(t), null); seeded++; }
-        }
-        println(prefix + " @ " + Long.toHexString(start) + ": " + seeded + " handlers");
     }
 
     @Override
@@ -50,8 +34,6 @@ public class FTM150SubSeed extends GhidraScript {
             popup("Expected the image at FFE00000"); return;
         }
         img.setName("sub_rom");
-        addUninitialized("RAM", 0x0L, 0x80000L, false);
-        addUninitialized("PERIPH", 0x80000L, 0x80000L, true);
 
         // follow MOV.L #imm,Rn / MVTC Rn,INTB|EXTB / MVTC #imm,INTB|EXTB in the reset code
         long[] regs = new long[16]; long intb = 0, extb = 0;
@@ -67,10 +49,17 @@ public class FTM150SubSeed extends GhidraScript {
             } else i++;
         }
         Address reset = toAddr(RESET);
+        if (getInstructionAt(reset) == null) disassemble(reset);
         addEntryPoint(reset);
-        createLabel(reset, "reset_entry", true);
-        seed(reset, "reset_entry");
-        if (intb != 0) table(intb, 256, "int_vect");
-        if (extb != 0) table(extb, 32, "exc_vect");
+        label(reset, "reset_entry");
+        println(String.format("INTB %08X, EXTB %08X", intb, extb));
+        if (extb != 0) {
+            Address a = toAddr(extb + EXTB_RESET_SLOT);
+            if (inImage(a) && inImage(a.add(3))) {
+                clearListing(a, a.add(3));
+                createData(a, PointerDataType.dataType);
+                label(a, "image_reset_ptr");
+            }
+        }
     }
 }

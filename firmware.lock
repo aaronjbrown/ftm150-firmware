@@ -7,12 +7,12 @@ download_page = "https://www.yaesu.com/"
 [main]
 sfl = "FTM-150_MAIN_EXP_V0103.SFL"
 sfl_sha256 = "f49ebcb002e3922cabd71e39bba5a85c34288176e2d53f436cc44d19bc98f0d7"
-# Decoder output imported into Ghidra (code words in fetch order, data as in flash).
-image = "FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin"
-image_sha256 = "854959003287ddb12f3edf97ae9e1e2d8dd0f8ead9107f4c31486ba9777806a3"
-# The decoder also writes the raw flash image (not imported):
-# FTM-150_MAIN_EXP_V0103.SFL.FFF80000.flash.bin  13c13652271ca83534fe3adc0d13b92b89e05902a3c4694c05f6cdb2cdddaa76
-language = "rx62t:BE:32:default"
+# The raw flash image from the decoder (code byte-swapped per 32-bit word). The extension's RX Raw Binary loader
+# loads it as stored; the RX:BE languages fetch each instruction word byte-reversed, as the CPU does.
+image = "FTM-150_MAIN_EXP_V0103.SFL.FFF80000.flash.bin"
+image_sha256 = "13c13652271ca83534fe3adc0d13b92b89e05902a3c4694c05f6cdb2cdddaa76"
+loader = "RX62TLoader"
+language = "RX:BE:32:RXv3"
 base = "0xFFF80000"
 seed = ["FTM150SeedEntries.java"]
 fixups = []
@@ -22,7 +22,9 @@ sfl = "FTM-150_SUB_V0102.SFL"
 sfl_sha256 = "2c524ffc82ccd83dbbbd536ec49d331dc455af66f664789318783033f1aff1ae"
 image = "FTM-150_SUB_V0102.SFL.FFE00000.flash.bin"
 image_sha256 = "950f58c752a41de75511a84c74a49d28d4782a3ec8a30eddcaa05887efb51084"
-language = "rx62t:LE:32:default"
+# Little-endian: the loader loads the file verbatim.
+loader = "RX62TLoader"
+language = "RX:LE:32:RXv2"
 base = "0xFFE00000"
 seed = ["FTM150SubSeed.java"]
 fixups = ["FTM150SubFixups.java"]

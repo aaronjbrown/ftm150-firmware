@@ -12,7 +12,7 @@ annotations/*.tsv  ──FTM150ApplyNames──▶  named projects  ──FTM150
 ```
 
 - **Decoding.** The Node.js decoder in the `sparerib` project did not decode these files, but it showed the idea: the payload is S-record text under a repeating additive key. A new Python decoder was written for this project and grew key recovery, checksum verification and MAIN's code/data un-swapping ([chapter 1](01-firmware-files.md)). It now lives in the [`yaesu-sfl`](https://github.com/aaronjbrown/yaesu-sfl) repo (GPL-3.0-or-later).
-- **Analysis.** Two headless passes per image: (1) import, seed and analyse; (2) create functions for unreferenced code (`FTM150OrphanFunctions`), fix signatures (`FTM150FixSignatures`) and export. `EnableParamId.java` turns on Decompiler Parameter ID, which is off by default for this language.
+- **Analysis.** Two headless passes per image: (1) import, seed and analyse; (2) create functions for unreferenced code (`RxOrphanFunctions`), fix signatures (`RxFixSignatures`) and export, both scripts from the extension. The extension's loader turns on Decompiler Parameter ID, which is off by default for this language.
 - **Annotations as source.** Names, types and function-entry fixes are text in `annotations/`, applied by scripts. Names are written with source type `IMPORTED`, so re-runs update them but **never overwrite a name a person typed in the GUI**. Plate comments carry the `[C]`/`[I]` tag and the source table.
 - **The text bundle.** `FTM150ExportBundle` writes grep-friendly files: `functions.tsv`, `decomp.c`, `disasm.asm`, `strings.tsv` and `globals.tsv`. Every function starts with a `//@@ FUNC <entry> <name>` marker. Most of the analysis, by people and by agents, was done on this bundle rather than in the GUI.
 
@@ -31,7 +31,7 @@ The fixes are in the fork: 18 commits, each green on the fork's own test suite (
 | R15 treated as an argument register                                  | a phantom 5th argument `in_R15` on SUB calls                                 |
 | `RTSD #imm,Rd-Rd2` frame size computed from register values          | stack-depth artifacts                                                        |
 | `SHAR` flags, `SUNTIL`/`SWHILE`, `XCHG` memory forms, `STNZ`/`STZ`   | various wrong semantics or decodes                                           |
-| no big-endian-data language                                          | MAIN data read little-endian; fixed by the new `rx62t:BE:32:default`         |
+| no big-endian-data language                                          | MAIN data read little-endian; fixed by `rx62t:BE:32:default` (`RX:BE` since 0.5.0) |
 
 Whole-firmware regression, old module (MAIN loaded little-endian) against the fixed one: **C**
 
@@ -45,6 +45,10 @@ Whole-firmware regression, old module (MAIN loaded little-endian) against the fi
 MAIN's disassembly is identical (0 of 74,485 addresses differ). SUB differs at 3 addresses, all intended (`STNZ` → `STZ`). **C** One bogus MAIN function in the `FF` fill, seeded from the linker table, disappeared.
 
 Still open: 142 unreachable-block warnings in 9 MAIN dispatcher functions (the MAIN fffb3dae family), and SUB's remaining `in_stack_*` / `in_R15`, which are mostly tables decoded as code (a seeding issue).
+
+**Later: the un-swap moved into the extension.** Version 0.3.0 of the fork (2026-11-20) added an *RX62T Raw Binary* loader that un-swaps a raw big-endian image during import, using the same kind of code/data classifier as the decoder. On MAIN V01.03 its result is byte-identical to the decoder's `ghidra.bin`. **C** The rebuild now imports both raw `flash.bin` images with it. 0.3.0 also added an *RX62T Platform Setup* analyzer for the reset entry, vector tables and pointer tables. It laid each pointer run as one array, and annotations that typed the first entry of a run then cleared the rest, losing 52 MAIN and 13 SUB references; it also found no vector tables in MAIN, whose blocks are split before analysis, and sized EXTB one entry too long. Version 0.4.0 (2026-11-22) fixed all three: pointer runs one pointer per slot, vector tables found across blocks, EXTB 31 entries. The rebuild runs it, and keeps every reference of the 0.2.0 rebuild ([`../notes/equivalence.md`](../notes/equivalence.md#rebuild-with-extension-040)). **C** The 0.4.0 release (2026-11-23) also took over the vector slot labels and the functions at code-pointer targets, so the seed scripts now keep only the FTM-150 block layout and labels. The regression numbers above predate 0.3.0.
+
+**Later: converged with upstream.** Version 0.5.0 of the fork (2026-12-20) follows upstream (redballoonsecurity/rx-proc-ghidra), which had meanwhile added RXv3 and its own big-endian languages. It takes upstream's language IDs (`RX:BE:32:RXv3` for MAIN, `RX:LE:32:RXv2` for SUB), its separate C/Z/S/O flag registers and its indirect-branch `JMP Rn`, and ports this fork's SLEIGH fixes onto upstream's instruction file. Upstream's `RX:BE` languages fetch the instruction byte at address A from A ^ 3, so big-endian images load exactly as stored: the classifier and the un-swap are gone, and the MAIN project now holds `flash.bin` byte for byte. The loader and analyzer were renamed *RX Raw Binary* and *RX Platform Setup*. A clean rebuild gives the same functions, names, types and CheckTypes results as with 0.4.0; 16 of about 85,000 references differ, all inferred from tracked register values, and most decompiler differences are in how 8- and 16-bit register pieces are shown ([`../notes/equivalence.md`](../notes/equivalence.md#rebuild-with-extension-050)). **C** Projects made with the `rx62t:` languages cannot be opened by 0.5.0 and are rebuilt.
 
 **Practical consequence.** Anything concluded from an older, unfixed export that rests on register compares, masks, booleans or 5+-argument calls must be re-checked. The notes in this repo were made with the fixed module.
 
@@ -96,7 +100,7 @@ Expect such errors at boundaries (ISRs, power functions, RAM mirrors), and verif
 - Run headless with `JAVA_TOOL_OPTIONS=-XX:-UsePerfData` while a GUI is open, or a JVM lock warning lands on stdout.
 - **One writer per project.** Check for a running Ghidra (`ps -eo args | grep '[g]hidraRun'`; `pgrep -f ghidra` matches its own command line) and for `*.lock` files before any write.
 - To test a modified extension without touching the installed one, pass `-Dapplication.settingsdir=<dir>/config`. `XDG_CONFIG_HOME` does not work under Flatpak.
-- **Never keep an extension backup inside the extension.** Ghidra loads every `.ldefs` under `data/`, so a backup copy there redefined `rx62t:LE` and the old, unfixed language could win.
+- **Never keep an extension backup inside the extension.** Ghidra loads every `.ldefs` under `data/`, so a backup copy there redefined `rx62t:LE` (as the language was then called) and the old, unfixed language could win.
 
 **Reading this firmware**
 

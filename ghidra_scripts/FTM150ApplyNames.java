@@ -1,7 +1,8 @@
 // Applies names tables (annotations/<prog>/*.tsv, format in annotations/SPEC.md) to the current program:
 //   func    -> rename function (+ optional C prototype), plate comment "[C|I] comment"
 //   global  -> primary label (+ optional data type, e.g. byte[128]), plate comment
-//   comment -> plate comment only
+//   comment -> plate comment only; with type pre, eol or post that comment instead, verbatim (\n = line break),
+//              set only where there is none or the same text (a different one is kept and reported)
 //   local   -> label in the namespace of the function whose body contains the address (shown as func::name), plate
 // Rows whose `program` column does not match the current program (MAIN/SUB, from the program name) are skipped.
 // Names are written with SourceType.IMPORTED, so re-running updates earlier runs but never overwrites a
@@ -73,11 +74,27 @@ public class FTM150ApplyNames extends GhidraScript {
             switch (kind) {
                 case "func": doFunc(src, a, name, type, plate, tag); break;
                 case "global": doGlobal(src, a, name, type, plate, tag); break;
-                case "comment": if (plate != null) setPlate(a, plate, tag); break;
+                case "comment":
+                    if (type.equals("pre") || type.equals("eol") || type.equals("post")) setComment(src, a, type, cmt);
+                    else if (plate != null) setPlate(a, plate, tag);
+                    break;
                 case "local": doLocal(src, a, name, plate, tag); break;
                 default: problem(src, "unknown kind " + kind);
             }
         }
+    }
+
+    private void setComment(String src, Address a, String type, String cmt) {
+        CommentType ct = type.equals("pre") ? CommentType.PRE : type.equals("eol") ? CommentType.EOL : CommentType.POST;
+        String text = cmt.replace("\\n", "\n");
+        Listing L = currentProgram.getListing();
+        String old = L.getComment(ct, a);
+        if (old != null && !old.equals(text)) {
+            problem(src, "comment " + type + " at " + a + " differs; left as is");
+            return;
+        }
+        if (old == null) L.setComment(a, ct, text);
+        nCmt++;
     }
 
     private void setPlate(Address a, String plate, String tag) {
@@ -162,7 +179,13 @@ public class FTM150ApplyNames extends GhidraScript {
             SymbolTable st = currentProgram.getSymbolTable();
             Symbol prim = st.getPrimarySymbol(a);
             boolean ok;
-            if (prim == null || prim.getSource() == SourceType.DEFAULT) {
+            Symbol same = st.getSymbol(name, a, null);
+            if (same != null && prim != null && prim.getSymbolType() != SymbolType.FUNCTION) {
+                // The name is already a label here (e.g. an analyzer slot label beside the analyzer's INTB/EXTB
+                // label): make it primary rather than renaming the other label onto a duplicate name.
+                if (!same.isPrimary()) same.setPrimary();
+                ok = true;
+            } else if (prim == null || prim.getSource() == SourceType.DEFAULT) {
                 boolean clash = false;
                 for (Symbol other : st.getGlobalSymbols(name))
                     if (!other.getAddress().equals(a)) { clash = true; problem(src, "name " + name + " already used at " + other.getAddress()); }

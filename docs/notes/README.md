@@ -65,6 +65,13 @@ Where notes disagree, the newest dated statement wins. The conflicts are listed 
 | [`rx-extension/plan.md`](rx-extension/plan.md) | the implementation plan for the fixes |
 | [`rx-extension/regression.md`](rx-extension/regression.md) | before/after numbers over both images |
 
+## Rebuild checks
+
+| File | Scope |
+|---|---|
+| [`equivalence.md`](equivalence.md) | a clean rebuild compared with the maintainer's projects, and the results with extension 0.3.0 and 0.4.0 |
+| [`conflicts.md`](conflicts.md) | where notes disagree, and which statement wins |
+
 ## Not here
 
 The format-only files belong to the backup-format project (the ftm150-backup repo):

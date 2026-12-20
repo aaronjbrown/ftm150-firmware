@@ -314,16 +314,16 @@ main	30124	global	g_beep_dds_phase	dword	C	DDS phase accumulator; bits 23..16 in
 main	fff826af	global	g_sine_table	byte[256]	C	unsigned sine, 128 offset; used by isr_tpu3_tgi3a and fffb4d97
 main	fff85594	global	g_beep_pitch_hz	word[16]	C	beep pitches in Hz (1324,349,392,440,523,587,659,784,880,987,494,689,1056,1578,1188,1404)
 main	fff8246e	global	g_beep_dur_table	byte[8]	C	step durations in 12.5 ms ticks: 4,8,16,32,40,56,120,72
-main	fff85bf4	global	g_beep_seq_ptrs	undefined *	C	pointers to beep sequences, 53 entries ids 1-0x35 (snd_beep_play reads fff85bf4 + 4*id - 4); fff85bf0 is g_vfo_default_ptr_tbl[4]
+main	fff85bf4	global	g_beep_seq_ptrs	pointer	C	pointers to beep sequences, 53 entries ids 1-0x35 (snd_beep_play reads fff85bf4 + 4*id - 4); fff85bf0 is g_vfo_default_ptr_tbl[4]
 main	fff85dc8	global	g_task_main_tbl		C	handler table for sched_set_main_state
 main	fff85d88	global	g_task_sub_tbl		C	handler table for sched_set_sub_state
 main	fff858fc	global	g_task_band0_tbl	pointer	I	handler table for sched_set_band0_task: 6 pointer entries fff858fc..fff85910 (GUI label ptr_table_FFF858FC kept). [0] rx_busy, [1] rx_poll, [5] empty task
 main	fff85914	global	g_task_band1_tbl	pointer	I	handler table for sched_set_band1_task: 6 pointer entries fff85914..fff85928
 main	fff862dc	global	g_dtbl	dword[9]	C	CC-RX DTBL, 9 words fff862dc..fff862fc as (src,src_end,dst) triples: fff86718..fff8671c -> 0x40C (4 bytes); 2 empty entries
 main	fff86300	global	g_btbl	dword[6]	C	CC-RX BTBL: (start,end) pairs: 0x4..0x40C cleared; 2 empty entries
-main	fff858c8	global	g_section_addr_tbl	undefined *	I	linker __sectop/__secend constants, 13 undefined* entries fff858c8..fff858f8 (fff858e4 left undefined): fff80100, fff853e6, fff858c8, fffba648 x4, 0x410, fff862dc, fff86300, fff86318 x3
-main	fff86318	global	int_vect_000	pointer	C	INTB relocatable vector table: 256 pointer entries int_vect_000..int_vect_255 (fff86318..fff86714)
-main	ffff9f78	global	exc_vect_00	pointer	C	EXTB exception table: 31 pointer entries exc_vect_00..exc_vect_30 (ffff9f78..ffff9ff0); then image_reset_ptr, image_checksum
+main	fff858c8	global	g_section_addr_tbl	pointer	I	linker __sectop/__secend constants, 13 pointer entries fff858c8..fff858f8 (fff858e4 left undefined): fff80100, fff853e6, fff858c8, fffba648 x4, 0x410, fff862dc, fff86300, fff86318 x3
+main	fff86318	global	int_vect_000	pointer[256]	C	INTB relocatable vector table: 256 pointer entries int_vect_000..int_vect_255 (fff86318..fff86714)
+main	ffff9f78	global	exc_vect_00	pointer[31]	C	EXTB exception table: 31 pointer entries exc_vect_00..exc_vect_30 (ffff9f78..ffff9ff0); then image_reset_ptr, image_checksum
 main	ffff9ff4	global	image_reset_ptr	pointer	C	Last word of the exception table area: reset entry fff80000 (reset_entry)
 main	ffff9ff8	global	image_checksum	dword	C	Image checksum word 0x30A264B5 (not a vector); the image ends at ffff9ffb
 main	80010	global	SYSTEM_MSTPCRA	dword	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code

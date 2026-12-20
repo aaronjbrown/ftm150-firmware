@@ -1,4 +1,5 @@
 // Read-only: prints the data item containing each address argument.
+// usage (headless, with -readOnly): -postScript FTM150DataAt.java <addr> [...]
 //@category FTM150
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.listing.*;

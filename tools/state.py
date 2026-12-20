@@ -5,6 +5,8 @@
     state.py harvest STATE.tsv --program P [--date D] [--baseline REBUILT.tsv] [--skipped OUT] [-o OUT] [TSV ...]
                                                               SPEC.md rows for USER_DEFINED items the tables lack
                                                               (default tables: annotations/<prog>/*.tsv)
+    state.py harvest-types STATE.tsv --baseline REBUILT.tsv --program P [--date D] [--skipped OUT] [-o OUT]
+                                                              type-spec blocks for types made in the GUI
     state.py compare REF.tsv OTHER.tsv                         differences between two dumps; exit 1 if any
 
 A dump has the header `kind address name source type_or_signature extra` and one row per item:
@@ -12,13 +14,16 @@ A dump has the header `kind address name source type_or_signature extra` and one
   label  address, name, source, "", "primary" or ""
   data   address, primary name, "", data type, length
   plate  address, "", "", "", comment text with \\t \\n \\\\ escaped
+  comment address, "", "", eol|pre|post, comment text escaped as for plate
   type   "", category path + name, "", "<class> <layout hash>", size
+  layout "", category path + name, "", "", the layout as JSON (class, size, pack, desc, members, values)
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime
+import json
 import re
 import sys
 from dataclasses import dataclass, field
@@ -26,7 +31,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 REPO = Path(__file__).resolve().parent.parent
-KINDS = ("func", "label", "data", "plate", "type")
+KINDS = ("func", "label", "data", "plate", "comment", "type", "layout")
 
 
 class Row(NamedTuple):
@@ -72,10 +77,12 @@ def _addr(s: str) -> str:
 
 
 def key_of(r: Row) -> str:
-    if r.kind == "type":
+    if r.kind in ("type", "layout"):
         return r.name
     if r.kind == "label":
         return f"{r.address} {r.name}"
+    if r.kind == "comment":
+        return f"{r.address}/{r.type}"
     return r.address
 
 
@@ -90,7 +97,7 @@ def load_state(path) -> dict[str, dict[str, Row]]:
             if len(c) != 6:
                 raise ValueError(f"{path}:{n + 1}: expected 6 columns, got {len(c)}")
             kind, addr, name, source, typ, extra = c
-            if kind == "plate":
+            if kind in ("plate", "comment"):
                 extra = _unescape(extra)
             r = Row(kind, _addr(addr) if addr else "", name, source, typ, extra)
             out.setdefault(kind, {})[key_of(r)] = r
@@ -150,11 +157,6 @@ def _sources(r: Row) -> tuple[str, str]:
 
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
-# Names the seed scripts create themselves (as USER_DEFINED labels): a clean rebuild reproduces them.
-SEED_NAMES = re.compile(r"^(int_vect_\d{3}|exc_vect_\d{2,3}|ptr_table_[0-9A-F]{8}|reset_entry|image_reset_ptr"
-                        r"|image_checksum)$")
-
-
 def spec_relabels(paths) -> set[tuple[int, str]]:
     """(address, new name) of every `relabel ADDR OLD NEW` line in the type specs (FTM150ApplyTypes writes these)."""
     out = set()
@@ -170,7 +172,8 @@ def harvest(state, annotation_rows, program: str = "main", date: str | None = No
             relabels: set[tuple[int, str]] | None = None, baseline=None, skipped: list[str] | None = None) -> list[str]:
     """SPEC.md rows for USER_DEFINED items (GUI work) not already equal to an annotation row.
 
-    Also left out: names the seed scripts or the type specs' `relabel` lines produce, and with `baseline` (the state
+    Names the seed scripts and the extension's analyzer make are ANALYSIS, so they never count. Also left out:
+    names the type specs' `relabel` lines produce, and with `baseline` (the state
     of a clean rebuild without any harvest table) everything that rebuild already reproduces. A function-local
     label (`function::label`) becomes a `local` row; anything that cannot be a row is appended to `skipped`.
     """
@@ -189,8 +192,7 @@ def harvest(state, annotation_rows, program: str = "main", date: str | None = No
             continue
         rows = by_addr.get((int(r.address, 16), "func"), [])
         b = baseline["func"].get(r.address) if baseline else None
-        same_name = (any(a.name == r.name for a in rows) or SEED_NAMES.match(r.name) is not None
-                     or (b is not None and b.name == r.name))
+        same_name = any(a.name == r.name for a in rows) or (b is not None and b.name == r.name)
         sig = r.type if sig_src == "USER_DEFINED" else ""
         same_sig = (not sig or any(a.type and norm_proto(a.type) == norm_proto(sig) for a in rows)
                     or (b is not None and norm_proto(b.type) == norm_proto(sig)))
@@ -202,8 +204,6 @@ def harvest(state, annotation_rows, program: str = "main", date: str | None = No
             continue
         a_int = int(r.address, 16)
         rows = by_addr.get((a_int, "global"), [])
-        if SEED_NAMES.match(r.name):
-            continue
         if "::" in r.name:
             func, _, label = r.name.rpartition("::")
             local_rows = by_addr.get((a_int, "local"), [])
@@ -224,6 +224,284 @@ def harvest(state, annotation_rows, program: str = "main", date: str | None = No
             typ = ""  # the table row owns this item; it chose to leave the type out
         if name_needed or typ:
             out.append("\t".join([program, r.address, "global", r.name, typ, "I", cmt]))
+    out += harvest_comments(state, program, baseline, skipped)
+    return out
+
+
+# Plate lines FTM150ApplyNames writes: "[C|I|?] text {names/<table>}".
+APPLIED_PLATE_LINE = re.compile(r"^\[[CI?]\] .*\{names/[^}]*\}$")
+
+
+def _cell(text: str) -> str:
+    """Comment text as one TSV cell: line breaks as \\n (FTM150ApplyNames unescapes them), tabs as spaces."""
+    return text.replace("\r", "").replace("\n", "\\n").replace("\t", " ")
+
+
+def harvest_comments(state, program: str, baseline, skipped: list[str]) -> list[str]:
+    """`comment` rows for EOL/pre/post comments and plate lines the user added (needs the baseline)."""
+    comments, plates = state.get("comment", {}), state.get("plate", {})
+    if baseline is None:
+        if comments or plates:
+            skipped.append("comments\tnot harvested: comments need --baseline (a clean rebuild's state)")
+        return []
+    rows = []
+    for k, r in plates.items():
+        old = set(baseline.get("plate", {}).get(k, Row("plate", "", "", "", "", "")).extra.split("\n"))
+        for line in r.extra.split("\n"):
+            if line.strip() and line not in old and not APPLIED_PLATE_LINE.match(line):
+                rows.append((int(r.address, 16), 0, "\t".join([program, r.address, "comment", "", "plate", "I", _cell(line)])))
+    order = {"pre": 1, "eol": 2, "post": 3}
+    for k, r in comments.items():
+        b = baseline.get("comment", {}).get(k)
+        if b is None or b.extra != r.extra:
+            rows.append((int(r.address, 16), order.get(r.type, 4),
+                         "\t".join([program, r.address, "comment", "", r.type, "I", _cell(r.extra)])))
+    return [x for _, _, x in sorted(rows)]
+
+
+# --- harvest-types ---------------------------------------------------------------------------------------------
+
+SPEC_KEYWORD = {"Structure": "struct", "Union": "union", "Enum": "enum"}
+
+
+def _type_name(path: str) -> str:
+    return path.rsplit("/", 1)[-1]
+
+
+def _spec_type(dname: str) -> str:
+    return dname.replace(" ", "")  # spec member types are written without spaces (`void*`)
+
+
+def _block(lay: dict, path: str, cmt: str, skipped: list[str]) -> list[str] | None:
+    kw = SPEC_KEYWORD.get(lay["class"])
+    if kw is None:
+        skipped.append(f"{path}\t{lay['class']} cannot be written in a type spec")
+        return None
+    out = [f"{kw} {_type_name(path)} {lay['size']}  {lay.get('desc') or cmt}"]
+    if kw == "enum":
+        width = 2 * max(1, lay["size"])
+        for v in lay["values"]:
+            out.append(f"  {v['name']} 0x{v['value'] & ((1 << (8 * lay['size'])) - 1):0{width}X} I  {v['cmt'] or cmt}")
+        return out
+    for m in lay["members"]:
+        if m.get("bits"):
+            skipped.append(f"{path}\tbit-field member {m['name']} at +0x{m['off']:X} cannot be written in a type spec")
+            return None
+        name = m["name"] or f"field_0x{m['off']:x}"
+        out.append(f"  0x{m['off']:02X} {_spec_type(m['dname'])} {name} I  {m['cmt'] or cmt}")
+    return out
+
+
+def harvest_types(state, baseline, program: str = "main", date: str | None = None, *,
+                  skipped: list[str] | None = None) -> list[str]:
+    """Type-spec lines for program types made in the GUI: new enums/structs/unions (dependencies first), `retype`
+    lines for unlabelled data that uses them, and `#` lines for removed and changed types. Changed types are only
+    reported here; `rewrite_types` (`--rewrite`) edits them in place (docs/workflow.md §5)."""
+    date = date or datetime.date.today().isoformat()
+    cmt = f"harvested from GUI {date}"
+    skipped = skipped if skipped is not None else []
+    now = {k: json.loads(r.extra) for k, r in state.get("layout", {}).items()}
+    old = {k: json.loads(r.extra) for k, r in baseline.get("layout", {}).items()}
+    new = [k for k in sorted(now) if k not in old]
+    out = [f"# {program}: types harvested from GUI {date} (tools/state.py harvest-types); review before use"]
+
+    done: set[str] = set()
+    def emit(k: str, stack: tuple[str, ...] = ()) -> None:
+        if k in done or k in stack:
+            return
+        for m in now[k].get("members", []):
+            dep = m["type"].split("[")[0].rstrip("*").rstrip()
+            if dep in now and dep in new:
+                emit(dep, stack + (k,))
+        done.add(k)
+        block = _block(now[k], k, cmt, skipped)
+        if block:
+            out.extend(block + [""])
+    for k in new:
+        emit(k)
+
+    names = {_type_name(k) for k in new}
+    labelled = {r.address for r in state.get("label", {}).values() if r.source == "USER_DEFINED"}
+    for k, d in sorted(state.get("data", {}).items(), key=lambda kv: int(kv[0], 16)):
+        if d.type.split("[")[0] not in names or d.address in labelled:
+            continue
+        b = baseline.get("data", {}).get(k)
+        if b is not None and b.type == d.type:
+            continue
+        out.append(f"# baseline had {b.type if b else 'no data'} at {d.address}")
+        out.append(f"retype {int(d.address, 16):08x} {_spec_type(d.type)} {d.extra}")
+
+    for k in sorted(old):
+        if k not in now:
+            out.append(f"# removed in the GUI: {k}")
+    for k in sorted(now):
+        if k in old and now[k] != old[k]:
+            out.append(f"# changed: {k} (run with --rewrite to edit it where it is defined)")
+            skipped.append(f"{k}\tchanged type, not harvested")
+    return out
+
+
+# --- harvest-types --rewrite: changed types, edited where they are defined (docs/workflow.md §5) ---------
+
+HEADER_LINE = re.compile(r"^(enum|struct|union)\s+(\S+)\s+(\S+)\s*(.*)$")
+CONF_CMT = re.compile(r"^\[([CI?])\]\s?(.*)$", re.S)
+
+
+def _norm(s: str) -> str:
+    return " ".join(s.split())
+
+
+def _conf(cmt: str) -> tuple[str, str]:
+    """Confidence and text from a Ghidra comment, which FTM150ApplyTypes writes as `[C|I|?] text` (no comment for a
+    spec line without a confidence column). Text typed in the GUI without the prefix is `I`."""
+    if not (cmt or "").strip():
+        return "", ""
+    m = CONF_CMT.match(cmt)
+    if m:
+        return m.group(1), _norm(m.group(2))
+    return "I", _norm(cmt)
+
+
+def spec_files(program: str) -> list[Path]:
+    """The type specs of a program, in apply order (annotations/apply-order.toml)."""
+    import tomllib
+    order = tomllib.loads((REPO / "annotations" / "apply-order.toml").read_text(encoding="utf-8"))
+    out: list[Path] = []
+    for pat in order[program]["types"]:
+        out += sorted((REPO / "annotations").glob(pat))
+    return out
+
+
+def _find_block(lines: list[str], name: str) -> tuple[int, int] | None:
+    for i, ln in enumerate(lines):
+        m = HEADER_LINE.match(ln)
+        if m and m.group(2) == name:
+            # Like FTM150ApplyTypes: blank and `#` lines do not close a type; the next top-level line does.
+            j = i + 1
+            while j < len(lines) and (not lines[j].strip() or lines[j][0].isspace() or lines[j].startswith("#")):
+                j += 1
+            return i, j
+    return None
+
+
+def _is_member(ln: str) -> bool:
+    return bool(ln.strip()) and ln[0].isspace() and not ln.strip().startswith("#")
+
+
+def _member_key(ln: str):
+    t = ln.split(None, 4)
+    if len(t) < 3:
+        return None
+    return (int(t[0], 0), t[1], t[2], t[3] if len(t) > 3 else "", _norm(t[4]) if len(t) > 4 else "")
+
+
+def _value_key(ln: str):
+    t = ln.split(None, 3)
+    if len(t) < 2:
+        return None
+    return (t[0], int(t[1], 0), t[2] if len(t) > 2 else "", _norm(t[3]) if len(t) > 3 else "")
+
+
+def _columns(body: list[str]) -> list[int]:
+    """Start positions of the columns of the block's first member line (to align new lines with it)."""
+    for ln in body:
+        if ln.strip() and not ln.strip().startswith("#"):
+            return [m.start() for m in re.finditer(r"\S+", ln)]
+    return []
+
+
+def _line(*cols: str, comment: str, at: list[int] | None = None) -> str:
+    s = ""
+    for i, c in enumerate(cols):
+        start = at[i] if at and i < len(at) else (2 if i == 0 else len(s) + 1)
+        s = s.ljust(max(start, len(s) + 1 if s else start)) + c
+    return s + ("  " + comment if comment else "")
+
+
+def _rewrite_block(lines: list[str], lay: dict, date: str) -> list[str]:
+    """The block with its member (or value) lines replaced: unchanged ones verbatim, the rest regenerated. Lines that
+    are not members (blank, `#`) keep their order after the members."""
+    head, body = lines[0], lines[1:]
+    kw, name, size, desc = HEADER_LINE.match(head).groups()
+    if int(size, 0) != lay["size"] or _norm(desc) != _norm(lay.get("desc") or desc):
+        head = f"{kw} {name} {lay['size']}  {lay.get('desc') or desc}"
+    members = [ln for ln in body if _is_member(ln)]
+    rest = [ln for ln in body if not _is_member(ln)]
+    at = _columns(members)
+    keyf = _value_key if kw == "enum" else _member_key
+    has_conf = any((k := keyf(ln)) is not None and k[-2] for ln in members)
+
+    def gen(cols: list[str], conf: str, text: str) -> str:
+        if not conf and has_conf:  # a new member without a comment, in a block that writes confidences
+            conf, text = "I", f"harvested from GUI {date}"
+        return _line(*cols, *([conf] if conf else []), comment=text, at=at)
+
+    out = [head]
+    if kw == "enum":
+        width = 2 * max(1, lay["size"])
+        mask = (1 << (8 * lay["size"])) - 1
+        now = {v["name"]: (v["name"], v["value"] & mask) + _conf(v["cmt"]) for v in lay["values"]}
+        seen = set()
+        for ln in members:
+            k = _value_key(ln)
+            if k is None or k[0] not in now or k[0] in seen:
+                continue
+            seen.add(k[0])
+            n = now[k[0]]
+            out.append(ln if (k[0], k[1] & mask, k[2], k[3]) == n else gen([n[0], f"0x{n[1]:0{width}X}"], n[2], n[3]))
+        for v in lay["values"]:
+            if v["name"] not in seen:
+                n = now[v["name"]]
+                out.append(gen([n[0], f"0x{n[1]:0{width}X}"], n[2], n[3]))
+    else:
+        old = {}
+        for ln in members:
+            k = _member_key(ln)
+            if k is not None:
+                old.setdefault(k, ln)
+        for m in sorted(lay["members"], key=lambda m: m["off"]):
+            conf, text = _conf(m["cmt"])
+            k = (m["off"], _spec_type(m["dname"]), m["name"] or f"field_0x{m['off']:x}", conf, text)
+            out.append(old.get(k) or gen([f"0x{k[0]:02X}", k[1], k[2]], conf, text))
+    return out + rest
+
+
+def rewrite_types(state, baseline, spec_paths, date: str | None = None, *,
+                  notes: list[str] | None = None) -> dict[Path, str]:
+    """New text of each spec file whose type definitions the GUI changed, keyed by path. Each changed type is edited
+    in the last spec (in apply order) that defines it; unchanged member and value lines are kept byte for byte."""
+    date = date or datetime.date.today().isoformat()
+    notes = notes if notes is not None else []
+    now = {k: json.loads(r.extra) for k, r in state.get("layout", {}).items()}
+    old = {k: json.loads(r.extra) for k, r in baseline.get("layout", {}).items()}
+    texts = {Path(p): Path(p).read_text(encoding="utf-8") for p in spec_paths}
+    lines = {p: t.splitlines() for p, t in texts.items()}
+    for k in sorted(x for x in now if x in old and now[x] != old[x]):
+        name, lay = _type_name(k), now[k]
+        if any(m.get("bits") for m in lay.get("members", [])) or lay["class"] not in SPEC_KEYWORD:
+            notes.append(f"{k}: not rewritten (bit-field or {lay['class']} has no type-spec form)")
+            continue
+        where = [p for p in lines if _find_block(lines[p], name)]
+        if not where:
+            notes.append(f"{k}: changed, but no type spec defines it")
+            continue
+        p = where[-1]
+        i, j = _find_block(lines[p], name)
+        lines[p][i:j] = _rewrite_block(lines[p][i:j], lay, date)
+        for q in lines:
+            for ln in lines[q]:
+                if ln.startswith(f"setfield {name} "):
+                    notes.append(f"{k}: {q.name} has `{ln.strip()}`, which overrides the rewritten block; check it")
+        if lay["size"] != old[k]["size"]:
+            for d in state.get("data", {}).values():
+                if d.type.split("[")[0] == name:
+                    notes.append(f"{k}: size {old[k]['size']} -> {lay['size']}; check {d.address} {d.type} "
+                                 "with FTM150RangeAudit before rebuilding")
+    out = {}
+    for p, ls in lines.items():
+        new = "\n".join(ls) + ("\n" if texts[p].endswith("\n") else "")
+        if new != texts[p]:
+            out[p] = new
     return out
 
 
@@ -268,7 +546,7 @@ def _strip_harvest(plates: dict[str, Row]) -> tuple[dict[str, Row], int]:
 
 # Fields compared per kind (source types are not compared: rebuilt names are IMPORTED, GUI names USER_DEFINED).
 FIELDS = {"func": ("name", "type", "extra"), "label": (), "data": ("type", "extra"), "plate": ("extra",),
-          "type": ("type", "extra")}
+          "comment": ("extra",), "type": ("type", "extra"), "layout": ("extra",)}
 
 
 def _field_label(kind: str, f: str) -> str:
@@ -276,8 +554,10 @@ def _field_label(kind: str, f: str) -> str:
         return {"name": "name", "type": "signature", "extra": "body"}[f]
     if kind == "data":
         return {"type": "type", "extra": "length"}[f]
-    if kind == "plate":
+    if kind in ("plate", "comment"):
         return "text"
+    if kind == "layout":
+        return "layout text"
     return {"type": "layout", "extra": "size"}[f]
 
 
@@ -341,12 +621,41 @@ def main(argv: list[str] | None = None) -> int:
     h.add_argument("--baseline", help="state of a clean rebuild without the harvest table")
     h.add_argument("--skipped", help="write the items that cannot become table rows here")
     h.add_argument("tables", nargs="*")
+    ht = sub.add_parser("harvest-types")
+    ht.add_argument("state")
+    ht.add_argument("--baseline", required=True, help="state of a clean rebuild")
+    ht.add_argument("--program", required=True, choices=("main", "sub"))
+    ht.add_argument("--date")
+    ht.add_argument("--skipped")
+    ht.add_argument("-o", "--out")
+    ht.add_argument("--rewrite", action="store_true",
+                    help="edit changed types in the spec files that define them (review with git diff)")
     c = sub.add_parser("compare")
     c.add_argument("ref")
     c.add_argument("other")
     a = ap.parse_args(argv)
     if a.cmd == "functions":
         _write(functions_tsv(load_state(a.state)), a.out)
+        return 0
+    if a.cmd == "harvest-types":
+        skipped_t: list[str] = []
+        st, base = load_state(a.state), load_state(a.baseline)
+        lines = harvest_types(st, base, a.program, a.date, skipped=skipped_t)
+        if a.rewrite:
+            notes: list[str] = []
+            files = rewrite_types(st, base, spec_files(a.program), a.date, notes=notes)
+            for path, text in files.items():
+                path.write_text(text, encoding="utf-8")
+                print(f"harvest-types: rewrote {path.relative_to(REPO) if path.is_relative_to(REPO) else path}",
+                      file=sys.stderr)
+            lines = [x for x in lines if not x.startswith("# changed:")] + [f"# {n}" for n in notes]
+            skipped_t = [x for x in skipped_t if not x.endswith("changed type, not harvested")]
+        _write("\n".join(lines) + "\n", a.out)
+        if a.skipped:
+            Path(a.skipped).write_text("".join(x + "\n" for x in skipped_t), encoding="utf-8")
+        print(f"harvest-types {a.program}: {sum(1 for x in lines if x.split(' ')[0] in ('enum', 'struct', 'union'))} "
+              f"types, {sum(1 for x in lines if x.startswith('retype'))} retypes, {len(skipped_t)} skipped",
+              file=sys.stderr)
         return 0
     if a.cmd == "harvest":
         tables = a.tables or sorted(p for p in (REPO / "annotations" / a.program).glob("*.tsv")

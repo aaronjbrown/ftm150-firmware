@@ -39,7 +39,7 @@ The per-range evidence the write-up cites is in [`docs/notes/`](docs/notes/). Wh
 You need Python ≥ 3.11 and Ghidra; the pipeline was developed on Linux. Full details and troubleshooting are in [`docs/setup.md`](docs/setup.md). Run the commands from the root of your clone, and keep the clone under your home directory if you use the Flatpak (see setup).
 
 1. **Install Ghidra 12.1.3**, native or Flatpak (`org.ghidra_sre.Ghidra`).
-2. **Build and install the RX extension**: clone [rx-proc-ghidra](https://github.com/aaronjbrown/rx-proc-ghidra), run its `tools/build_release.sh` to build the zip locally, and add it in Ghidra with *File → Install Extensions → +*. Restart Ghidra. (No prebuilt zip is published until upstream states a licence; see [setup §3](docs/setup.md#3-the-rx-extension).)
+2. **Build and install the RX extension**: clone [rx-proc-ghidra](https://github.com/aaronjbrown/rx-proc-ghidra), run its `tools/build_release.sh --with-jar` to build a `-local` zip that includes the loader jar, and add it in Ghidra with *File → Install Extensions → +*, then restart Ghidra. The rebuild needs the 0.5.0 release and checks for it. (No prebuilt zip is published until upstream states a licence; see [setup §3](docs/setup.md#3-the-rx-extension).)
 3. **Install the decoder** (in a virtual environment, see setup):
    ```bash
    python3 -m pip install git+https://github.com/aaronjbrown/yaesu-sfl
@@ -72,7 +72,7 @@ If you use AI agents for naming work, see [`AGENTS.md`](AGENTS.md) and [`agents/
 | Repo                                                            | What it is                                                                                        |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | [yaesu-sfl](https://github.com/aaronjbrown/yaesu-sfl)           | Decoder for Yaesu `.SFL` firmware update files (`yaesu-sfl decode`, `yaesu-sfl info`)             |
-| [rx-proc-ghidra](https://github.com/aaronjbrown/rx-proc-ghidra) | Fork of the Ghidra RX processor module with semantic fixes and the `rx62t:BE:32:default` language |
+| [rx-proc-ghidra](https://github.com/aaronjbrown/rx-proc-ghidra) | Fork of the Ghidra RX processor module tracking upstream (RXv3, big-endian images loaded as stored), with semantic fixes, a raw-binary loader and a platform-setup analyzer |
 | [ftm150-backup](https://github.com/aaronjbrown/ftm150-backup)   | The FTM-150 SD backup file format and a Python tool to read and edit it                           |
 
 ## Legal

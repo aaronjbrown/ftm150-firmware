@@ -10,10 +10,11 @@ The repo documents the firmware of the Yaesu **FTM-150** (model code `AH086`): M
 
 | Image | CPU | Flash | Ghidra input | Language | Base |
 |---|---|---|---|---|---|
-| MAIN | RX, **big-endian** (RXv3 with FPU, RX72N/RX66N-class, **I**) | `FFF80000`–`FFFF9FFB` | `FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin` | `rx62t:BE:32:default` | `0xFFF80000` |
-| SUB | RX, little-endian (RXv2, RX64M/RX71M-class, **I**) | `FFE00000`–`FFFD7FFB` (code and data up to about `FFE8FF30`) | `FTM-150_SUB_V0102.SFL.FFE00000.flash.bin` | `rx62t:LE:32:default` | `0xFFE00000` |
+| MAIN | RX, **big-endian** (RXv3 with FPU, RX72N/RX66N-class, **I**) | `FFF80000`–`FFFF9FFB` | `FTM-150_MAIN_EXP_V0103.SFL.FFF80000.flash.bin` (*RX Raw Binary* loader) | `RX:BE:32:RXv3` | `0xFFF80000` |
+| SUB | RX, little-endian (RXv2, RX64M/RX71M-class, **I**) | `FFE00000`–`FFFD7FFB` (code and data up to about `FFE8FF30`) | `FTM-150_SUB_V0102.SFL.FFE00000.flash.bin` (*RX Raw Binary* loader) | `RX:LE:32:RXv2` | `0xFFE00000` |
 
-- MAIN code is byte-swapped within each 32-bit word in flash; its data is plain big-endian. The `ghidra.bin` image has only the code words un-swapped. To read a MAIN data value outside Ghidra, use `flash.bin` and read it big-endian.
+- MAIN code is byte-swapped within each 32-bit word in flash; its data is plain big-endian. The rebuild imports `flash.bin` with the extension's *RX Raw Binary* loader (the rx-proc-ghidra 0.5.0 release, with the loader jar: the `-local` zip or `install_extension.sh`), which loads it as stored; the `RX:BE` languages fetch each instruction word byte-reversed, as the CPU does. So the bytes in the MAIN project are exactly `flash.bin`, and a MAIN data value reads big-endian in Ghidra and in the file alike. The decoder's `ghidra.bin` (code un-swapped into fetch order) was for the old `rx62t:BE:32:default` language, which 0.5.0 removed; do not import it.
+- The extension's *RX Platform Setup* analyzer runs in the rebuild. It lays INTB/EXTB as `pointer[256]`/`pointer[31]` arrays and labels their slots `int_vect_NNN`/`exc_vect_NN`, lays detected pointer runs one `pointer` per slot, and makes functions at the code targets of pointer tables in non-executable blocks (which the seed scripts' block split provides). Annotate those with the types it lays (`pointer[256]`, `pointer[31]`, `pointer`): `FTM150ApplyNames` does not replace defined data of another type, and reports `Could not create Data`. Extension 0.3.0 laid pointer runs as arrays and lost references; do not use it.
 - RX calling convention (Renesas CC-RX): arguments in R1–R4, then the stack (caller pops); return in R1; R15 holds the address for a returned struct and is **not** an argument register; R6–R13 are callee-saved.
 - Peripheral I/O is at `0x80000`–`0xFFFFF`. SCI channel n has its registers at `0x8A000 + 0x20*n` (SMR +0, BRR +1, SCR +2, TDR +3, SSR +4, RDR +5).
 
@@ -57,15 +58,16 @@ More in [`docs/setup.md`](docs/setup.md) §9.
 | `annotations/<prog>/*.spec` | type specs |
 | `annotations/<prog>/functions.tsv` | function entries and bodies |
 | `annotations/apply-order.toml` | apply order of specs and tables |
-| `ghidra_scripts/` | `FTM150*.java` and `EnableParamId.java` (seed, fixups, apply, check, export) |
+| `ghidra_scripts/` | `FTM150*.java` (seed, fixups, apply, check, export, RE helpers; `docs/workflow.md` §8) |
 | `tools/rebuild.py` | headless rebuild and apply pipeline |
 | `tools/names_check.py`, `tools/privacy_scan.py` | checks run in CI |
-| `tools/state.py` | state export → function list, GUI harvest, comparison |
+| `tools/state.py` | state export → function list, GUI harvest (names, comments; `harvest-types` for types, `--rewrite` edits changed types in place), comparison |
 | `tools/unlabelled_classify.py` | filters the `FTM150Unlabelled` report |
-| `tools/regress/` | whole-firmware regression for RX extension changes |
+| `tools/regress/` | whole-firmware regression for RX extension changes: stages a fork revision's `-local` zip and runs `rebuild.py` |
 | `docs/writeup/` | the curated write-up (chapters 00–08) |
 | `docs/notes/` | per-range evidence the write-up cites |
 | `docs/open-questions.md` | what is still unknown |
+| `docs/design/` | specs and plans for earlier tooling changes (historical) |
 | `agents/` | briefs for parallel naming work |
 | `firmware.lock` | expected hashes, languages, base addresses, download page |
 

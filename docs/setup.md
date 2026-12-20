@@ -10,7 +10,7 @@ The commands are written to run from the root of your clone, but they work just 
 | ------------ | ----------------------------- | ------------------------------------------------------------------------------ |
 | Python       | ≥ 3.11 (stdlib `tomllib`)     | your distribution                                                              |
 | Ghidra       | **12.1.3**, native or Flatpak | [ghidra-sre.org](https://ghidra-sre.org/) or Flathub (`org.ghidra_sre.Ghidra`) |
-| RX extension | built locally                 | [rx-proc-ghidra](https://github.com/aaronjbrown/rx-proc-ghidra)                |
+| RX extension | 0.5.0, built locally (§3)     | [rx-proc-ghidra](https://github.com/aaronjbrown/rx-proc-ghidra)                |
 | SFL decoder  | `yaesu-sfl`                   | [yaesu-sfl](https://github.com/aaronjbrown/yaesu-sfl)                          |
 | Firmware     | MAIN V01.03, SUB V01.02 (EXP) | Yaesu, see §4                                                                  |
 
@@ -43,24 +43,33 @@ The Flatpak sandbox imposes path rules on everything passed to Ghidra (§9). In 
 
 ## 3. The RX extension
 
-The rebuild needs the RX processor module from the `rx-proc-ghidra` fork. It provides the
-`rx62t:LE:32:default` language (SUB) and the `rx62t:BE:32:default` language (MAIN: big-endian data, little-endian instruction tokens, which is how a big-endian RX fetches code), and it fixes semantic bugs that changed the decompiler output of hundreds of functions (truncated register compares, `SCcnd.L`, a phantom fifth argument). The numbers are in
+The rebuild needs the RX processor module from the `rx-proc-ghidra` fork. Since 0.5.0 it tracks upstream (redballoonsecurity/rx-proc-ghidra) and uses its language IDs: `RX:LE:32:RXv2` for SUB and `RX:BE:32:RXv3` for MAIN (big-endian data; instructions are always little-endian on RX, so these languages fetch each instruction word byte-reversed from the image, as the CPU does). It fixes semantic bugs that changed the decompiler output of hundreds of functions (truncated register compares, `SCcnd.L`, a phantom fifth argument). The numbers are in
 [`docs/notes/rx-extension/`](notes/rx-extension/) and [08 Tooling and history](writeup/08-tooling-history.md).
 
-No prebuilt zip is published: the upstream project states no licence, so the fork shares source only. You build the zip yourself, which takes a few seconds.
+The fork also has a Java loader, **RX Raw Binary**, which imports a raw image at its base address and adds the `RAM` and `PERIPH` blocks, and it holds the byte-reversed fetch for the `RX:BE` languages (see [01 Firmware files](writeup/01-firmware-files.md#12-mains-byte-swapped-code)). The rebuild imports both images with it, so it needs the loader jar (`lib/RX62T.jar`).
 
-1. Clone the fork and build the zip (it uses your Ghidra's `support/sleigh`, native if `GHIDRA_INSTALL_DIR` is set, otherwise the Flatpak):
+No prebuilt zip is published: the upstream project states no licence, so the fork shares source only. You build a zip yourself, which takes a few seconds. With `--with-jar` it includes the loader jar, so you can install everything from the GUI. That `-local` zip is for your own machine only: it contains the jar, so do not share or publish it.
+
+1. Clone the fork and build the zip (it uses your Ghidra's `support/sleigh` and jars, native if `GHIDRA_INSTALL_DIR` is set, otherwise the Flatpak):
    ```bash
    git clone https://github.com/aaronjbrown/rx-proc-ghidra ~/rx-proc-ghidra
-   ~/rx-proc-ghidra/tools/build_release.sh
+   ~/rx-proc-ghidra/tools/build_release.sh --with-jar
    ```
-   The zip is written to `~/rx-proc-ghidra/dist/ghidra_12.1.3_PUBLIC_<date>_RX62T.zip`.
-2. Start Ghidra. In the project window choose *File → Install Extensions*, click **+**, and pick the zip. If an older RX extension is listed, untick it first.
-3. Restart Ghidra.
-4. Check: *File → Import File…* on any file, *Language* → search `rx62t`. You should see `rx62t:BE:32:default` and
-   `rx62t:LE:32:default` once each. Cancel the import.
+   The zip is written to `~/rx-proc-ghidra/dist/ghidra_12.1.3_PUBLIC_<date>_RX62T-local.zip`.
+2. Start Ghidra. If an RX62T extension is already listed in *File → Install Extensions*, uninstall it there, restart Ghidra, and open the dialog again.
+3. In *File → Install Extensions*, click **+**, and pick the `-local` zip.
+4. Restart Ghidra.
+5. Check: choose *File → Import File…* on any file. *Format* must offer **RX Raw Binary**, and *Language* → search `RX:` must show `RX:BE:32:RXv2`, `RX:BE:32:RXv3`, `RX:LE:32:RXv2` and `RX:LE:32:RXv3` once each, and no `rx62t:` language. Cancel the import.
+
+**Updating from a checkout.** If you edit the fork, install its current state into an installed extension with Ghidra closed (it backs up the previous files to `~/ghidra_extension_backups` and puts them back if the build fails):
+```bash
+~/rx-proc-ghidra/tools/install_extension.sh --flatpak                              # Flatpak Ghidra
+GHIDRA_INSTALL_DIR=<ghidra install> ~/rx-proc-ghidra/tools/install_extension.sh    # native Ghidra
+```
 
 Headless Ghidra uses the same user settings directory as the GUI, so the extension installed this way is also used by `rebuild.py`, for both native and Flatpak Ghidra.
+
+**Use the 0.5.0 release (2026-12-20).** The jar also has an *RX Platform Setup* analyzer, on by default, which the rebuild uses. It lays the reset entry, INTB as `pointer[256]` and EXTB as `pointer[31]` (the size the RXv2 and RXv3 manuals give), finds those tables across the blocks the seed script splits the image into, labels their slots `int_vect_NNN` and `exc_vect_NN`, marks other runs of pointers one `pointer` per slot, and makes functions at the code targets of pointer tables in the non-executable blocks. `rebuild.py` checks for the release before it imports, by its marker files and its language IDs (§9). Version 0.3.0 laid those runs as arrays instead, and an annotation that types the first entry of such a run then cleared the rest: a test rebuild lost 52 MAIN and 13 SUB references. With 0.4.0 a clean rebuild keeps every reference ([`notes/equivalence.md`](notes/equivalence.md#rebuild-with-extension-040)), and 0.5.0 gives the same functions, names and types ([`notes/equivalence.md`](notes/equivalence.md#rebuild-with-extension-050)). Projects made with 0.4.0 or older use the `rx62t:` languages, which 0.5.0 cannot open: rebuild them.
 
 ## 4. The firmware
 
@@ -103,7 +112,7 @@ yaesu-sfl info work/firmware/FTM-150_MAIN_EXP_V0103.SFL            # header, key
 yaesu-sfl decode work/firmware/FTM-150_MAIN_EXP_V0103.SFL -o work/images
 ```
 
-For MAIN it writes `…FFF80000.flash.bin` (the exact flash, code byte-swapped per 32-bit word) and `…FFF80000.ghidra.bin` (code words un-swapped into fetch order; this is what Ghidra imports). For SUB it writes `…FFE00000.flash.bin`. See [01 Firmware files](writeup/01-firmware-files.md) for why.
+For MAIN it writes `…FFF80000.flash.bin` (the exact flash, code byte-swapped per 32-bit word) and `…FFF80000.ghidra.bin` (code words un-swapped into fetch order). For SUB it writes `…FFE00000.flash.bin`. The rebuild imports both `flash.bin` files with the extension's *RX Raw Binary* loader (§3), which loads them as stored: MAIN's `RX:BE` language fetches each instruction word byte-reversed, as the CPU does. `…ghidra.bin` is not used: it was for the old `rx62t:BE:32:default` language, which read code in fetch order, and under `RX:BE` its code decodes as garbage. See [01 Firmware files](writeup/01-firmware-files.md) for why MAIN's code is stored swapped.
 
 For contributing, and for the checks in §8, install the test tools into the same venv now:
 
@@ -142,8 +151,8 @@ The steps run in this order (the default is all of them):
 |---|---|
 | `verify` | Checks the SHA-256 of each `.SFL` against `firmware.lock` |
 | `decode` | Decodes each `.SFL` into `<work>/images/` with `yaesu_sfl` |
-| `import` | Pass 1: imports the image (raw binary, language and base address from `firmware.lock`), runs `EnableParamId.java` and the seed script (`FTM150SeedEntries.java` for MAIN, `FTM150SubSeed.java` for SUB), auto-analysis, then `FTM150FixSignatures.java` |
-| `analyse2` | Pass 2: `FTM150OrphanFunctions.java` and `FTM150FixSignatures.java` |
+| `import` | Pass 1: imports the image (loader, language and base address from `firmware.lock`: *RX Raw Binary*, which also adds the `RAM` and `PERIPH` blocks), runs the seed script (`FTM150SeedEntries.java` for MAIN, `FTM150SubSeed.java` for SUB), auto-analysis, then `RxFixSignatures.java` (from the extension) |
+| `analyse2` | Pass 2: `RxOrphanFunctions.java` and `RxFixSignatures.java` (from the extension) |
 | `functions` | Fixups (`FTM150SubFixups.java` for SUB), then `FTM150ApplyFunctions.java annotations/<prog>/functions.tsv`: creates missing function entries and re-bounds bodies so they match the reference projects |
 | `types` | One `FTM150ApplyTypes.java <spec>` per type spec, in `annotations/apply-order.toml` order |
 | `names` | One `FTM150ApplyNames.java <tsv…>` with every names table, in `apply-order.toml` order |
@@ -186,6 +195,20 @@ Without Ghidra you can still search the bundle:
 grep -n '^//@@ FUNC fffad8d2' work/bundle/main/decomp.c
 ```
 
+### Import by hand, without annotations
+
+For a firmware version this repo does not cover (`rebuild.py` refuses it by hash, and the annotations would not apply), you can set up a project in the GUI alone. Names and types are not applied.
+
+1. *File → Import File…* the decoder's `flash.bin`, with *Format* **RX Raw Binary**, the language (`RX:BE:32:RXv3` for MAIN, `RX:LE:32:RXv2` for SUB) and the base address (`FFF80000` for MAIN, `FFE00000` for SUB). When Ghidra offers to analyse the program, decline.
+2. In the Script Manager, add this repo's `ghidra_scripts/` (*Manage Script Directories*) and run the seed script: `FTM150SeedEntries` for MAIN, `FTM150SubSeed` for SUB.
+3. Run *Analysis → Auto Analyze* and wait for it to finish.
+4. Run `RxFixSignatures`, then `RxOrphanFunctions`, then `RxFixSignatures` again (all from the extension). If the first `RxFixSignatures` ran before *Decompiler Parameter ID* had finished, run `RxUnlockSignatures`, *Analysis → One Shot → Decompiler Parameter ID*, and `RxFixSignatures` again.
+5. For SUB, run `FTM150SubFixups`.
+
+Step 2 must come before the first Auto Analyze: the analyzer makes functions at the code targets of pointer tables only once the seed has split the image into code and data blocks. If analysis already ran, run the seed script and then *Analysis → One Shot → RX Platform Setup*.
+
+There is no GUI version of the full rebuild. Decoding the `.SFL` files and building the extension zip need a terminal anyway. The annotations take about 20 ordered script runs per program, each with arguments, and a mistake in the order fails quietly, while `rebuild.py` does them in about 2 minutes and checks the result. And every equivalence result in [`notes/equivalence.md`](notes/equivalence.md) is for the scripted pipeline, which a hand-run one could not match by construction.
+
 ## 8. Checking your setup
 
 ```bash
@@ -213,13 +236,21 @@ ls work/ghidra/*.lock
 
 Both must print nothing. Do not use `pgrep -f ghidra`: it matches its own command line. A `.lock` left over after a crash can be removed once no Ghidra process is running.
 
-**"Language … previously defined" in a log, or decompiler output that looks like the unfixed extension.** Ghidra loads **every** `.ldefs` file under an extension's `data/` directory. A backup copy of `data/languages` kept inside the extension (an older source-install script did this) redefines `rx62t:LE`, and the old, unfixed definition can win. Keep backups outside the `Extensions/` tree, remove stray copies, and reinstall the zip you built. After the fix, the import language list shows each `rx62t` language once.
+**"Language … previously defined" in a log, or decompiler output that looks like the unfixed extension.** Ghidra loads **every** `.ldefs` file under an extension's `data/` directory. A backup copy of `data/languages` kept inside the extension (an older source-install script did this) redefines a language, and the old, unfixed definition can win. Keep backups outside the `Extensions/` tree, remove stray copies, and reinstall the zip you built. After the fix, the import language list shows each `RX:` language once.
+
+**`Invalid loader name specified: RX62TLoader` in `<work>/logs/<prog>-import.log`.** The extension's loader jar is not installed: a zip built without `--with-jar` has only the language files and scripts. Uninstall it and install the `-local` zip (§3).
+
+**`rebuild: the installed RX62T extension is missing or is not the rx-proc-ghidra 0.5.0 release`.** `rebuild.py` looks in the installed extension before it imports, and the message lists the directories it searched and what each lacks: `lib/RX62T.jar` and `ghidra_scripts/RxUnlockSignatures.java` (missing before the 0.4.0 release), the loader fix that keeps *Scalar Operand References* on with the loader's `RAM` block (missing in jars built before 2026-11-25), and the languages `firmware.lock` asks for, `RX:BE:32:RXv3` and `RX:LE:32:RXv2` (missing before 0.5.0, which renamed the `rx62t:` languages). Reinstall from the `-local` zip (§3), or run `install_extension.sh` from a current checkout.
 
 **Testing a different extension build without touching your install.** Point Ghidra at a scratch settings directory:
-add `-Dapplication.settingsdir=$HOME/rx-test/config` to `JAVA_TOOL_OPTIONS`, and put the extension under `rx-test/config/ghidra/ghidra_12.1.3_FLATPAK/Extensions/` (the version directory name differs for native Ghidra). `--env=XDG_CONFIG_HOME=…` does **not** work under the Flatpak, because the Flatpak overrides it. [`tools/regress/regress.sh`](../tools/regress/regress.sh) uses this to compare extension builds on both images.
+add `-Dapplication.settingsdir=$HOME/rx-test/config` to `JAVA_TOOL_OPTIONS`, and put the extension under `rx-test/config/ghidra/ghidra_12.1.3_FLATPAK/Extensions/` (the version directory name differs for native Ghidra). `--env=XDG_CONFIG_HOME=…` does **not** work under the Flatpak, because the Flatpak overrides it. `rebuild.py --settings-dir DIR` does this for you, and [`tools/regress/regress.sh`](../tools/regress/regress.sh) uses it to run the rebuild's import and analysis with a fork revision's `-local` zip staged there.
 
 **A `venv/` directory in a clone.** It is a contributor's local virtual environment, not part of the repo, and is git-ignored. Create your own (§5); it can live inside the clone or anywhere else.
 
 **Wrong hash.** You have a different firmware version or region. The annotations do not apply to it. Check the file names and the hashes in §4.
+
+**`FTM150ApplyNames` reports `Could not create Data` at MAIN fff86318 or ffff9f78, and `FTM150CheckTypes` shows mismatches there.** The installed extension is older than 0.4.0: it does not lay MAIN's INTB/EXTB arrays, so the annotations' `pointer[256]`/`pointer[31]` cannot replace the seed script's single pointers. Install 0.5.0 (§3) and rebuild with `--force`.
+
+**`Requested project program file(s) not found: FTM-150_MAIN_EXP_V0103.SFL.FFF80000.flash.bin`.** The MAIN project was built before the rebuild switched to the extension's loader, when it imported `…ghidra.bin`; Ghidra names a program after its file, so the old project has no `…flash.bin` program. Rebuild it with `--force`.
 
 **`rebuild.py` refuses because the work dir exists.** Add `--force` to rebuild from scratch, or use `--steps` with apply steps only to update the existing projects.
