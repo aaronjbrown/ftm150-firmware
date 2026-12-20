@@ -249,7 +249,8 @@ def harvest_comments(state, program: str, baseline, skipped: list[str]) -> list[
         old = set(baseline.get("plate", {}).get(k, Row("plate", "", "", "", "", "")).extra.split("\n"))
         for line in r.extra.split("\n"):
             if line.strip() and line not in old and not APPLIED_PLATE_LINE.match(line):
-                rows.append((int(r.address, 16), 0, "\t".join([program, r.address, "comment", "", "plate", "I", _cell(line)])))
+                cells = [program, r.address, "comment", "", "plate", "I", _cell(line)]
+                rows.append((int(r.address, 16), 0, "\t".join(cells)))
     order = {"pre": 1, "eol": 2, "post": 3}
     for k, r in comments.items():
         b = baseline.get("comment", {}).get(k)

@@ -307,7 +307,8 @@ def test_extension_check_refuses_jar_without_memory_map_fix(tmp_path, capsys):
 def test_extension_check_accepts_native_system_install(tmp_path):
     g = _fake_ghidra(tmp_path)
     (g / "Ghidra").mkdir()
-    (g / "Ghidra" / "application.properties").write_text("application.version=12.1.3\napplication.release.name=PUBLIC\n")
+    (g / "Ghidra" / "application.properties").write_text(
+        "application.version=12.1.3\napplication.release.name=PUBLIC\n")
     for m in rebuild.EXT_MARKERS:
         _marker(g / "Ghidra" / "Extensions" / "RX62T" / m)
     _ldefs(g / "Ghidra" / "Extensions" / "RX62T", LANGS_050)

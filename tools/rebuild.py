@@ -62,8 +62,8 @@ EXT_MARKERS = ("lib/RX62T.jar", "ghidra_scripts/RxUnlockSignatures.java")
 # RX:BE:32:RXv2/RXv3), so the language IDs firmware.lock asks for must be in the extension's .ldefs files.
 EXT_RELEASE = "0.5.0"
 LDEFS_ID = re.compile(r'<language\b[^>]*?\bid="([^"]+)"')
-# The loader (0.4.0 release and later) turns Scalar Operand References on when its RAM block puts the minimum address at 0
-# (Ghidra then defaults that analyzer off); a jar without it loses about 10% of the references.
+# The loader (0.4.0 release and later) turns Scalar Operand References on when its RAM block puts the minimum
+# address at 0 (Ghidra then defaults that analyzer off); a jar without it loses about 10% of the references.
 EXT_LOADER_CLASS = "rx62t/RX62TLoader.class"
 EXT_LOADER_FIX = b"Scalar Operand References"
 
@@ -103,7 +103,8 @@ class Launcher:
         exe = Path(install_dir) / "support" / "analyzeHeadless"
         if not exe.exists():
             fail(f"{exe} not found; give --ghidra GHIDRA_INSTALL_DIR or set GHIDRA_INSTALL_DIR")
-        pre = () if settings_dir is None else ("env", f"JAVA_TOOL_OPTIONS={JAVA_OPTS} -Dapplication.settingsdir={settings_dir}")
+        pre = () if settings_dir is None else (
+            "env", f"JAVA_TOOL_OPTIONS={JAVA_OPTS} -Dapplication.settingsdir={settings_dir}")
         return cls((*pre, str(exe)), False, settings_dir, Path(install_dir))
 
 

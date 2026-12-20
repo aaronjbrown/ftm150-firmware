@@ -329,7 +329,7 @@ def test_rewrite_renamed_member_changes_only_its_line(tmp_path):
                                                               "[C] step used below/at the edge")])
     new = files["main_vMB.spec"].splitlines()
     old = VMB.splitlines()
-    assert [i for i, (a, b) in enumerate(zip(old, new)) if a != b] == [3]
+    assert [i for i, (a, b) in enumerate(zip(old, new, strict=True)) if a != b] == [3]
     assert new[3].split() == ["0x03", "tune_step_t", "step_code", "C", "step", "used", "below/at", "the", "edge"]
 
 
@@ -410,9 +410,10 @@ def test_rewrite_block_with_blank_line_between_members(tmp_path):
 
 def test_rewrite_block_without_confidence_columns(tmp_path):
     """main_gui_types.spec writes members as `<off> <type> <field>` and enum values as `<NAME> <value>`."""
-    spec = _write(tmp_path, "g.spec", "struct vreg_words_t 4  GUI type: two words\n  0x00 ushort hi16\n  0x02 ushort lo16\n\n"
-                                       "enum sql_mode_word_t 2  GUI type: squelch\n  SQL_WORD_OFF          0x0\n"
-                                       "  SQL_WORD_DCS_ENC      0x20\n")
+    spec = _write(tmp_path, "g.spec",
+                  "struct vreg_words_t 4  GUI type: two words\n  0x00 ushort hi16\n  0x02 ushort lo16\n\n"
+                  "enum sql_mode_word_t 2  GUI type: squelch\n  SQL_WORD_OFF          0x0\n"
+                  "  SQL_WORD_DCS_ENC      0x20\n")
     words = lambda lo: [_m(0, 2, "ushort", "hi16", ""), _m(2, 2, "ushort", lo, "")]  # noqa: E731
     sql = [("SQL_WORD_OFF", 0, ""), ("SQL_WORD_DCS_ENC", 0x20, "")]
     def st(lo, vals):
