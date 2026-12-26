@@ -32,8 +32,7 @@ file. A single writer verifies the proposals and applies them later.
   `docs/notes/main_types.md`, and the notes files named in your items.
 - The text bundle: `work/bundle/main/` and `work/bundle/sub/` (`decomp.c`, `disasm.asm`, `functions.tsv`,
   `globals.tsv`, `strings.tsv`).
-- ROM images: MAIN `work/images/FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin` (base `0xFFF80000`, big-endian), SUB
-  `work/images/FTM-150_SUB_V0102.SFL.FFE00000.flash.bin` (base `0xFFE00000`, little-endian).
+- ROM images: MAIN `work/images/FTM-150_MAIN_EXP_V0103.SFL.FFF80000.flash.bin` (base `0xFFF80000`, data big-endian), SUB `work/images/FTM-150_SUB_V0102.SFL.FFE00000.flash.bin` (base `0xFFE00000`, little-endian). MAIN code is byte-reversed within each 32-bit word, so read instructions from `disasm.asm`, not from the image.
 - Each item says which job raised it; that job's notes are in `docs/notes/`.
 
 ## For every item

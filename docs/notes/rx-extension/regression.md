@@ -9,7 +9,7 @@ green on its own under `test/run_tests.sh`).
 - MAIN: `FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin` as `rx62t:BE:32:default`
 - SUB: `FTM-150_SUB_V0102.SFL.FFE00000.flash.bin` as `rx62t:LE:32:default`
 
-Since 2026-11-23 `regress.sh` stages the fork revision's `-local` zip and runs `rebuild.py`'s import and analysis. MAIN is imported from `flash.bin` with the RX62T Raw Binary loader, which loads the same bytes as the `ghidra.bin` used here (01-firmware-files §1.2), so these numbers stay comparable.
+Since 2026-11-23 `regress.sh` stages the fork revision's `-local` zip and runs `rebuild.py`'s import and analysis. MAIN is imported from `flash.bin`. Up to extension 0.4.0 the loader un-swapped the code and so loaded the same bytes as the `ghidra.bin` used here (01-firmware-files §1.2). Since 0.5.0 it loads `flash.bin` as stored, and the `RX:BE:32:RXv3` language fetches the code words byte-reversed. The bundle metrics hardly change between the two ([`../equivalence.md`](../equivalence.md#rebuild-with-extension-050)), so these numbers stay comparable.
 
 Metrics come from `tools/regress/bundle_metrics.py`.
 

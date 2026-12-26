@@ -69,7 +69,7 @@ Where notes disagree, the newest dated statement wins. The conflicts are listed 
 
 | File | Scope |
 |---|---|
-| [`equivalence.md`](equivalence.md) | a clean rebuild compared with the maintainer's projects, and the results with extension 0.3.0 and 0.4.0 |
+| [`equivalence.md`](equivalence.md) | a clean rebuild compared with the maintainer's projects, and the results with extension 0.3.0, 0.4.0 and 0.5.0 |
 | [`conflicts.md`](conflicts.md) | where notes disagree, and which statement wins |
 
 ## Not here

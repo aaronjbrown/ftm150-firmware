@@ -45,8 +45,7 @@ type, inside, class. Each row is a symbol Ghidra created where code references t
 
 - The text bundle `work/bundle/<PROGRAM>/`: `decomp.c` (search for `DAT_<addr>`), `disasm.asm`, `functions.tsv`,
   `globals.tsv`, `strings.tsv`. Every function is named, so the functions that touch a variable tell you its subsystem.
-- MAIN ROM bytes: `work/images/FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin` (base `0xFFF80000`, **big-endian**;
-  this is the byte order Ghidra uses).
+- MAIN ROM bytes: `work/images/FTM-150_MAIN_EXP_V0103.SFL.FFF80000.flash.bin` (base `0xFFF80000`, data **big-endian**, as in Ghidra). Code is byte-reversed within each 32-bit word, so read instructions from `disasm.asm`, not from this file.
 - SUB ROM bytes: `work/images/FTM-150_SUB_V0102.SFL.FFE00000.flash.bin` (base `0xFFE00000`, **little-endian**).
 - Some LCD text uses the LCD font (ASCII − 0x1D). MAIN ROM LCD text also uses glyph codes (0–9 = `00`–`09`,
   A–Z = `0A`–`23`, a–z = `24`–`3D`, space = `64`).

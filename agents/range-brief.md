@@ -36,7 +36,7 @@ exactly two files: `<OUTPUT TSV>` and `<OUTPUT NOTES>`. The tables are reviewed 
 - The text bundle `work/bundle/main/`: `decomp.c`, `disasm.asm`, `functions.tsv`, `globals.tsv`, `strings.tsv`. Many
   functions and globals are already named. Use those names (callers, callees, globals) as anchors. A `FUN_` that only
   calls `snd_beep_*`/`disp_*` and reads `g_menu_item` tells you its subsystem.
-- ROM bytes: `work/images/FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin` (base `0xFFF80000`, big-endian).
+- ROM bytes: `work/images/FTM-150_MAIN_EXP_V0103.SFL.FFF80000.flash.bin` (base `0xFFF80000`). Data is big-endian; code is byte-reversed within each 32-bit word, so read instructions from `disasm.asm`, not from this file.
 - Some LCD text uses the LCD font, ASCII − 0x1D. Menu strings are drawn by index, so search for magic values and file
   names rather than menu text.
 - Many functions are reached only through ROM pointer tables in `0xFFF80100`–`0xFFF86317` (for example the menu
