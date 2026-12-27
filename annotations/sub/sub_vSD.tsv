@@ -1,6 +1,6 @@
 program	address	kind	name	type	confidence	comment
 sub	ffe33322	global	g_sjis_to_ucs2_e040_tbl	word[7357]	C	SJIS lead 0xE0-0xFC -> UCS-2 (byte-swapped words), index = sjis-0xE040; 0x1CBD entries ending at g_sdhi_cmd_table; read by sjis_to_ucs2 / searched by ucs2_to_sjis (companion of g_sjis_to_ucs2_8140_tbl)
-sub	ffe36fa4	global	g_hex_digits_uc_ptr	pointer	I	const pointer to ROM FFE00100 "0123456789ABCDEF" (followed by fw version "01.02"); only ref is the pointer at FFE36FAC
+sub	ffe36fa4	global	g_hex_digits_uc_ptr	pointer	C	Pointer to ROM FFE00100 "0123456789ABCDEF" (the firmware version "01.02" follows). Its only reference is the pointer at FFE36FAC, which nothing references; the code loads FFE00100 directly
 sub	ffe36fd8	global	g_serial_ring_init_tbl	sd_serial_ring_init_t[4]	C	serial_init_all copies into g_serial_rings[4] (+4 rx buf,+8 tx buf,+C rx size,+E tx size): port0 SCI2 link {0x2C4,0x12C4,0x1000,0x800}, port1 {0x1AC4,0x1BC4,0x100,0x40}, port2 {0x1C04,0x1D04,0x100,0x40}, port3 {0x1D44,0x1E44,0x100,0x40}
 sub	ffe37070	global	g_sd_r1_errmask_cmd7	dword[2]	C	card-status (R1) error mask for CMD7, indexed by card type word card+0x2C6; tested against card+0x2B0 in sd_cmd7_select: {0x0FF98008,0x00D82000}
 sub	ffe37078	global	g_sd_r1_errmask_cmd12	dword[2]	C	card-status (R1) error mask for CMD12, indexed by card type word card+0x2C6; tested against card+0x2B0 in sdhi_cmd12_stop: {0xC6F80008,0x00D80000}
@@ -8,7 +8,7 @@ sub	ffe37080	global	g_sd_r1_errmask_cmd13	dword[2]	C	card-status (R1) error mask
 sub	ffe37088	global	g_sd_r1_errmask_cmd16	dword[2]	C	card-status (R1) error mask for CMD16, indexed by card type word card+0x2C6; tested against card+0x2B0 in sdhi_set_block_len: {0x2FF98008,0x20D82000}
 sub	ffe37090	global	g_sd_r1_errmask_read	dword[2]	C	card-status (R1) error mask for read, indexed by card type word card+0x2C6; tested against card+0x2B0 in sdhi_read_blocks_dma: {0xCFF98008,0xE0F82000}
 sub	ffe370a0	global	g_sd_r1_errmask_write	dword[2]	C	card-status (R1) error mask for write, indexed by card type word card+0x2C6; tested against card+0x2B0 in sdhi_write_blocks_dma: {0xEFF98008,0xE4D82000}
-sub	ffe370a8	global	g_sd_cmd6_drv_strength_args	dword[4]	I	CMD6 SWITCH arguments 0x00FFF0FF..0x00FFF3FF (function group 3 = driver strength type 0..3); sd_switch_driver_strength loads [0]
+sub	ffe370a8	global	g_sd_cmd6_drv_strength_args	dword[4]	C	CMD6 arguments 0x00FFF0FF, FFF1FF, FFF2FF, FFF3FF: function 0..3 in the group-3 nibble (bits 8-11; group 3 is the driver strength in the SD specification), other groups 0xF = no change. sd_switch_driver_strength loads only [0] and checks the group-3 fields of the 64-byte status
 sub	ffe372f4	global	g_sd_job_slot_init_tbl	sd_job_slot_t[4]	C	sd_job_tables_init copies to g_sd_job_slots (0x22E8C, 4 x 0x24): dir* 0x9643/0x9683/0x96C3/0x9703, name* 0x9843+0x10n, data* 0x98C3+0x400n, other fields 0
 sub	ffe37384	global	g_sd_job2_slot_init_tbl	sd_job_slot_t[4]	C	sd_job_tables_init copies to the second job-slot array 0x22F1C (4 x 0x24, list head 0x22FB4): dir* 0x9743+0x40n, name* 0x9883+0x10n, data* 0x98C3+0x400n
 sub	ffe37414	global	g_sd_folder_name_tbl	pointer[8]	C	SD folder names by folder index (link op 0xC9 p2 / job +0x08): 0 FTM150, 1 FTM150\BACKUP, 2 FTM150, 3 FTM150_MEMORY-CH, 4 QSOLOG, 5-7 FTM150; NULL at +0x20; sd_index_rebuild, sd_job_submit
@@ -33,14 +33,14 @@ sub	ffe38fe8	global	g_glyph_shift_plus	sd_glyph_t	C	7x7 inverted '+' repeater-sh
 sub	ffe38ff4	global	g_glyph_shift_minus	sd_glyph_t	C	7x7 inverted '-' shift icon, bits5-6 == 0x20; disp_draw_shift_*
 sub	ffe39000	global	g_glyph_shift_split	sd_glyph_t	C	7x7 inverted '+/-' (split) shift icon, bits5-6 == 0x60; also used for the clear size; disp_draw_shift_*
 sub	ffe3900c	global	g_glyph_icon_bt	sd_glyph_t	C	5x7 Bluetooth rune, afc5 bit5; disp_draw_icon_bt, mono, s24, s2a
-sub	ffe39024	global	g_glyph_icon_afdb_b5	sd_glyph_t	C	7x7 X-shaped status icon, afdb/afdc bit5; disp_draw_icon_x_a/b, mono, s24 (afdb_b5), s2a
-sub	ffe39030	global	g_glyph_icon_afc4_b4	sd_glyph_t	C	7x7 boxed status icon, afc4 bit4; disp_draw_icon_afc4_b4 and mono/s24/s2a twins
-sub	ffe39048	global	g_glyph_icon_v_afc5_b3	sd_glyph_t	C	7x7 boxed 'V' icon, afc5 bit3; disp_draw_icon_afc5_b3 and twins
-sub	ffe39054	global	g_glyph_icon_afc4_b3	sd_glyph_t	C	7x7 status icon, afc4 bit3; disp_draw_icon_afc4_b3 and twins
-sub	ffe3906c	global	g_glyph_icon_afdb_b4	sd_glyph_t	C	7x7 status icon, afdb/afdc bit4; disp_draw_icon_afdb_b4_a/b and twins
-sub	ffe39090	global	g_glyph_icon_sd	sd_glyph_t	C	12x7 SD-card icon, afc5 bit6 = SD ready (MAIN g_link_state >= 3); disp_draw_icon_sd, mono, s24 (afc5b6), s2a
+sub	ffe39024	global	g_glyph_icon_afdb_b5	sd_glyph_t	C	7x7 X icon = channel skipped in scan, afdb/afdc bit5; disp_draw_icon_x_a/b, mono, s24, s2a
+sub	ffe39030	global	g_glyph_icon_afc4_b4	sd_glyph_t	C	7x7 boxed power-symbol icon = APO on, afc4 bit4; disp_draw_icon_apo and mono/s24/s2a twins
+sub	ffe39048	global	g_glyph_icon_v_afc5_b3	sd_glyph_t	C	7x7 boxed 'V' icon = VOX on, afc5 bit3; disp_draw_icon_vox and twins
+sub	ffe39054	global	g_glyph_icon_afc4_b3	sd_glyph_t	C	7x7 telephone icon = AUTO DIALER on, afc4 bit3; disp_draw_icon_auto_dialer and twins
+sub	ffe3906c	global	g_glyph_icon_afdb_b4	sd_glyph_t	C	7x7 bell icon (BELL RINGER armed), afdb/afdc bit4; disp_draw_icon_bell_a/b and twins
+sub	ffe39090	global	g_glyph_icon_sd	sd_glyph_t	C	12x7 SD-card icon, afc5 bit6 = SD ready (MAIN g_link_state >= 3); disp_draw_icon_sd, mono, s24, s2a
 sub	ffe3909c	global	g_glyph_smeter_seg_tbl	sd_glyph_t[12]	C	S-meter bar segments: [0..8] 3/4/5 x 4 for styles 0..2 (solid, low-half, mid), [9..11] 3/4/5 x 7 tall; referenced by the sd_smeter_seg_t tables
-sub	ffe3912c	global	g_glyph_icon_lock	sd_glyph_t	C	6x7 key-lock icon, afc4 bit6; disp_draw_icon_lock, mono, s24 (afc4b6), s2a
+sub	ffe3912c	global	g_glyph_icon_lock	sd_glyph_t	C	6x7 key-lock icon, afc4 bit6; disp_draw_icon_lock, mono, s24, s2a
 sub	ffe39150	global	g_glyph_logo	sd_glyph_t	C	148x15 opening logo bitmap; disp_logo_draw, disp_logo_msg_logo (screen F0/08, F0/09)
 sub	ffe391dc	global	g_smeter_seg_tbl_main	sd_smeter_seg_t[10]	C	10 S-meter segments {thr 1..10, x, glyph per style 0..2}: segment i is lit while level >= thr, x=0,3,..27; meter_draw_smeter_a/b (level afd1/afd2, style afcc bits2-3)
 sub	ffe3927c	global	g_glyph_btn_ok	sd_glyph_t	C	53x11 boxed "OK" popup button; ui_popup_draw_confirm, _msg1, _msg2
@@ -59,9 +59,9 @@ sub	ffe39cac	global	g_kbd_scr22_p3a_keys	sd_key_t[40]	C	F1/0x22 FREQUENCY/MEMORY
 sub	ffe39e8c	global	g_kbd_scr22_p3b_keys	sd_key_t[40]	C	F1/0x22 FREQUENCY/MEMORY CH direct-entry keypad key layout, 26 of 40 keys used (x=0xFF unused); per key b13e[i] bit4 hide (fill), bit5 draw pressed cap; disp_scr22_keypad_page3 (b158&3!=0)
 sub	ffe3a06c	global	g_kbd_scr22_p4a_keys	sd_key_t[40]	C	F1/0x22 FREQUENCY/MEMORY CH direct-entry keypad key layout, 33 of 40 keys used (x=0xFF unused); per key b13e[i] bit4 hide (fill), bit5 draw pressed cap; disp_scr22_keypad_page4 (b158&3==0)
 sub	ffe3a24c	global	g_kbd_scr22_p4b_keys	sd_key_t[40]	C	F1/0x22 FREQUENCY/MEMORY CH direct-entry keypad key layout, 33 of 40 keys used (x=0xFF unused); per key b13e[i] bit4 hide (fill), bit5 draw pressed cap; disp_scr22_keypad_page4 (b158&3!=0)
-sub	ffe3a42c	global	g_kbd_memtag_p1_v2_keys	sd_key_t[40]	C	memory-tag edit keyboard key layout, 20 of 40 keys used (x=0xFF unused); per key b13e[i] bit4 hide (fill), bit5 draw pressed cap; disp_memtag_kbd_page1_v2
-sub	ffe3a60c	global	g_kbd_memtag_p1_keys	sd_key_t[40]	C	memory-tag edit keyboard key layout, 13 of 40 keys used (x=0xFF unused); per key b13e[i] bit4 hide (fill), bit5 draw pressed cap; disp_memtag_kbd_page1
-sub	ffe3a7ec	global	g_kbd_memtag_p1_v1_keys	sd_key_t[40]	C	memory-tag edit keyboard key layout, 13 of 40 keys used (x=0xFF unused); per key b13e[i] bit4 hide (fill), bit5 draw pressed cap; disp_memtag_kbd_page1_v1
+sub	ffe3a42c	global	g_kbd_memtag_p1_default_keys	sd_key_t[40]	C	memory-tag edit keyboard key layout, 20 of 40 keys used (x=0xFF unused); per key b13e[i] bit4 hide (fill), bit5 draw pressed cap; disp_memtag_kbd_page1_default
+sub	ffe3a60c	global	g_kbd_memtag_p1_freq_keys	sd_key_t[40]	C	memory-tag edit keyboard key layout, 13 of 40 keys used (x=0xFF unused); per key b13e[i] bit4 hide (fill), bit5 draw pressed cap; disp_memtag_kbd_page1_freq_key
+sub	ffe3a7ec	global	g_kbd_memtag_p1_memch_keys	sd_key_t[40]	C	memory-tag edit keyboard key layout, 13 of 40 keys used (x=0xFF unused); per key b13e[i] bit4 hide (fill), bit5 draw pressed cap; disp_memtag_kbd_page1_memch_key
 sub	ffe3a9cc	global	g_kbd_memtag_p2_keys	sd_key_t[40]	C	memory-tag edit keyboard key layout, 32 of 40 keys used (x=0xFF unused); per key b13e[i] bit4 hide (fill), bit5 draw pressed cap; disp_memtag_kbd_page2
 sub	ffe3abac	global	g_kbd_memtag_p3a_keys	sd_key_t[40]	C	memory-tag edit keyboard key layout, 26 of 40 keys used (x=0xFF unused); per key b13e[i] bit4 hide (fill), bit5 draw pressed cap; disp_memtag_kbd_page3 (b158&3==0)
 sub	ffe3ad8c	global	g_kbd_memtag_p3b_keys	sd_key_t[40]	C	memory-tag edit keyboard key layout, 26 of 40 keys used (x=0xFF unused); per key b13e[i] bit4 hide (fill), bit5 draw pressed cap; disp_memtag_kbd_page3 (b158&3!=0)
@@ -80,16 +80,16 @@ sub	ffe3c2b0	global	g_glyph_digit12x23_tbl	sd_glyph_t[11]	C	12x23 digits: [0] pl
 sub	ffe3c3b8	global	g_font_6x7_glyphs	sd_glyph_t[101]	C	6x7 font, 100 glyphs + missing-char glyph (last, fills the 154 unused slots); idx 0-9 digits, 10-35 A-Z, 36-61 a-z, 62-93 symbols, 0xB7-0xCA extras; RAM table 0x5AD94 (ROM image FFE3EA98); default glyph FFE3C868
 sub	ffe3c874	global	g_font_9x17_glyphs	sd_glyph_t[101]	C	9x17 font, 100 glyphs + missing-char glyph (last, fills the 154 unused slots); idx 0-9 digits, 10-35 A-Z, 36-61 a-z, 62-93 symbols, 0xB7-0xCA extras; RAM table 0x5B194 (ROM image FFE3EE98); default glyph FFE3CD24
 sub	ffe3cd30	global	g_font_9x23_glyphs	sd_glyph_t[101]	C	9x23 font, 100 glyphs + missing-char glyph (last, fills the 154 unused slots); idx 0-9 digits, 10-35 A-Z, 36-61 a-z, 62-93 symbols, 0xB7-0xCA extras; RAM table 0x5B594 (ROM image FFE3F298); default glyph FFE3D1E0
-sub	ffe3d1ec	global	g_glyph_mod_fm_small	sd_glyph_t	C	19x11 boxed "FM" (modulation afca&7 == 1); disp_opscr_*_status_icon, disp_s25_draw_mod_icon, disp_s27_*_modulation_icon
+sub	ffe3d1ec	global	g_glyph_mod_fm_small	sd_glyph_t	C	19x11 boxed "FM" (modulation afca&7 == 1); disp_opscr_*_mod_icon, disp_s25_draw_mod_icon, disp_s27_*_modulation_icon
 sub	ffe3d1f8	global	g_glyph_mod_am_small	sd_glyph_t	C	19x11 boxed "AM" (afca&7 == 2); same users as g_glyph_mod_fm_small
 sub	ffe3d204	global	g_glyph_mod_fm	sd_glyph_t	C	31x11 boxed "FM" modulation tag; disp_draw_modulation_a/b, mono, s24, s2a
 sub	ffe3d210	global	g_glyph_mod_am	sd_glyph_t	C	31x11 boxed "AM" modulation tag; disp_draw_modulation_*
-sub	ffe3d21c	global	g_glyph_lbl_sdx	sd_glyph_t	I	31x11 inverted label read as "S-DX", afcc/afcd bits5-6 == 0x20; disp_draw_status_label_a/b, fkey, mono, opscr power icon
-sub	ffe3d228	global	g_glyph_lbl_s	sd_glyph_t	C	31x11 inverted single-letter "S" label, afcc/afcd bits5-6 == 0 (also used for the clear size); disp_draw_status_label_*
-sub	ffe3d234	global	g_glyph_lbl_asp	sd_glyph_t	C	31x11 inverted "ASP" label, afcc/afcd bits5-6 == 0x40; disp_draw_status_label_*
-sub	ffe3d240	global	g_glyph_lbl_vol	sd_glyph_t	C	31x11 boxed "VOL" label, afcc/afcd bit1; disp_draw_sql_vol_box_a/b, fkey, opscr flag icon
-sub	ffe3d24c	global	g_glyph_lbl_sql	sd_glyph_t	C	31x11 boxed "SQL" label, afcc/afcd bit0; disp_draw_sql_vol_box_*, meter_mono, opscr flag icon
-sub	ffe3d258	global	g_glyph_lbl_auto	sd_glyph_t	C	31x11 inverted "AUTO" label, afcc/afcd bits5-6 == 0x60; disp_draw_status_label_*
+sub	ffe3d21c	global	g_glyph_lbl_sdx	sd_glyph_t	C	31x11 inverted label whose pixels (ffe29d74) read "S-DX"; drawn when afcc/afcd bits5-6 are 0x20 by disp_draw_rx_tag_a/b and the mono, scope, fkey, s24, opscr and s27 twins
+sub	ffe3d228	global	g_glyph_lbl_s	sd_glyph_t	C	31x11 inverted single-letter "S" label, afcc/afcd bits5-6 == 0 (also used for the clear size); disp_draw_rx_tag_*
+sub	ffe3d234	global	g_glyph_lbl_asp	sd_glyph_t	C	31x11 inverted "ASP" label, afcc/afcd bits5-6 == 0x40; disp_draw_rx_tag_*
+sub	ffe3d240	global	g_glyph_lbl_vol	sd_glyph_t	C	31x11 boxed "VOL" label, afcc/afcd bit1; disp_draw_sql_vol_box_a/b, fkey, disp_opscr_*_volsql_icon
+sub	ffe3d24c	global	g_glyph_lbl_sql	sd_glyph_t	C	31x11 boxed "SQL" label, afcc/afcd bit0; disp_draw_sql_vol_box_*, meter_mono, disp_opscr_*_volsql_icon
+sub	ffe3d258	global	g_glyph_lbl_auto	sd_glyph_t	C	31x11 inverted "AUTO" label, afcc/afcd bits5-6 == 0x60; disp_draw_rx_tag_*
 sub	ffe3d2a0	global	g_glyph_subkhz_25	sd_glyph_t	C	7x11 sub-kHz digit pair "25" after the big frequency digits (b028/b029 == 2/5); disp_draw_freq_a/b, fkey, opscr2, s2a
 sub	ffe3d2ac	global	g_glyph_subkhz_33	sd_glyph_t	C	7x11 sub-kHz digit pair "33" after the big frequency digits (3/3); disp_draw_freq_a/b, fkey, opscr2, s2a
 sub	ffe3d2b8	global	g_glyph_subkhz_50	sd_glyph_t	C	7x11 sub-kHz digit pair "50" after the big frequency digits (5/0); disp_draw_freq_a/b, fkey, opscr2, s2a
@@ -100,8 +100,8 @@ sub	ffe3d2e8	global	g_glyph_subkhz_33_small	sd_glyph_t	C	9x5 sub-kHz digit pair 
 sub	ffe3d2f4	global	g_glyph_subkhz_50_small	sd_glyph_t	C	9x5 sub-kHz digit pair "50" for the compact frequency layout (afc8 bit2); disp_draw_freq_a/b, mono, s24, s25
 sub	ffe3d300	global	g_glyph_subkhz_66_small	sd_glyph_t	C	9x5 sub-kHz digit pair "66" for the compact frequency layout (afc8 bit2); disp_draw_freq_a/b, mono, s24, s25
 sub	ffe3d30c	global	g_glyph_subkhz_75_small	sd_glyph_t	C	9x5 sub-kHz digit pair "75" for the compact frequency layout (afc8 bit2); disp_draw_freq_a/b, mono, s24, s25
-sub	ffe3d318	global	g_glyph_icon_m_afc4_b5	sd_glyph_t	C	7x7 boxed 'M' icon, afc4 bit5; disp_draw_icon_afc4_b5, s24, s2a
-sub	ffe3d324	global	g_glyph_banner_xrpt	sd_glyph_t	C	33x7 inverted banner "X-RPT" (cross-band repeat, I), b03a == 4: MAIN flags_b.flags1 bit6 (0x39843, boot_key_toggle_band_mode); disp_s24/s2a_draw_status_banner
+sub	ffe3d318	global	g_glyph_icon_m_afc4_b5	sd_glyph_t	C	7x7 boxed 'M' icon = SUBBAND MUTE, afc4 bit5; disp_draw_icon_submute, s24, s2a
+sub	ffe3d324	global	g_glyph_banner_xrpt	sd_glyph_t	C	33x7 inverted banner "X-RPT" (cross-band repeat), b03a == 4: MAIN flags_b.flags1 bit6 (0x39843, boot_key_toggle_xband_rpt); disp_s24/s2a_draw_status_banner
 sub	ffe3d330	global	g_glyph_banner_m_adj	sd_glyph_t	C	33x7 inverted banner "M-ADJ" (manual adjust), b03a == 1: MAIN SSF_SPECIAL_MODE (key_check_reset_code -> adj_item_refresh); disp_s24/s2a_draw_status_banner
 sub	ffe3d33c	global	g_glyph_banner_a_adj	sd_glyph_t	C	32x7 inverted banner "A-ADJ" (PC-controlled adjust), b03a == 2: MAIN SSF_PC_PROBE (pccmd_probe_at_boot); disp_s24/s2a_draw_status_banner
 sub	ffe3d348	global	g_glyph_banner_fctry	sd_glyph_t	C	34x7 inverted banner "FCTRY", b03a == 3: MAIN state-block bt_dial bit7 BTD_PC_PROBED (sticky EE flag set by pccmd_probe_at_boot); also the clear size; disp_s24/s2a_draw_status_banner
@@ -130,7 +130,7 @@ sub	ffe3d4d4	global	g_glyph_mode_wx_ch	sd_glyph_t	C	31x11 inverted mode icon "WX
 sub	ffe3d4e0	global	g_glyph_mode_pmg	sd_glyph_t	C	31x11 inverted mode icon "PMG" (same afc8/afce decode as the 33x7 tags); disp_opscr_*_mode_icon, disp_s25_draw_chmode_icon, disp_s27_*_mode_icon, s2a
 sub	ffe3d4ec	global	g_glyph_mode_pms	sd_glyph_t	C	31x11 inverted mode icon "PMS" (same afc8/afce decode as the 33x7 tags); disp_opscr_*_mode_icon, disp_s25_draw_chmode_icon, disp_s27_*_mode_icon, s2a
 sub	ffe3d4f8	global	g_glyph_mode_m_grp	sd_glyph_t	C	31x11 inverted mode icon "M-GRP" (same afc8/afce decode as the 33x7 tags); disp_opscr_*_mode_icon, disp_s25_draw_chmode_icon, disp_s27_*_mode_icon, s2a
-sub	ffe3d510	global	g_smeter_seg_tbl_opscr	sd_smeter_seg_t[10]	C	10 S-meter segments {thr 1..10, x, glyph per style 0..2}: segment i is lit while level >= thr; disp_opscr_upper/lower_meter_segments
+sub	ffe3d510	global	g_smeter_seg_tbl_opscr	sd_smeter_seg_t[10]	C	10 S-meter segments {thr 1..10, x, glyph per style 0..2}: segment i is lit while level >= thr; disp_opscr_upper/lower_smeter
 sub	ffe3d5b0	global	g_smeter_seg_tbl_s27	sd_smeter_seg_t[10]	C	10 S-meter segments {thr 1..10, x, glyph per style 0..2}: segment i is lit while level >= thr; disp_s27_top/bot_smeter
 sub	ffe3d650	global	g_smeter_seg_tbl_s2a	sd_smeter_seg_t[10]	C	10 S-meter segments {thr 1..10, x, glyph per style 0..2}: segment i is lit while level >= thr; disp_s2a_draw_smeter_a/b
 sub	ffe3d6f0	global	g_glyph_msgbar_c0	sd_glyph_t	C	29x7 message-bar graphic (vertical ticks) for b0ba == 0xC0; disp_m04_draw_message_bar, disp_lay02_draw_msgbar

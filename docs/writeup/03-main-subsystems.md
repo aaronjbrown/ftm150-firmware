@@ -36,7 +36,7 @@ MAIN's code was named in six address ranges, A to F, plus topic tables for the c
 | 3 | 400.000–550.000 | UHF, including 70 cm |
 | 4 | 550.000–999.995 | UHF-high |
 
-Entries 0–31 are TX windows: 16 for VHF and 16 for UHF, indexed by the low nibble of the region byte (EE `0xA0`). **C** (indexing in `vfo_load_band_limits` MAIN fff88615). Reading each pair as "wide TX / amateur TX" for one region jumper is an interpretation, **I**. Which entry the TX range check `vfo_freq_out_of_range` (MAIN fff88517) uses is not known, because its offset arrives in a register the decompiler loses. That is an open question.
+Entries 0–31 are TX windows: 16 for VHF and 16 for UHF, indexed by the low nibble of the region byte (EE `0xA0`). **C** (indexing in `vfo_load_band_limits` MAIN fff88615). The nibble equals the destination code (EE `0x47D`). Even codes hold wide windows and odd codes narrow ones; the two variants of one region are codes (1,2), (3,4) … (13,14), and a strap on P21 selects between them. **C** The TX check `tx_freq_out_of_band` (MAIN fff884ba) always uses these entries, `(region & 0xF) * 3` bytes in, plus `0x30` for UHF. Region bit 4 only switches the dial limits and the receive check to the RX bands above. **C** ([../notes/open_OH.md](../notes/open_OH.md))
 
 **Repeater shift and ARS.** `ars_auto_shift_lookup` (MAIN fff87c9e) applies the automatic repeater shift from a ROM table; the offset is stored in 50 kHz units. **C** (table and units)
 
@@ -45,10 +45,10 @@ Entries 0–31 are TX windows: 16 for VHF and 16 for UHF, indexed by the low nib
 | Item | What the code does | Tag |
 |---|---|---|
 | PLL | **two bit-banged synthesisers**. `pll_write_reg` (MAIN fff8a6e2) clocks a 24-bit frame (0, 7-bit address, 16-bit data) on PA1/P67 and latches on P01 or PE1 | **C** |
-| PLL part | the register use (calibration in R0, fractional N in R1/R2, integer in R4, addresses up to R60) matches a **TI LMX2571** | **I** |
+| PLL part | two **TI LMX2571**: fixed words in R60/R58/R53, all fields and the divider arithmetic fit, with 56.3 or 45.9 MHz references ([open_OG](../notes/open_OG.md)) | **C** |
 | PLL per band | which PLL serves the current band is `g_sys_flags.5 XOR [0x39796].3`, so the two can be swapped between bands | **C** |
 | tuning | `pll_tune_current_band` (MAIN fff8a25b) computes the dividers; ROM tables hold reference and spur settings | **C** |
-| IF chip | `ifc_init_regs` (MAIN fff8af36) sets up an IF/baseband chip; register `0x1A` comes from an alignment byte | **C** |
+| TX audio ADC | `ifc_init_regs` (MAIN fff8af36) sets up the TLV320ADC3101 (section 3.8); page 1 register `0x1A`, a DC offset, comes from an alignment byte | **C** |
 | RF path | `rf_path_select` (MAIN fff8b58e) picks filter and band lines from ROM `fff85aa0`: entries 0–4 RX by VFO band, 5–9 TX | **C** |
 | TX power | per-level drive values come from the alignment block (EE `0x400`, see chapter 4) | **C** |
 
@@ -96,11 +96,11 @@ The volume and squelch knobs change RAM levels (volume 0–31, squelch 0–16) a
 |---|---|---|
 | beeps | DDS in the 16.67 kHz TPU3 interrupt, sine table to DAC channel 1 | **C** |
 | CTCSS encode | `tone_ctcss_dds_inc` (MAIN fffb550b): tone in 0.1 Hz × `0x193` → DDS increment on DAC channel 0 | **C** |
-| CTCSS decode | edge timing from IRQ5/7/10/13 with TPU0 (`tone_edge_a` MAIN fffb6368, `tone_dec_ctcss_a` MAIN fffb6414); window ±1 % for the full period, ±12.5 % for a half period, then a popcount gate | **C** |
-| DCS | Golay (23,12) codeword built by `tone_dcs_build_codeword` (MAIN fffb61f5); the ISR compares the received bits with three rotated codewords by Hamming distance | **C** (code), **I** (meaning of the rotations) |
+| CTCSS decode | edge timing from IRQ5/7/10/13 with TPU0 (`tone_edge_a` MAIN fffb6368, `tone_dec_ctcss_a` MAIN fffb6414); window ±12.5 % for each period, ±1 % for the mean of two, then a popcount gate | **C** |
+| DCS | Golay (23,12) codeword built by `tone_dcs_build_codeword` (MAIN fffb61f5); the ISR compares the received bits with three rotated codewords by Hamming distance | **C** (rotated right by 0, 8 and 16 bits) |
 | DTMF | dual-tone DDS (`snd_dtmf_tone_on` MAIN fff910b2), Hz pairs in ROM `fff855b8`; nine DTMF memories | **C** |
 | T-CALL | 1750 Hz (`snd_tcall_start` MAIN fff912c1) | **C** |
-| other tone types | bell, pager, PR frequency: `tone_dec_aux_*` | **I** |
+| other tone types | PR FREQ, JR FREQ (2280 Hz), weather alert (1050 Hz): `tone_dec_aux_*` | **C** |
 
 ## 3.8 Audio and the extra I2C buses
 
@@ -109,7 +109,7 @@ Besides the EEPROM bus, MAIN bit-bangs two more I2C buses and one serial DAC. **
 | Device | Bus | Driver | Tag |
 |---|---|---|---|
 | electronic volume pair, address `0x88` | SDA PC2, SCL PB2 or PA5 | `vol_write_reg` MAIN fff9a565 | **C** |
-| an audio IC at `0x30` | SDA P67, SCL P61 | `aic_write_reg` MAIN fff9a8b3 | **C** (bus), **I** (chip unidentified) |
+| TI TLV320ADC3100/3101 stereo ADC (exact part **I**), address byte `0x30` (7-bit `0x18`) | SDA P67, SCL P61 | `aic_write_reg` MAIN fff9a8b3 | **C** |
 | 8-channel serial DAC (trims, biases) | PA1/P67/PD5, 4-bit channel + 8-bit value | `dac8_write` MAIN fff95e71 | **C** |
 
 Analogue monitors: S-meter and squelch from ADCs with calibration points in the alignment block; supply voltage (above 17 V → power off); PA temperature switches the fan on PA3. **C**
@@ -146,7 +146,7 @@ The "sub" scheduler task is the voice unit's state machine (`vu_st1_idle` MAIN f
 
 ## 3.12 Bluetooth, through SUB
 
-The Bluetooth module is wired to SUB, not MAIN. MAIN's "main" scheduler task tracks it from status bytes in SUB's frames: boot, off, idle, connected, pairing (`bt_st3_connected` MAIN fffb0154, `bt_st4_pairing` MAIN fffb02e5). The paired-device list at `0x303C8` (8 × 28 bytes) lives **only in RAM**, is cleared at boot and refilled from SUB. It is not in the EEPROM, so it is not in any backup. **C**
+The Bluetooth module is wired to SUB, not MAIN. MAIN's "main" scheduler task tracks it from status bytes in SUB's frames: boot, off, idle, connected, pairing (`bt_st3_connected` MAIN fffb0154, `bt_st4_search` MAIN fffb02e5). The paired-device list at `0x303C8` (8 × 28 bytes) lives **only in RAM**, is cleared at boot and refilled from SUB. It is not in the EEPROM, so it is not in any backup. **C**
 
 ## 3.13 Display content for SUB
 
@@ -154,5 +154,4 @@ MAIN decides everything that appears on the LCD. Ranges D and F build two 220-by
 
 Evidence: [../notes/main_rA.md](../notes/main_rA.md), [../notes/main_rB.md](../notes/main_rB.md), [../notes/main_rC.md](../notes/main_rC.md), [../notes/main_rD.md](../notes/main_rD.md), [../notes/main_rE.md](../notes/main_rE.md), [../notes/main_rF.md](../notes/main_rF.md),
 [../notes/main_types.md](../notes/main_types.md), [../notes/open_OA.md](../notes/open_OA.md) ·
-Open questions: [../open-questions.md](../open-questions.md) #4 (`vfo_freq_out_of_range`), #8 (the `0x30`
-audio IC), #9 (the PLL part), #10 (the region nibble), #19 (every `I` name)
+Open questions: [../open-questions.md](../open-questions.md) #19 (every `I` name), #20 (board-level facts)

@@ -8,7 +8,7 @@ MAIN has two serial ports that matter: **SCI6** to SUB, and **SCI1** to the exte
 |---|---|---|---|---|
 | MAIN | SCI6 (`0x8A0C0`) | **link to SUB** | **500 kbit/s** (BRR = 2 at PCLK 48 MHz) | **C** (registers; MAIN's 48 MHz PCLK is confirmed in [chapter 2](02-main-platform.md)) |
 | SUB | SCI2 (`0x8A040`), "port 0" | **link to MAIN** | 500 kbit/s from SUB's baud table | **C** |
-| MAIN | SCI1 (`0x8A020`) | PC command port | 4800 bit/s | **C** (registers), **I** (baud) |
+| MAIN | SCI1 (`0x8A020`) | PC command port | 9600 bit/s, 8N1 | **C** (registers: 9615 bit/s at PCLKB 48 MHz), **I** (crystal) |
 | MAIN | SCI1 | cable clone | 38,400 bit/s, set only around a clone | **C** (registers), **I** (baud) |
 | SUB | SCI6, "port 2" | Bluetooth module, `AT+` commands | 115,200 bit/s | **C** |
 
@@ -37,7 +37,7 @@ Byte 0 selects the kind. **C**
 | idle data frame | `FF 00` | nothing |
 | **display / status frames** | `F0`, `F1`, `F3`, … | the screen content SUB renders: two pages (A and B) with frequencies, icons, menu text, popups; see [chapter 6](06-sub-platform.md) |
 
-Only the A-type status frames (built by `disp_build_frame_a_meters` MAIN fffa7170) carry the **file-job trailer**. Frames from `disp_build_frame_b_scope` (MAIN fffa79fc) and the data frames are copied whole with nothing appended. **C** (Both builder names are **I**.)
+Only the A-type status frames (built by `disp_build_frame_a` MAIN fffa9fb7) carry the **file-job trailer**. B frames (built by `disp_build_frame_b` MAIN fffa7d91) and the data frames are copied whole with nothing appended. **C** Every byte of both frames is listed in [open_OI.md](../notes/open_OI.md).
 
 | Offset        | Size | Field                                                         | Tag                               |
 | ------------- | ---- | ------------------------------------------------------------- | --------------------------------- |
@@ -70,7 +70,8 @@ SUB's dispatcher knows many more file operations (rename, remove, mkdir, size, c
 |---|---|---|
 | 0 | sync (bit 7) plus key data | **C** |
 | 1–3 | encoder deltas | **C** |
-| `0x40` | SUB SD state: 1 reset/no card, 5 idle after an acknowledged job, 6 writing, 7 reading; MAIN treats values below 4 as "not ready" | **C** (SUB's writers), **I** (what state 4 means to MAIN) |
+| `0x40` | SUB SD state: 0 boot, 1 no usable card, 5 ready, 6 writing, 7 reading; MAIN treats values below 4 as "not ready". MAIN also handles 4, but SUB V01.02 never sends it | **C** |
+| `0x41` | SD flags. Bit 1 = card full; MAIN reads only this bit, to show "SD Card Full" after a failed job. The backup writer (`sd_stream_write` SUB ffe6b916) does not set it, so a backup to a full card shows "Error" instead (07 §7.5) | **C** |
 | `0x42` | job result flags: `0x40` = a job failed | **C** |
 | `0x4E` | **the id of the finished job** (the acknowledgement) | **C** |
 | `0x4F`–`0x51` | read-back byte count, chunk index, chunk total | **C** |
@@ -97,25 +98,47 @@ A backup is the sequence **op 5 → op 6 × N → op 0x11**, each step started b
 
 At boot, `pccmd_probe_at_boot` (MAIN fff90555) sends `0x20` on SCI1 and waits 16 ticks. A `'0'` (`0x30`) reply puts MAIN in PC-command mode and it runs `pccmd_mode_loop` (MAIN fff902c7) instead of the normal main loop. **C** (An earlier note called this a SUB handshake; it is not, because SUB is on SCI6.)
 
+The PC must send exactly one byte, `0x30`, within about 200 ms of the probe. There is no other way in, and the mode ends only with a reset or power-off. Entering it is not free of side effects: it forces the region byte to `0x30` and saves a sticky "factory" flag in EEPROM. **C**
+
 | Item | Value | Tag |
 |---|---|---|
-| frame | `[cmd][len][len−1 bytes][sum8]`, sum8 over all earlier bytes | **C** |
+| frame | `[cmd][len][len−1 bytes][sum8]`, sum8 over all earlier bytes; no delimiter, no timeout; handlers do not check the length | **C** |
 | commands | `0x30`–`0x3F` and `0xF0`–`0xFE`, from a handler table at `fff85d0c` (`pccmd_rx_poll` MAIN fffaccd5) | **C** |
-| replies | ACK `0x06` (`pccmd_send_ack` MAIN fffacdfe), NAK `0x15` on a bad command or checksum (`pccmd_send_nak` MAIN fffacde8) | **C** |
+| replies | ACK `0x06`, NAK `0x15` (bad checksum, unknown command or refused command), or a data frame in the request format | **C** |
 
-The commands that are understood:
+All commands, from static reading of the handlers; none was tried on a radio. ⚠ marks commands that can damage the radio's state or transmit. The full layouts are in [../notes/open_OJ.md](../notes/open_OJ.md).
 
-| Cmd | Handler | Role | Tag |
-|---|---|---|---|
-| `0x3A` | `pccmd_3a_reset` | reset | **C** |
-| `0x3B` | `pccmd_3b_get_version` MAIN fffad22f | MAIN version | **C** |
-| `0x3F` | `pccmd_3f_get_destination` | destination code | **C** |
-| `0xF0` / `0xF1` | `pccmd_f0_ee_read_byte` MAIN fffad415 / `pccmd_f1_ee_write_bytes` MAIN fffad4e8 | raw EEPROM peek and 2-byte poke; `0xF1` has **no** address check, so it can write `0x400`–`0x47F` (see 04 §4.7) | **I** |
-| `0xF3` / `0xF4` | `pccmd_f3_ee_read64` MAIN fffad5c0 / `pccmd_f4_ee_write64` MAIN fffad635 | 64-byte EEPROM read and write; `0xF4` refuses `0x400`–`0x47F` | **C** |
-| `0xFA` | `pccmd_fa_get_sub_version` | SUB version | **I** |
-| `0xFE` | `pccmd_fe_set_variant` MAIN fffad7af | set the variant / destination code | **C** |
-
-Most other handlers (`pccmd_XX_handler`) are not understood yet; that is an open question.
+| Cmd | Data after `len` | Role | Reply | Tag |
+|---|---|---|---|---|
+| `0x30` | channel u16, band | recall a memory channel | ACK | **C** |
+| `0x31` | – | read five ADC channels (supply, S-meter, noise) | 7 bytes | **C** |
+| `0x32` | value, band | RX band-pass tuning DAC | ACK | **C** |
+| `0x33` ⚠ | value | TX power drive DAC, raw (TX only) | ACK | **C** |
+| `0x34` | band | S-meter level 0–10, or `FF` | level, band | **C** |
+| `0x35` ⚠ | – | **transmit**; ACK does not prove that TX started | ACK | **C** |
+| `0x36` | – | back to receive | ACK | **C** |
+| `0x37` ⚠ | value | CTCSS/DCS transmit level (TX only) | ACK | **C** |
+| `0x38` ⚠ | value | TX deviation DAC, raw (TX only) | ACK | **C** |
+| `0x39` | value, flags | reference DAC and reference selection | ACK | **C** |
+| `0x3A` | – | software reset | none | **C** |
+| `0x3B` | – | MAIN version | 4 bytes | **C** |
+| `0x3C` | squelch, volume, band | PC-mode squelch and volume | ACK | **C** |
+| `0x3D` | code | DTMF digit, 1750 Hz or stop (TX only) | ACK | **C** |
+| `0x3E` | 3 BCD, power, squelch, tone, mode, band | set the VFO | ACK | **C** |
+| `0x3F` | – | market, strap, destination code | 3 bytes | **C** |
+| `0xF0` | address | raw EEPROM read, 2 bytes, high address first | 2 bytes | **C** |
+| `0xF1` ⚠ | address, 2 bytes | raw EEPROM write with **no address check**, so it can write `0x400`–`0x47F` (04 §4.7) | ACK | **C** |
+| `0xF2` ⚠ | – | erase memories and settings, then power off | ACK | **C** |
+| `0xF3` | address | EEPROM read, 64 bytes | 64 bytes | **C** |
+| `0xF4` ⚠ | address, 64 bytes | EEPROM write; refuses start addresses `0x400`–`0x47F` | ACK | **C** |
+| `0xF5`, `0xF8`, `0xF9` | – | not implemented | NAK | **C** |
+| `0xF6` | non-zero | disable band B | ACK | **C** |
+| `0xF7` | on/off | automatic spur avoidance in PC mode | ACK | **C** |
+| `0xFA` | – | SUB version | 3 bytes | **C** |
+| `0xFB` | on/off | leave FM modulation off (LMX2571 FSK_EN, R8 bit 10) at the next transmit tuning, for a plain carrier; the REFERENCE adjustment does the same | ACK | **C**, **I** (purpose) |
+| `0xFC` | 0–14 | audio-IC register `0x1A` setting, RAM only (TX only) | ACK | **C** |
+| `0xFD` | 0, 1, 2 | receive setting as on the S-DX key: 0 = S, 1 = S-DX (PA.2 high), 2 = ASP; 2 is refused when PB.7 is high | ACK; NAK | **C**, **I** (circuit) |
+| `0xFE` ⚠ | code | write the destination code to EE `0x47D` (EXP firmware only) | ACK | **C** |
 
 ## 5.8 Cable clone (SCI1)
 
@@ -129,5 +152,4 @@ CLONETX and CLONERX are SET-menu items (`clone_menu_tx` MAIN fffb4790, `clone_me
 These 131-byte packets belong only to the clone. The SD backup does not use them (chapter 7). **C**
 
 Evidence: [../notes/link_protocol.md](../notes/link_protocol.md), [../notes/sub_sd_writer.md](../notes/sub_sd_writer.md), [../notes/sub_vSA.md](../notes/sub_vSA.md), [../notes/sub_vSB.md](../notes/sub_vSB.md) ·
-Open questions: [../open-questions.md](../open-questions.md) #12 (the status frames), #13 (most PC-command
-handlers), #15 (SUB→MAIN byte `0x41` bit 1), #16 (SD states 4 and 5)
+Open questions: [../open-questions.md](../open-questions.md) #13 (the PC-command set on hardware)

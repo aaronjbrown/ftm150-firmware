@@ -13,8 +13,8 @@ Work list: 213 rows. Named 138 bases (133 C, 5 I); the other 75 rows are interio
 | FFE00100-FFE00115 | `g_hex_digits_ver_str` "0123456789ABCDEF" + **"01.02" = SUB firmware version** (link_build_reply parses chars 0x10/0x11 and 0x13/0x14 into reply bytes 0x6F/0x70, so MAIN gets SUB version 01/02) |
 | FFE00118-FFE0012D | `g_sci_baud_tbl` 11 × {SMR,BRR} for SCI1/2/6 |
 | FFE0012E-FFE00141 | `g_scifa10_baud_tbl` 10 × {SCSMR,SCBRR} |
-| FFE00144 | `g_sd_func_support_mask` 0x01 (then 02 04 08 10) |
-| FFE00149-FFE001F3 | FAT16/FAT32 boot sector templates ("NO NAME    FAT16/FAT32") - not on the list |
+| FFE00144 | `g_sd_func_bit_tbl` 0x01 (then 02 04 08 10) |
+| FFE00149-FFE001F3 | FAT16/FAT32 boot sector templates ("NO NAME    FAT16/FAT32") and first FAT entries, used only by the uncalled card format (`open_G6.md`) |
 | FFE001F4-FFE00257 | `g_bcd_from_byte_tbl` 0..99 -> BCD |
 | FFE1C9FE-FFE1CAFD | `g_disp_font_char_remap_tbl` ASCII -> glyph index (0x64 = blank) for disp_draw_text |
 | FFE1CB08, FFE1D466/4A8/4EA/52C, FFE2D184/1C6/208 | 8 × `se_bar_step_t[33]` SQL/S-meter bar width tables (one per screen layout); all identical non-linear 0..29 px except FFE1D466 (mono screen, linear 0..32) |
@@ -23,6 +23,7 @@ Work list: 213 rows. Named 138 bases (133 C, 5 I); the other 75 rows are interio
 | FFE2F2BE-FFE2F335 | six word[10] digit-weight tables (BCD 0x10/0x100/0x1000 steps and decimal 10/100/1000 steps) used by the unreferenced helpers bcd_from_word (ffe3fd3a), bcd_from_byte_div (ffe3fe0c), bcd_to_word (ffe3fe91) and bcd_to_byte (ffe3feee); see open_OC.md |
 | FFE2F336 | `g_link_tmr_reload_tbl` {2, 400, 20} link soft timers |
 | FFE2F33C-FFE2F353 | `g_serial_port_cfg_tbl` 4 × `se_serial_cfg_t` |
+| FFE2F354-FFE2F553 | g_crc16_ccitt_tbl word[256], polynomial 0x1021; used only by the uncalled crc16_ccitt and crc16_ccitt_update (open_G1.md) |
 | FFE2F554-FFE2F5A7 | three zero-terminated SJIS remap lists (NEC row 13, IBM ext) |
 | FFE2F5A8-FFE33321 | `g_sjis_to_ucs2_8140_tbl` UCS-2 for SJIS 0x8140-0x9FFC (7869 words); E040.. half at FFE33322 (other range) |
 | FFE8FB34-FFE8FB54 | environ strings ENV1/ENV2/ENV9 (table FFE3DF40) |

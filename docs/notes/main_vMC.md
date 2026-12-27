@@ -25,9 +25,9 @@ Source: the MC work list (199 rows), the BE ROM image, and `work/bundle/main` de
 | fff84e80-fff853a5 | sub-screen cells (9/10/12/13/19/21-byte records) for VOX, SUB BAND, PMG, BAND SKIP, P-keys, PAGER, BACKUP, BLUETOOTH, VOICE MEMORY, SOFTWARE VERSION | `menu_scr_*` |
 | fff853a6 | destination labels, 16 x 4 chars | `menu_scr_software_version` |
 | fff853e6 | `g_sql_mode_word_tbl` (already named) | |
-| fff853fe-fff85535 | 12 x word[13] PLL R6/R5 sets per range | `pll_calc_vco_regs` |
+| fff853fe-fff85535 | 12 x word[13] PLL R6/R5 sets per range | `pll_calc_div_regs` |
 | fff85536 | sub-10 kHz fraction in Hz, 16 | `pll_tune_current_band` |
-| fff85556 / fff85560 | PMG hold reload word[5] / TOT seconds word[9] | `scope_get_hold_value`, `tx_load_tot_timer` |
+| fff85556 / fff85560 | PMG hold reload word[5] / TOT seconds word[9] | `pmg_get_hold_time`, `tx_load_tot_timer` |
 | fff85572 / fff85594 | `g_name_layout_end_mask_tbl`, `g_beep_pitch_hz` (already named) | |
 | fff855b8 | DTMF (col, row) Hz pairs, 16 | `snd_dtmf_tone_on` |
 | fff855f8 | character selector (kind, code), 4 pages x 40 | `chsel_cursor_step` |
@@ -50,7 +50,7 @@ Source: the MC work list (199 rows), the BE ROM image, and `work/bundle/main` de
   (`99 99 80 C0`). Entries come in pairs (start `00`, end `4n`), so a frequency in (start, end] returns `0x4n`.
   Code bits: bit 0 = spur (PORT9.0 / level tweak), bit 1 → `g_pll_spur_flags` |= 0x20, bit 2 → |= 0x10,
   bit 3 → |= 0x08. Only the TX 4xx table uses codes 42-45. **No table sets bit 3**, so the "spur08" R5/R6 set
-  (fff85502/1c), reference table fff85a6c and the bit-3 power scaling in tx_set_power_level (x0xCD/256) are never selected (open_OA.md §6: all 8 tables walked; the BSET #3 at fff8a2ed is the only setter of g_pll_spur_flags bit 3). fff85a6c holds only 13 valid dwords before other
+  (fff85502/1c), reference table fff85a6c and the bit-3 power scaling in tx_set_deviation (x0xCD/256) are never selected (open_OA.md §6: all 8 tables walked; the BSET #3 at fff8a2ed is the only setter of g_pll_spur_flags bit 3). fff85a6c holds only 13 valid dwords before other
   data at fff85aa0, so the `+13` index would overrun it.
   Tables: TX 1xx 19 ranges (140.25-169.40), TX 4xx 98 (429.875-450.70); RX 1xx 9, 2xx 1 (225.19-225.21), 4xx 57;
   alternate set 17 / 1 / 39 (used when `misc_fb` bit 3 = 0).

@@ -6,10 +6,10 @@ The service manual is not public, so the part number has to come from the code.
 
 | Evidence                                                                                                                                                   | Conclusion                                                                    | Tag   |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----- |
-| `reset_entry` (MAIN fff80000) writes the **EXTB** register and FPSW                                                                                        | an RXv3 core with an FPU; EXTB exists only on RXv3                            | **C** |
-| clock, mode, RTC, DAC, TPU, ADC and ICU register addresses (SCKCR `0x80020`, PLLCR `0x80028`, DPSBKR0 `0x8C2A0`, GRPBL0 `0x87630`, SLIBXR128 `0x87780`, …) | the RX65N / RX651 / RX72M / RX72N / RX66N register layout                     | **I** |
+| `reset_entry` (MAIN fff80000) writes the **EXTB** register and FPSW                                                                                        | an RXv2 or RXv3 core with an FPU (both have EXTB)                            | **C** |
+| clock, mode, RTC, DAC, TPU, ADC and ICU register addresses (SCKCR `0x80020`, PLLCR `0x80028`, DPSBKR0 `0x8C2A0`, GRPBL0 `0x87630`, SLIBXR128 `0x87780`, …) | the RX65N / RX651 / RX72M / RX72N / RX66N register layout; ADSAM, ADSAMPR and the sampling registers at `0x890E1` and up rule out RX64M/RX71M, and all named registers outside the ICU match the RX65N/RX651 manual ([open_H3](../notes/open_H3.md))                     | **C** |
 | the set of populated interrupt vector slots                                                                                                                | matches the RX65N-group vector list                                           | **I** |
-| both together                                                                                                                                              | an RXv3 member of that group: **RX66N / RX72N / RX72M** (RX671 also possible) | **I** |
+| both together                                                                                                                                              | most likely **RX65N / RX651**, 144/145-pin (vector slots 17 and 46–48 are empty, and the missing-pin masks match) | **I** |
 
 The Ghidra language is still called `rx62t`; that is the module's name, not the chip.
 
@@ -74,7 +74,7 @@ Most of the 256 INTB slots are 2-byte `RTE` stubs (`isr_unused_vNNN`). The live 
 |---|---|---|---|
 | 60 / 61 | `sci1_rxi_isr` MAIN fffacb7f / TX | SCI1: the PC and clone port | **C** |
 | 69, 71, 74, 77 | `isr_irq5_edge` … | tone-edge inputs, timed by TPU0; probably squelch-tone comparator outputs | **C** (wiring), **I** (role) |
-| 78 | `isr_irq14_power_fail` MAIN fff8fd7a | IRQ14, falling edge: supply sense | **C** (code), **I** (pin) |
+| 78 | `isr_irq14_power_fail` MAIN fff8fd7a | IRQ14 on PC0, falling edge: supply sense | **C** (code, pin), **I** (board net) |
 | 86 / 87 | `isr_sci6_rxi` MAIN fffa6ed5 / `isr_sci6_txi` MAIN fffa6e84 | SCI6: the link to SUB | **C** |
 | 110 | `isr_groupbl0_sci_err` MAIN fffba468 | SCI1 and SCI6 error interrupts | **C** |
 | 128–131 | TPU3, TPU2, TPU1, TPU5 handlers | see §2.2 | **C** |
@@ -93,9 +93,9 @@ The exception table at EXTB holds bare `RTE` handlers, an NMI that loops on itse
 | Function | Role | Tag |
 |---|---|---|
 | `pwr_off_or_reset` MAIN fff90695 | supply present → software reset (DPSBKR0 = 2, SWRR); otherwise deep standby | **C** |
-| `pwr_enter_deep_standby` MAIN fff9077f | deep software standby; wake on the power key (P33 via DIRQ3) | **C** |
+| `pwr_enter_deep_standby` MAIN fff9077f | deep software standby; wake on a rising edge of P33 (RXD6, the line from SUB) via DIRQ3 | **C** |
 | `pwr_off_sequence` MAIN fff90e73 | the normal power-off path; always saves the state block | **C** |
 | `isr_irq14_power_fail` MAIN fff8fd7a | saves the state block on power loss ([chapter 4](04-settings-storage.md)) | **C** |
 
 Evidence: [../notes/main_core.md](../notes/main_core.md), [../notes/main_rB.md](../notes/main_rB.md), [../notes/settings_writeback.md](../notes/settings_writeback.md) ·
-Open questions: [../open-questions.md](../open-questions.md) #1 (decompiler warnings in the MAIN fffb3dae family), #5 (the IRQ14 pin)
+Open questions: [../open-questions.md](../open-questions.md) #20 (the MAIN part number and the supply-sense circuit)

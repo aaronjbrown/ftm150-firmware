@@ -57,7 +57,7 @@ incremental output, a stopped job leaves a valid partial table, and a new job ca
 - Stay inside the ownership boundary. Leave anything outside it alone, and mention it in the notes file instead.
 - **C** only when the code or data shows it; otherwise **I**. A wrong confident name is worse than an honest guess.
 - Cite addresses for every claim (`MAIN fff…`, `SUB ffe…`).
-- Never name MAIN `0x3017C`–`0x30187`. These are compiler temporaries ("virtual registers"), not globals.
+- Never name MAIN `0x3017C`–`0x30187`. These are compiler temporaries ("virtual registers"), not globals. The only names there are `g_scratch_r0`, `g_scratch_r1` and `g_scratch_r2` (`0x3017C`, `0x30180`, `0x30184`), which say just that; add no others.
 - Names must be unique per program, across every table in `annotations/<prog>/`.
 
 ## Lessons from earlier runs

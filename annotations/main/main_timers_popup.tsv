@@ -1,72 +1,72 @@
 program	address	kind	name	type	confidence	comment
-# topic main_timers_popup: RAM flag bytes 0x39796-0x3979F, 0x397CC and the 0x39400-0x395FF menu / meter / timer / popup area (annotations/main/main_types.spec, docs/notes/main_types.md section 6). Most timers are counted down by timers_countdown_40hz or tick_soft_timers.
+# topic main_timers_popup: RAM flag bytes 0x39796-0x3979F, 0x397CC and the 0x39400-0x395FF menu / meter / timer / popup area (annotations/main/main_types.spec, docs/notes/main_types.md section 6). Most timers are counted down by timers_countdown_20hz (50 ms tick) or tick_soft_timers (12.5 ms).
 main	39796	global	g_rf_audio_flags	rf_audio_flags_t	C	bit3 RX chain mapping for band A (C), bit0 audio muted, bits6/7 tone generator phase
-main	39798	global	g_snd_key_flags	snd_key_flags_t	I	bit4 beep playing (C), bit1 TX modulation, bit2 entry freq pending, bit3 key from band B side, bit5 SCI6 RX, bit7 mic key held
-main	39799	global	g_adj_tx_flags	byte	I	bit3 adjust item needs TX (adj_item1..6 set, adj_item_refresh clears), bit7 PTT aborted (txrx_ptt_abort), bit5 cleared by timers
-main	3979a	global	g_tick_adj_flags	byte	I	bit5 audio tick due (tick_soft_timers sets, audio_tick clears), bit6 adjust redraw, bit2 cleared by dtmf_seq_load_start
-main	3979b	global	g_tx_key_flags	tx_key_flags_t	I	bit7 TX time-out expired (C), bit3 MONI tone, bits4/5 monitor toggle, bit6 soft reset
-main	3979c	global	g_ui_mode_flags2	ui_mode_flags2_t	I	bit1 direct entry running (C), bit2 action list open, bit5 TPU2 tick, bit6 link TX
-main	3979d	global	g_tick_flags	tick_flags_t	I	bit2 SCI1 TX done (C), bits4/5 soft-timer ticks, bits6/7 mic key scan phase, bit0 main running
-main	3979e	global	g_vfo_step_flags	byte	I	bit7 band step direction (vfo_band_next sets; vfo_band_prev/dial steps clear), bit6 cleared by vfo_step_band_*, bit0 cleared by isr_tpu2/link_schedule_tx
+main	39798	global	g_snd_key_flags	snd_key_flags_t	C	bit1 TX modulation on (set fff8e174, clr fff8e143), bit2 frequency came from direct entry (set fff86ed8, clr fff86fcf, read fff8708a), bit3 last panel key was side B (set fffa282b/859, clr fffa2814/842; picks the key beep fff91563), bit4 beep playing, bit5 SCI6 RX activity (set isr_sci6_rxi fffa6f78, cleared every 100 ms fff926aa; absent + power hold expired = power off), bit7 front mic key held (set fff92fcb, clr fff92914/d19/fff94567)
+main	39799	global	g_adj_tx_flags	byte	C	bit3 adjust item not applicable now, value shown as dashes (set adj_item1..6 fffa5a56..d51, clr fffa58f4/904, read fffab9c4); bit5 100 ms toggle phase in timers_countdown_20hz (fff9267c-91) gating the SUB-alive check; bit7 DCS turn-off tail (set txrx_dcs_tail_start fff943be, clr fffb53bb/fffb5a04, read audio_mute_eval fff8dcbf and isr_tpu3 fffb589c, which then sends the DCS turn-off code)
+main	3979a	global	g_tick_adj_flags	byte	C	bit5 audio tick due (set every 12.5 ms fff91905, consumed audio_tick fff952a0); bit6 adjust item: refresh display only, do not change the value (set fffa58f6, clr fffa5906, read by adj items 0-5 and 9); bit2 cleared fff91224 and read snd_dtmf_seq_step fff918bd, no setter found
+main	3979b	global	g_tx_key_flags	tx_key_flags_t	C	bit3 MONI key is playing a DTMF memory (set fff94023, clr fff91167); bit4 monitor while the key is held (set fff9403a, clr on release fff92ce1/fff9308c); bit5 monitor latched (toggled fff9406c/76); bits 3-5 are read by band_a/b_monitor_active; bit6 soft reset in progress (set fff991d9, read sys_init_and_run fff9009b); bit7 TX time-out expired (set fff92b61)
+main	3979c	global	g_ui_mode_flags2	ui_mode_flags2_t	C	bit0 first SCI6 byte received, never cleared (set fffa6f9e, read fff91bb1); bit1 direct entry; bit2 action list open; bit3 toggles every 500 ms (fff92a72), no other reader; bit4 toggles every 500 ms (fff91a4e/53) = blink phase, link_schedule_tx fffa69a3 sends the a/b or a2/b2 frame set; bit5 status frame due, every 25 ms (isr_tpu2 fff9102d, consumed fffa699f); bit6 frame A/B alternation (fff91042, read fffa69b5)
+main	3979d	global	g_tick_flags	tick_flags_t	C	bit0 power-on key press not yet released (set main fff90008, clr pwrkey_poll fff920b3); bit1 popup/dialog text shown (disp_build_popup_text fffa77d6/e9); bit2 SCI1 TX done; bit4 and bit5 each set every 50 ms, 25 ms apart (tick_soft_timers fff91a0a/05, consumed ui_event_tick fff91a89/6d); bit6 rear and bit7 front mic key down (set fff93044/fff92c8b, clr on release fff93088/fff92ceb)
+main	3979e	global	g_vfo_step_flags	byte	C	bit0 SUB data frame due, set every 5 ms (isr_tpu2 fff91012), cleared fffa6969/fff91046; bit6 dial direction saved during vfo_step_band_a/b (fffa4b5d/c69); bit7 vfo_band_next stepped onto band index 3 (BAND_220) (set fff88bb1, clr fff88b4c/b8d/ca5/cd9): scan_vfo_step then steps a second time (fffa4e5d), also read fffa4b96/ca2
 main	3979f	global	g_dial_flags	dial_flags_t	C	bit3 last step down (read by 77 functions), bit5 RX busy event, bit0 tone-freq menu edit
 main	397cc	global	g_sys_state_flags	sys_state_flags_t	C	bit0/1 clone RX/TX, bit6 destination invalid (all C); bit2 special mode, bit4 PC probe (I)
-main	3940b	global	g_menu_open_item	byte	I	menu item number being opened (menu_open_item, menu_enter_setmode; copied to g_menu_list_top)
-main	39411	global	g_menu_open_category	byte	I	category of the open menu item (from g_menu_category; 9 tested by link_clear_job_result)
-main	39412	global	g_menu_list_top	byte	I	first visible row of a menu list (g_menu_subitem - 2); 22 handlers
-main	39418	global	g_menu_list_row	byte	I	cursor row 0-2 within the visible list (menu_key_back/enter, list handlers)
+main	3940b	global	g_menu_item_top	byte	C	item number on the first of the 3 visible rows of the menu item list, not the item being opened: menu_enter_category stores item - cursor (fffb1684), menu_draw_item_list draws 3 rows from it (fffb6d2c), menu_key_enter copies it to g_menu_list_top
+main	39411	global	g_menu_open_category	byte	C	menu category, index into g_menu_cat_range_tbl; menu_open_item stores into it (fffb0b18); link_clear_job_result leaves the menu when it is 9 (fffabf8c)
+main	39412	global	g_menu_list_top	byte	C	index of the first visible row of a menu value/list screen; selected entry = this + g_menu_list_row; used by 22 list handlers
+main	39418	global	g_menu_list_row	byte	C	cursor row 0-2 in the 3-row list; selected entry = g_menu_list_top + this (menu_key_back/enter, list handlers)
 main	39426	global	g_menu_item_attr	byte	C	attribute byte of the current menu item, ROM g_menu_item_desc_tbl[item*5]
 main	3943a	global	g_volt_poll_div	byte	C	supply-voltage poll divider, counts mod 8 (pwr_supply_voltage_poll)
-main	3943c	global	g_supply_level_prev	byte	I	previous supply level, for +/-1 hysteresis (pwr_supply_voltage_poll)
-main	3943e	global	g_pb6_state	byte	I	debounced PB6 input; with FRONT SP MUTE it mutes the front speaker (audio_set_volumes, audio_speaker_mute); external speaker jack?
-main	3943f	global	g_pb6_raw	byte	I	last raw PB6 sample (io_debounce_pb6)
-main	39440	global	g_pb6_debounce	byte	I	PB6 debounce counter (io_debounce_pb6)
-main	39443	global	g_adj_ref_state	byte	I	adjust item 0 (reference) sub-state 0-4 (adj_key_dispatch, adj_item0_reference)
+main	3943c	global	g_supply_level_prev	byte	C	previous 8-sample averaged supply ADC value; pwr_supply_voltage_poll keeps it when the new value differs by 1, then scales it by block2[0x2E] to volts (fff9376f-c6). One sample per 75 ms
+main	3943e	global	g_pb6_state	byte	C	debounced PORTB.6 level (io_debounce_pb6); when low and FRONT SP MUTE is on, audio_set_volumes zeroes the front volume and P73 mutes. The line is the plug switch of the EXT SP jack (manual, menu 30)
+main	3943f	global	g_pb6_raw	byte	C	last raw PORTB.6 sample (io_debounce_pb6)
+main	39440	global	g_pb6_debounce	byte	C	equal-sample count for g_pb6_state: 8 samples x 75 ms = 600 ms (io_debounce_pb6)
+main	39443	global	g_adj_ref_state	byte	C	adjust item 0 sub-state 0-4, cycled by key 0xFB (adj_key_dispatch fff9c0aa-c106): 0 and 3 edit block2[0x2C], 1 and 4 edit block2[0x2D] with the override g_rf_cal_flags bit1 on, 2 edits block2[0x2F] (adj_item0_reference fffa5964)
 main	39444	global	g_reset_code_buf	byte[7]	C	last 7 keys for the reset / secret codes, shifted in by key_check_reset_code and compared with ROM fff8086d / fff80854; 0xFF at boot
 main	3944b	global	g_dial_step_mult	byte	C	dial step multiplier 1.. (acceleration; vfo_calc_dial_step, vfo_step_lookup, scope cursor)
-main	39452	global	g_pa_temp_timer	byte	I	PA temperature check countdown, 0x85 at TX start (pa_temp_poll)
+main	39452	global	g_pa_temp_timer	byte	C	PA over-temperature countdown, 0x85 at TX start (fff89ab0); counts one per PA temperature sample (75 ms) while ADC <= 0x4C during TX, so 133 x 75 ms = 10 s, then TX ends with beep and HEAT popup (pa_temp_poll)
 main	39454	global	g_meter_thr_a_lo	byte[10]	C	band A S-meter thresholds, lower set (meter_build_tables; 2 below g_meter_thr_a)
 main	3945e	global	g_meter_thr_a	byte[10]	C	band A S-meter level thresholds 1-10 (meter_lvl_a)
 main	39468	global	g_meter_thr_b_lo	byte[10]	C	band B S-meter thresholds, lower set (meter_lvl_b_alt)
 main	39472	global	g_meter_thr_b	byte[10]	C	band B S-meter level thresholds (meter_lvl_b)
-main	39504	global	g_sql_settle_a	byte	I	band A squelch settle count, 8 (sql_poll)
-main	39505	global	g_sql_settle_b	byte	I	band B squelch settle count, 8 (sql_poll)
-main	39507	global	g_mic_front_hold_cnt	byte	I	front mic key hold count, 2 (mic_front_set_held)
-main	39509	global	g_mic_rear_hold_cnt	byte	I	rear mic key hold count, 2 (mic_rear_set_held)
-main	3950b	global	g_soft_tick_div	byte	I	tick_soft_timers divider
-main	3950d	global	g_step_accel_timer	byte	I	dial acceleration window, 0x10/10 (vfo_calc_dial_step, dial_mem_step, frequency display)
-main	3950e	global	g_ui_event_div	byte	I	ui_event_tick divider (wraps at 5)
-main	3950f	global	g_tick8_phase	byte	I	tick_8hz phase counter (bits 0/1 tested)
-main	39511	global	g_tx_end_restore_timer	byte	I	5 after TX end with SUBBAND MUTE (txrx_tx_end_restore, rx_*_on_busy)
-main	39512	global	g_tx_ui_timer	byte	I	TX/PTT UI timer, 0x3c/0x50/10 (band TX tasks, ptt_on_press, link_send_frame)
-main	39513	global	g_wait_timer	byte	I	generic wait/message-hold timer for blocking loops with main_loop_poll_once (10-60)
-main	39514	global	g_soft_tick_div2	byte	I	second tick_soft_timers divider
-main	39515	global	g_tone_end_timer	byte	I	tone/beep end delay 0x28 (snd_beep_stop, rf_retune_current, T-CALL release)
-main	39516	global	g_dtmf_tx_timer	byte	I	DTMF transmit timer 100/0x27 (dtmf_key_handler, dtmf_autodial_request, ptt_mic_poll)
-main	39517	global	g_dtmf_autodial_timer	byte	I	DTMF auto-dial timer 100 (dtmf_autodial_request)
-main	39518	global	g_ui_activity_timer	byte	I	UI activity timeout (ui_activity_a/b)
-main	3951a	global	g_rx_resume_timer	byte	I	RX/scan resume and sweep timer 10/20/40 (band*_task_rx_poll/busy, scope)
-main	3951b	global	g_undo_timer	byte	I	undo-record timer 100 (ui_save_undo_record, ui_commit_undo_record)
-main	3951f	global	g_audio_hold_timer	byte	I	audio gate / boot beep hold 0x3c (sys_init_and_run, ui_activity_*, audio_eval_rx_gates); reloads g_tx_ui_timer on expiry
-main	3952e	global	g_vg_announce_timer	byte	I	voice guide announce delay 0x28 (ui_main_band_apply)
-main	3952f	global	g_busy_hold_timer	byte	I	RX busy hold 10 (rx_*_on_busy, band TX tasks)
-main	39538	global	g_scope_key_cnt	byte	I	cleared by scope_key_long
-main	3953b	global	g_beep_hold_timer	byte	I	held beep timer 100 (snd_beep_0f/10/11_hold)
-main	3953c	global	g_tick8_cnt	byte	I	tick_8hz counter
-main	39549	global	g_pmg_monitor_timer	byte	I	PMG monitor step timer 5 (pmg_monitor_load/next, band rx busy)
+main	39504	global	g_sql_settle_a	byte	C	band A S-meter squelch settle, 8 samples x 25 ms = 200 ms (sql_poll; S-meter hysteresis >=7 / <=5, used with the ATT bit)
+main	39505	global	g_sql_settle_b	byte	C	band B S-meter squelch settle, 8 samples x 25 ms = 200 ms (sql_poll)
+main	39507	global	g_mic_front_hold_cnt	byte	C	set to 2 by mic_front_set_held (fff9456b), no reader found: dead. The repeat time is g_mic_front_repeat
+main	39509	global	g_mic_rear_hold_cnt	byte	C	set to 2 by mic_rear_set_held (fff9457f), no reader found: dead. The repeat time is g_mic_rear_repeat
+main	3950b	global	g_soft_tick_div	byte	C	tick_soft_timers divider: 10 x 50 ms = 500 ms, then toggles g_ui_mode_flags2 bit4 (display blink phase)
+main	3950d	global	g_step_blink_hold_timer	byte	C	not acceleration: after a dial step the blinking digits stay lit until 0. 0x10 = 0.8 s or 10 = 0.5 s; 50 ms tick (timers_countdown_20hz). Readers only test == 0: disp_band_a_memory fffaa5da, disp_freq_digits fffab60f, menu_build_screen fffb6c74
+main	3950e	global	g_ui_event_div	byte	C	ui_event_tick divider: 5 x 50 ms = 250 ms, then tick_4hz (really 4 Hz)
+main	3950f	global	g_tick8_phase	byte	C	250 ms counter in tick_4hz: bit0 = 0 gives the 500 ms redraw, bits0-1 = 0 give the 1 s step timers_tick_apo
+main	39511	global	g_tx_end_restore_timer	byte	C	5 x 12.5 ms = 62.5 ms after TX end with SUBBAND MUTE on (txrx_tx_end_restore); while nonzero rx_a/b_on_busy keep the band idle; counted in tick_soft_timers
+main	39512	global	g_vox_blank_timer	byte	C	VOX blanking, 12.5 ms tick (tick_soft_timers): 0x50 = 1 s (opening screen end, VOX menu, Bluetooth), 0x3C = 750 ms (band TX start with VOX), 10 = 125 ms (PTT change fffa22bc). While nonzero link_send_frame sends VOX off to SUB (fffa6c0b/49) and a VOX press is ignored (ptt_on_press, key_fn_swap_ptt)
+main	39513	global	g_wait_timer	byte	C	generic wait for blocking loops around main_loop_poll_once; 50 ms tick in tick_soft_timers (TPU1 interrupt, fff91a1c). Loads 1-60 = 50 ms-3 s, 0xC8 = 10 s (Bluetooth menu). Set volatile in the rebuild (firmware.lock): ten loops spin on it without a call
+main	39514	global	g_soft_tick_div2	byte	C	index 0-5 into the ADC schedule g_adc_poll_sched_tbl fff80803, one step per 12.5 ms (75 ms cycle): squelch, front and rear mic every 25 ms; PA temperature and supply every 75 ms
+main	39515	global	g_tone_end_timer	byte	C	audio stays muted after a TX tone until 0 (audio_mute_eval fff8dc58): 0x28 = 2 s (snd_beep_stop), 2 = 100 ms (T-CALL release fff94160), cleared fff8b536; 50 ms tick (timers_countdown_20hz)
+main	39516	global	g_dtmf_tx_timer	byte	C	keeps TX up during DTMF: ptt_mic_poll ignores PTT while nonzero. 100 = 5 s, 0x28 = 2 s, 0x27 = 1.95 s; 50 ms tick (timers_countdown_20hz), held while a DTMF key is down
+main	39517	global	g_dtmf_autodial_timer	byte	C	not counted down anywhere, only a nonzero flag: DTMF auto-dial in progress. 100 set fff9cc13, 0x28 set fff91198, cleared fff8b540; only test snd_beep_stop fff91191
+main	39518	global	g_ui_activity_timer	byte	C	only ever cleared (ui_activity_a/b fff968c9/87e); the countdown in timers_countdown_20hz (fff92505-33) that would clear ACT_UI_A/B therefore never runs: dead
+main	3951a	global	g_rx_resume_timer	byte	C	RX/PMG/scope resume hold: 10/20/40 = 0.5/1/2 s from g_settings_blk[0x59]; read by band*_task_rx_poll/busy; 50 ms tick (timers_countdown_20hz)
+main	3951b	global	g_undo_timer	byte	C	undo hold: 100 = 5 s; on expiry with g_undo_pending[0] == 0xFF ui_save_undo_on_main runs; also read scope_key_long fff9d182; 50 ms tick (timers_countdown_20hz)
+main	3951f	global	g_opening_timer	byte	C	opening-screen time: 0x3C = 3 s from sys_init_and_run; while nonzero the opening header is shown and keys, VOX and dial are ignored (mic_front_key_scan, ptt_update_from_link fff93a88); ui_activity_* clears it; on expiry loads g_vox_blank_timer with 0x50; 50 ms tick (timers_countdown_20hz)
+main	3952e	global	g_main_band_redraw_timer	byte	C	not a voice-guide delay: set to 0x28 = 2 s by ui_main_band_apply, its only effect is a display redraw (SYS_REDRAW) on expiry, no other reader; 50 ms tick (timers_countdown_20hz)
+main	3952f	global	g_busy_hold_timer	byte	C	cross-band repeat TX hold: 10 = 500 ms, set by rx_a/b_on_busy; band*_task_tx substate 1 ends TX at 0; 50 ms tick (timers_countdown_20hz)
+main	39538	global	g_scope_key_cnt	byte	C	cleared by scope_key_long (fff9d38c), no reader found: dead
+main	3953b	global	g_beep_hold_timer	byte	C	held beep: 100 x 12.5 ms = 1.25 s (snd_beep_0f/10/11_hold); g_disp_misc_flags bit1 keeps the speaker muted (audio_speaker_mute fff95d1b) until expiry clears it (fff919a6)
+main	3953c	global	g_tick8_cnt	byte	C	incremented every 250 ms (tick_4hz fff92a20), no other reader found: dead
+main	39549	global	g_pmg_monitor_timer	byte	C	PMG monitor step: 5 x 12.5 ms = 62.5 ms (pmg_monitor_load/next, band rx busy; counted in tick_soft_timers)
 main	3954f	global	g_popup_key_timer	byte	C	LOCK/UNLOCK/MUTE popup timer 0x28 (disp_popup_lock/unlock/mute)
-main	39550	global	g_pwrkey_timer2	byte	I	power key timer 3 (pwrkey_poll)
+main	39550	global	g_lock_popup_delay	byte	C	3 x 50 ms = 150 ms after a short power-key press; on expiry the LOCK or UNLOCK popup is shown by g_key_state_flags bit7 (loaded and counted down in pwrkey_poll fff92081, called every 50 ms)
 main	39552	global	g_popup_msg_timer	byte	C	short popup message timer 0x1e (with g_popup_msg / g_popup_flags bit6)
-main	39553	global	g_bt_wait_timer	byte	I	Bluetooth wait 4 (bt_st0_wait/wait2)
-main	39555	global	g_tx_mod_timer	byte	I	TX modulation-off / PA hold 100 (rf_path_tx_common, pa_temp_poll)
-main	39558	global	g_scope_sweep_pos	byte	I	band-scope sweep position 0-0x1e (scope_start_mem, scope_restart_sweep, dial_mem_step)
+main	39553	global	g_bt_wait_timer	byte	C	4 x 50 ms = 200 ms Bluetooth settle (bt_st0_wait sets, bt_st0_wait2 waits for 0)
+main	39555	global	g_tx_fan_delay_timer	byte	C	100 x 50 ms = 5 s from TX start (rf_path_tx_common fff8b91f); pa_temp_poll turns the fan on when it is 0 with TX modulation on
+main	39558	global	g_scope_blink_cnt	byte	C	not a sweep position: 0-29 x 50 ms = 1.5 s blink of the scope marker; g_dial_scope_flags bit6 is 1 for counts 0-19 (1 s) and 0 for 20-29 (fff92711/23), read only by disp_build_frame_b_scope fffa7aac
 main	3955e	global	g_dialog_msg	byte	C	full-screen dialog message id (0x1e/0x1f/0x3f/0x43; backup, delete, FVS clear, SD format)
-main	3955f	global	g_dialog_msg2	byte	I	dialog second line / sub-message id
+main	3955f	global	g_dialog_msg2	byte	C	entry number in g_disp_dialog_text_tbl (0x22 bytes each) for the confirm/progress dialog (disp_build_popup_text fffa77ed): 0 delete, 3 FVS clear, 4 factory reset, 7 memory reset, 0x0A+ backup/restore, 0x0D/0x0E clone, 0x0F write, 0x11 SD format, 0x16 edit, 0x20 soft-key delete, 0x22 PMG
 main	39560	global	g_popup_msg	byte	C	popup message id (0x5E LOCK, 0x57/0x58 dual watch, 0x5D memory write, ...); 22 functions
-main	39561	global	g_popup_arg	byte	I	popup argument (0/1/4; disp_popup_lock/unlock/mute, key dispatch)
-main	39566	global	g_pc_sql_noise_a	byte	I	band A noise value set by PC command 0x3C (pccmd_3c_handler, sql_read_noise_a)
-main	39567	global	g_pc_sql_noise_b	byte	I	band B noise value from PC command 0x3C
-main	39568	global	g_pc_vol_a	byte	I	band A volume from PC command 0x3C, default 8 (audio_set_volumes)
-main	39569	global	g_pc_vol_b	byte	I	band B volume from PC command 0x3C, default 8
-main	3956d	global	g_bt_boot_timer	byte	I	Bluetooth boot wait 4 (bt_st0_boot, bt_st0_wait, link_send_frame)
-main	395c4	global	g_sub_frame_43	byte	I	copy of SUB reply byte 0x43 when non-zero (link_parse_sub_frame fffb0730); never read (0x395C4 is only a base register in link_wait_read_data/bk_index_rx_part1/2); SUB always sends 0 (g_sd_reply_43 has no writer)
+main	39561	global	g_popup_arg	byte	C	which popup is up: 0 LOCK, 1 UNLOCK, 4 MUTE (disp_popup_lock/unlock/mute); the key dispatch closes a popup on another key only when 4
+main	39566	global	g_pc_sql_level_a	byte	C	band A squelch noise setting from PC command 0x3C (written fffad163), used instead of the normal value by sql_read_noise_a while SSF_PC_PROBE is set (fff947e9)
+main	39567	global	g_pc_sql_level_b	byte	C	band B squelch noise setting from PC command 0x3C (written fffad150), used by sql_read_noise_b while SSF_PC_PROBE is set (fff9487a)
+main	39568	global	g_pc_vol_a	byte	C	band A volume from PC command 0x3C (fffad16c), default 8, used by audio_set_volumes while SSF_PC_PROBE is set (fff95879)
+main	39569	global	g_pc_vol_b	byte	C	band B volume from PC command 0x3C (fffad159), default 8, used by audio_set_volumes while SSF_PC_PROBE is set (fff95958)
+main	3956d	global	g_bt_boot_timer	byte	C	Bluetooth boot wait: 4 x 250 ms = 1 s (set bt_st0_boot fffafe11, counted in tick_4hz fff92a44, read fffafe26 and link_send_frame fffa6b8a)
+main	395c4	global	g_sub_frame_43	byte	C	copy of SUB reply byte 0x43 when nonzero (link_parse_sub_frame fffb0739); write-only: the other references (fffac2d6, fffac793, fffac8ff) use the address only as a base. SUB has no writer for the source byte
 main	fff82aef	global	g_menu_item_desc_tbl	byte	C	ROM menu-item descriptor table, 5 bytes per item; byte 0 = attribute (g_menu_item_attr)

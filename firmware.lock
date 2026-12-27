@@ -15,7 +15,11 @@ loader = "RX62TLoader"
 language = "RX:BE:32:RXv3"
 base = "0xFFF80000"
 seed = ["FTM150SeedEntries.java"]
+# Uncalled functions for ghidra_scripts/FTM150SeedCode.java, also before the first analysis.
+seed_entries = "annotations/main/seed_entries.txt"
 fixups = []
+# Changed by an interrupt while code waits on them; see ghidra_scripts/FTM150SetVolatile.java.
+volatile = ["39513"]
 
 [sub]
 sfl = "FTM-150_SUB_V0102.SFL"
@@ -27,4 +31,6 @@ loader = "RX62TLoader"
 language = "RX:LE:32:RXv2"
 base = "0xFFE00000"
 seed = ["FTM150SubSeed.java"]
+seed_entries = "annotations/sub/seed_entries.txt"
 fixups = ["FTM150SubFixups.java"]
+volatile = ["5a214", "5a218", "5a21c", "5a220", "5a224", "5a228"]

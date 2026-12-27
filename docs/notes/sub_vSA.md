@@ -25,15 +25,15 @@ Here `RESOLVED` references (a base register loaded with `MOV.L #addr`) show the 
 
 | Address | Name | Contents |
 |---|---|---|
-| 0x2E | `g_link_disp_frame_dirty` | "frame copy changed" retry flag between `link_handle_frame` and `link_unk_ffe402f8` |
+| 0x2E | `g_link_disp_frame_dirty` | "frame copy changed" retry flag between `link_handle_frame` and `link_store_disp_frames` |
 | 0x2F / 0x30 | `g_link_bt_c2_connect` / `_prev` | status byte 0xC2 bit0 and its previous value (detects the rising edge for BT connect) |
-| 0x31..0x102 | `g_link_reply_frame` byte[0xD2] | SUB->MAIN reply. The layout is in the TSV comment and adds to link_protocol.md §2.2: +0x3E/+0x3F carry SUB firmware version "01"/"02" (hex-parsed from ROM string ffe00100+0x10/+0x13), and +0x52..0x57 carry `g_link_op13_value` as 6 hex chars |
+| 0x31..0x102 | `g_link_reply_frame` byte[0xD2] | SUB->MAIN reply. The layout is in the TSV comment and adds to link_protocol.md §2.2: +0x3E/+0x3F carry SUB firmware version "01"/"02" (hex-parsed from ROM string ffe00100+0x10/+0x13), and +0x52..0x57 carry `g_link_usb_upload_len` as 6 hex chars |
 | 0x103..0x1DE | `g_link_disp_frame_a` byte[0xDC] | first frame of a display pair (a non-status frame) |
 | 0x1DF..0x2BA | `g_link_disp_frame_b` byte[0xDC] | second frame (a valid status frame); F3 1B marks the raw-copy special case |
 | 0x2BB/0x2BC/0x2BD | `g_link_wr_chunk_len/idx/cnt` | header of the FF 01 data frame (bytes 3/4/5) |
 | 0x2BE/0x2BF/0x2C0 | `g_link_rd_last_len/chunk_idx/chunk_cnt` | read-back chunking state (reply +0x4F/+0x50/+0x51) |
 | 0x2C1 | `g_link_rx_again` | run assemble+handle a second time after an FF frame |
-| 0x2C2, 0x2C3 | (already named) `g_link_data_id`, `g_link_op13_flag` | |
+| 0x2C2, 0x2C3 | (already named) `g_link_data_id`, `g_link_usb_upload_ended` | |
 | 0x2C4..0x12C3 | `g_link_rx_ring` byte[0x1000] | port 0 RX ring |
 | 0x12C4..0x1AC3 | `g_link_tx_ring` byte[0x800] | port 0 TX ring |
 

@@ -4,7 +4,7 @@ sub	25e28	global	g_audio_state	word	C	WAV state reported to MAIN (play_get_state
 sub	25e2a	global	g_audio_path	char[258]	C	full path of the WAV being played/recorded (strcpy in play_open/rec_open_new/rec_open_append, "" on play_stop); copied to play_get_state out+2; ends at 0x25F2C
 sub	25f2c	global	g_audio_total_len	dword	C	playback: WAV data length from wav_check_fix_header (end condition pos>=len in isr_mtu6_play_sample); recording: 0 / append start size; play_get_state out+0x104
 sub	25f30	global	g_audio_file_pos	dword	C	current byte position in the WAV file (play: offset+0x2C, +1 per byte in isr_mtu6_play_sample; rec: 0x2C then +chunk in rec_write_chunk, limit 0x80000000 -> rec_finish(3)); play_get_state out+0x108
-sub	25f34	global	g_audio_info_w25f34	word	I	returned by play_get_state at out+0x10C; no writer found (always 0)
+sub	25f34	global	g_audio_info_w25f34	word	C	Read only: play_get_state copies it to out+0x10C (ffe6da95). No writer in the disassembly or the undisassembled code, and it lies in the zero-filled B section, so it is always 0
 sub	25f38	global	g_audio_active_buf	word	C	ping-pong half in use by the sample ISRs: 1 = buffer A (0x25F46), 2 = buffer B (0x3DF52); isr_adc_rec_sample / isr_mtu6_play_sample switch it when a half is full/empty
 sub	25f3c	global	g_audio_buf_a_pos	dword	C	read/write index into audio buffer A (pair of g_audio_buf_b_pos); full at 0x18000 in isr_adc_rec_sample
 sub	25f40	global	g_audio_buf_a_len	dword	C	valid bytes in buffer A after a playback read (play_read_chunk), pair of g_audio_buf_b_len
@@ -12,13 +12,13 @@ sub	25f44	global	g_audio_buf_a_state	word	C	buffer A state: 0 needs fill/flush (
 sub	25f46	global	g_audio_buf_a	byte[98304]	C	audio ping-pong buffer A (16-bit PCM, 0x18000 bytes, 0x25F46..0x3DF46); ADC samples ((x-0x800)*16) when recording, DAC source ((s+8)>>4)+0x800 when playing; buffer B is g_audio_buf_b 0x3DF52
 sub	22fb8	global	g_play_clmap_read	dword[1024]	C	0x1000-byte cluster-link map handed to fs_fset_cluster_map(fp,map,0x400) by play_fread_msg when skipping back (g_play_skip_mode 2) before fseek -0x28000
 sub	24e24	global	g_play_clmap_seek	dword[1024]	C	0x1000-byte cluster-link map handed to fs_fset_cluster_map by play_seek before fseek to the resume position (ends at 0x25E24)
-sub	23fb8	global	g_rec_queue	byte[2560]	C	ring of 0x80 x 0x14-byte messages (sc_sd_io_msg_t layout) between the sample ISRs / play_open and the SD task: rec_queue_post (count g_rec_queue_count, head g_rec_queue_head), rec_queue_get
+sub	23fb8	global	g_rec_queue	sc_rec_queue_msg_t[128]	C	ring of 0x80 x 0x14-byte messages (sc_rec_queue_msg_t layout) between the sample ISRs / play_open and the SD task: rec_queue_post (count g_rec_queue_count, head g_rec_queue_head), rec_queue_get
 sub	e1ea	global	g_rec_queue_count	byte	C	number of messages in g_rec_queue (0..0x80); rec_queue_post ++, rec_queue_get --; rec_write_chunk finalises a stopped recording when 0; sd_background_poll drains it
 sub	e1eb	global	g_rec_queue_head	byte	C	read index into g_rec_queue (wraps at 0x80); rec_queue_get
 sub	249b8	global	g_audio_io_msg	sc_sd_io_msg_t	C	0x14-byte I/O message built by play_read_chunk (dir 0 read, len min(0x8000,remaining)) and rec_write_chunk (dir 0xFFFF write, buffer A or B, offset g_audio_file_pos) and passed to play_fread_msg / rec_fwrite_msg
 sub	55f54	global	g_audio_done_cb	pointer	C	completion callback of the current play/record (play_open done_cb, rec_open_new/append done_cb = rec_done_cb); called with 1 at end of file, 0xFFFF on read error, status from rec_finish
 sub	55f58	global	g_audio_fp	pointer	C	FILE* of the WAV being played or recorded (fs_fopen in play_open / rec_open_new / rec_open_append); fread/fwrite/fclose by play_fread_msg, rec_fwrite_msg, rec_finish
-sub	55f5c	global	g_rec_unk_55f5c	word	I	set 0 by rec_open_new and rec_open_append; no reader found
+sub	55f5c	global	g_rec_part_no	word	C	Part number of a split recording: cleared by rec_open_new and rec_open_append; an uncalled routine at ffe6ca4f closes the WAV file, cuts the path at the last '.', appends the number as 0%d or %d and .wav, and opens that file. Nothing increments it
 sub	55f5e	global	g_play_skip_mode	word	C	playback skip mode: 0 normal, 1 FF (play_skip_fwd), 2 skip back (play_fread_msg re-seeks -0x28000 using g_play_clmap_read); while non-zero isr_mtu6_play_sample does not post refill requests
 sub	55f60	global	g_wav_hdr	sc_wav_header_t	C	44-byte WAV header template built by rec_wav_init: "RIFF",0,"WAVE","fmt ",16, PCM 1, mono, 16000 Hz, 32000 B/s, align 2, 16 bit, "data",0; written at file start by rec_open_new, sizes fixed by rec_write_final_header / wav_check_fix_header / sd_rec_recover
 sub	5a3ec	global	g_play_wav_data_len	dword	C	WAV data size returned by wav_check_fix_header for the file opened by play_open / play_open_at (offset must be <= it)
@@ -26,25 +26,25 @@ sub	e1e6	global	g_audio_ui_state	byte	C	play/record request state: 0 idle, 1 pla
 sub	e1e8	global	g_audio_tmr4_action	byte	C	what soft timer 4 does when it expires (sd_task): 1 play_ff_tick (FF step), 2 play_rew_tick (REW step), 3 recording-start delay -> g_audio_ui_state 7; 0 none
 sub	e1e9	global	g_play_ctl_cmd	byte	C	play control command from MAIN (link frame byte [1]==6, param [0x105]): 0 play from start, 1 resume, 2 FF, 3 REW, 4 stop; link_handle_frame sets it and calls sd_request_mgmt_job, rec_ctl_dispatch executes it; play_open sets 1
 sub	e1e7	global	g_rec_ctl_pending	byte	C	set 5 by sd_request_mgmt_job; sd_task then calls rec_ctl_dispatch and clears it
-sub	e1e3	global	g_play_started_once	byte	I	set 1 by rec_ctl_dispatch after the first successful play-from-start (cmd 0); further cmd-0 requests are ignored while set; never cleared in code
+sub	e1e3	global	g_play_started_once	byte	C	Set 1 by rec_ctl_dispatch (ffe6a7f8) after play_start_req for command 0 returned 0; later command-0 requests are ignored while it is set. D-init 0 and never cleared, so play-from-start works once per power-up
 sub	e1ee	global	g_wav_init_done	byte	C	1 after rec_wav_init built g_wav_hdr and initialised the DAC (D-section initial value 2)
-sub	e1f0	global	g_play_opened	byte	I	set 1 by play_open / play_open_at / play_seek; no reader found
-sub	e414	global	g_adc_ch_tbl	sc_adc_ch_t[4]	C	4 ADC channel slots {enable, value}: [0] BT VOX level channel (adc_ch0_enable/disable, value = S12AD_ADDR0 latched by isr_adc_rec_sample at 0xE416), [1].enable at 0xE418 = recording capture on (rec_capture_on/off; isr_adc_rec_sample stores ADDR1 samples only when 1), [2]/[3] values at 0xE41E/0xE422 read by adc_get_value(4/5); cleared by rec_wav_init
+sub	e1f0	global	g_play_opened	byte	C	Set 1 by play_open (ffe6cf8d), play_open_at (ffe6d2bd) and play_seek (ffe6d220), in play_open before the file is opened. Never cleared, no reader
+sub	e414	global	g_adc_ch_tbl	sc_adc_ch_t[4]	C	4 ADC channel slots {enable, value}: [0] BT VOX level channel (adc_ch0_enable/disable, value = S12AD_ADDR0 latched by isr_adc_rec_sample at 0xE416), [1].enable at 0xE418 = recording capture on (rec_capture_on/off; isr_adc_rec_sample stores ADDR1 samples only when 1), [2]/[3] values at 0xE41E/0xE422 read by adc_get_value(4/5), their enable flags written only by the uncalled adc_ch23_enable/disable and rec_wav_init, no reader; cleared by rec_wav_init
 sub	e1e4	global	g_sd_journal_reset_done	byte	C	1 after sd_repair_journal_reset removed I:\LMREPAIR and set up the repair journal (fs_repair_journal_setup('I',4)); sd_task calls it only while 0
 sub	e1e5	global	g_sd_journal_reset_en	byte	C	sd_task runs sd_repair_journal_reset only when this is 1 and the card is mounted; D-section initial value 0 and no writer found, so the reset never runs from sd_task
-sub	e1ec	global	g_sd_append_queue_count	byte	C	number of 0x84-byte records in g_sd_append_ring (sd_append_queue_get --, cleared by sd_stream_open_append / sd_stream_append_close); sd_append_stream_step runs while non-zero
+sub	e1ec	global	g_sd_append_queue_count	byte	C	number of 0x84-byte records in g_sd_append_ring (sd_append_queue_get --, cleared by sd_stream_open_append / sd_stream_append_close); sd_append_stream_step runs while non-zero. Raised only by the uncalled sd_append_queue_put (ffe6e80f), so always 0
 sub	e1ed	global	g_sd_append_queue_head	byte	C	read index into g_sd_append_ring (wraps at 0x80)
 sub	55f8c	global	g_sd_append_ring	byte[16896]	C	ring of 0x80 x 0x84-byte append records {u32 len; byte data[0x80]} (QSO-log-like stream), popped by sd_append_queue_get; ends at 0x5A18C
 sub	24d84	global	g_sd_append_rec	byte[132]	C	record popped from g_sd_append_ring by sd_append_stream_step: +0 u32 length, +4 0x80 data bytes (0x24D88)
 sub	24e08	global	g_sd_append_io_msg	sc_sd_io_msg_t	C	write message built by sd_append_stream_step: dir 0xFFFF, +4 path 0x5A2D6, +8 file offset g_sd_append_size, +0xC data 0x24D88, +0x10 length
-sub	5a2d4	global	g_sd_append_state	word	C	append stream state: 0 closed, 2 open (sd_stream_open_append, refused when already 2; sd_stream_append_close clears); tested by sd_task, sd_background_poll, sd_append_fwrite
+sub	5a2d4	global	g_sd_append_state	word	C	append stream state: 0 closed, 1 paused (only the uncalled sd_append_pause sets it), 3 never opened (D-init, and sd_task ffe6b467 on card removal), 2 open (sd_stream_open_append, refused when already 2; sd_stream_append_close clears); tested by sd_task, sd_background_poll, sd_append_fwrite
 sub	5a2d6	global	g_sd_append_path	char[258]	C	path of the append-stream file (strcpy in sd_stream_open_append); fopen "a" per record in sd_append_stream_step
 sub	5a3d8	global	g_sd_append_size	dword	C	current size/offset of the append file: initial size from sd_stream_open_append, +0x80 per record written by sd_append_stream_step
 sub	5a3e4	global	g_sd_append_done_cb	pointer	C	callback of the append stream (sd_stream_open_append cb arg), called with the error status by sd_append_stream_step
 sub	5a3e8	global	g_sd_append_fp	pointer	C	FILE* of the append stream (sd_stream_open_append / sd_append_stream_step), fflush'd by sd_append_fwrite, fclosed and cleared by sd_stream_append_close (then acks MAIN)
-sub	22f1c	global	g_sd_compact_slots	byte[144]	C	second job-slot table, 4 x 0x24 (same layout as g_sd_job_slots), filled from ROM FFE37384 by sd_job_tables_init; sd_job_queue_compact copies slots with op 0x5A into the queue at g_sd_compact_slot_ptr
-sub	22fac	global	g_sd_compact_count	word	C	number of queued 0x5A (Backup.bin compaction) jobs, built by sd_job_queue_compact, run by sd_compact_queue_run
-sub	22fae	global	g_sd_compact_active	word	C	1 while the compaction queue runs (sd_job_queue_compact sets, cleared when all done)
+sub	22f1c	global	g_sd_compact_slots	sd_job_slot_t[4]	C	second job-slot table, 4 x 0x24 (same layout as g_sd_job_slots), filled from ROM FFE37384 by sd_job_tables_init; sd_compact_jobs_start copies slots with op 0x5A into the queue at g_sd_compact_slot_ptr
+sub	22fac	global	g_sd_compact_count	word	C	number of queued 0x5A (Backup.bin compaction) jobs, built by sd_compact_jobs_start, run by sd_compact_queue_run
+sub	22fae	global	g_sd_compact_active	word	C	1 while the compaction queue runs (sd_compact_jobs_start sets, cleared when all done)
 sub	22fb0	global	g_sd_compact_idx	word	C	index of the compaction job being run (compared with g_sd_compact_count)
 sub	22fb4	global	g_sd_compact_slot_ptr	pointer	C	pointer to the compaction queue, initialised to &g_sd_compact_slots (0x22F1C); slot +8 dir, +0xC name, +0x18 result, +0x1C record-drop count
 sub	249d2	global	g_sd_compact_src_path	char[258]	C	full path of the file being compacted (sd_compact_step removes it, then renames Backup.bin to g_sd_compact_name)
@@ -58,34 +58,34 @@ sub	24d78	global	g_sd_compact_drop_max	dword	C	max number of records with byte0 
 sub	24d7c	global	g_sd_compact_dropped	dword	C	records dropped so far (sd_compact_step)
 sub	24d80	global	g_sd_compact_done_cb	pointer	C	completion callback (sd_compact_queue_run): called (0) on success, (1) on error
 sub	e3d8	global	g_sd_job_hdr	sc_sd_job_hdr_t	C	header of the current SD job: +0 request word 0, +2 slot count (1) (sd_job_submit), rest 0; copied into g_sd_reply_hdr by every job handler; sd_job_dispatch loops over +2 slots
-sub	e3ea	global	g_sd_compact_hdr	sc_sd_job_hdr_t	C	saved job header for the compaction queue (cleared by sd_job_tables_init), copied into g_sd_reply_hdr by sd_job_queue_compact / sd_compact_queue_run
+sub	e3ea	global	g_sd_compact_hdr	sc_sd_job_hdr_t	C	saved job header for the compaction queue (cleared by sd_job_tables_init), copied into g_sd_reply_hdr by sd_compact_jobs_start / sd_compact_queue_run
 sub	e3fc	global	g_sd_reply_hdr	sc_sd_job_hdr_t	C	SD job reply block: header copied from g_sd_job_hdr, then +0 = 0x0090, +2 = 1, +4 = g_sd_reply_card_type, +6 = status (0 / 0xFFFF); written by all sd_job_* handlers and cleared by sd_job_append_stream_check; no reader found (sub_sd_writer.md: probably vestigial)
 sub	e410	global	g_sd_reply_card_type	word	C	card type (out[0] of sd_get_capacity_mb: 1 SDSC, 2 SDHC) stored by sd_index_rebuild / sd_job_card_info, put into g_sd_reply_hdr +4
 sub	e412	global	g_sd_tmr6_period	word	C	soft-timer-6 period chosen by link_handle_frame from frame byte &7: 1->100, 2->200, 3->500, 4->1000, 5->3000, 6->6000, else 0; sd_task (re)starts timer 6 when it changes, expiry sets [0x963E]=1; also used by sd_job_dispatch op 0x11 / sd_job_read
 sub	e40e	global	g_sd_tmr6_period_last	word	C	last g_sd_tmr6_period applied by sd_task (tmr_start(6,..) / tmr_stop(6) on change)
-sub	e52e	global	g_sd_readall_done	byte	I	set 0xFF by sd_job_read_whole_file (op 0x12) on success; accessed as 0xE468+0xC6, no reader found
-sub	e530	global	g_link_e530_flags	byte	I	bit1 tested by link_build_reply (accessed as 0xE468+0xC8): when set and the stored frame at 0x1DF starts F3 1B, reply byte 0 becomes 0x80 without encoder deltas; no writer found
+sub	e52e	global	g_sd_readall_done	byte	C	Set 0xFF by sd_job_read_whole_file (op 0x12) on success (ffe69232, base 0xE468+0xC6). No reader; MAIN V01.03 never sends op 0x12
+sub	e530	global	g_link_e530_flags	byte	C	Bit1 is tested by link_build_reply (ffe410a4, base 0xE468+0xC8): when it is set and the stored page 1 is F3/0x1B, reply byte 0 is 0x80 and the encoder deltas are not sent. No writer, so always 0
 sub	e1e1	global	g_fs_filebuf_owner	byte	C	owner flag of g_fs_file_buffer: fs_filebuf_acquire sets 1 when 0, fs_filebuf_release clears
-sub	1f130	global	g_fs_lock_obj	dword	I	lock object whose address fs_lock returns (right after g_fs_file_buffer 0xF130+0x10000); lock is a stub
-sub	20970	global	g_fs_chk_fat_dirty	dword	I	set 1 by fs_chk_count_chain / fs_chk_fix_dirent when a FAT entry was rewritten during LMREPAIR replay
+sub	1f130	global	g_fs_lock_obj	dword	C	fs_lock (ffe44320) returns this address as its lock handle; fs_unlock ignores its argument and returns 0. The contents are never read or written
+sub	20970	global	g_fs_chk_fat_dirty	dword	C	Set 1 after a FAT entry is rewritten during the LMREPAIR check: fs_chk_count_chain ffe4b58d, fs_chk_fix_dirent ffe4c7f4 and three places in the uncalled fs_chk_fix_subdir_dirent (ffe4b887, ffe4b914, ffe4b9d2). Never cleared or read
 sub	e724	global	g_heap_area	byte[1024]	C	heap used by rt_sbrk (brk g_heap_brk limited to 0xE724+0x400); ends before g_sd_request 0xEB28
 sub	5a1e0	global	g_sys_time_tm	dword[9]	C	struct tm (9 ints) whose address sub_main stores in g_sys_time_ptr; read by fs_get_time for FAT timestamps
 sub	5a204	global	g_sub_tick_count	dword	C	incremented on every sub_timer_tick (runs bt_task, tmr_soft_tick_task, in_scan_task, link_task, clk_tick)
 sub	5a190	global	g_tmr_soft7	sc_soft_timer_t[7]	C	7 CMT3 soft timers {limit, count}: isr_cmt3_soft_timers (100 Hz) increments count while < limit; tmr_start(id,ticks)/tmr_stop/tmr_expired; ids: 4 audio FF/REW/rec delay, 5 SD job, 6 g_sd_tmr6_period
 sub	e200	global	g_tmr_cmt3_ready	byte	C	1 after tmr_init_cmt3 (D-section initial value 2); tmr_start/tmr_stop/tmr_expired do nothing unless 1
-sub	e1ce	global	g_disp_backlight_cur	byte	C	last level 0..9 sent by disp_update_backlight_level (from 0xB087, LCD command table FFE1CAFE+n); disp_lcd_reset clears it
+sub	e1ce	global	g_disp_contrast_cur	byte	C	last LCD contrast 0..9 sent by disp_update_contrast (from 0xB087, table FFE1CAFE); disp_lcd_reset clears it
 sub	dc8e	global	g_lcd_page_buf	byte[1344]	C	LCD page buffer, 7 pages x 0xC0 columns (8 pixel rows per byte), packed from the 1-byte-per-pixel framebuffer 0xB40E by disp_pack_framebuffer, sent to the LCD by disp_lcd_flush, converted by disp_lcd_pack_pages; ends at 0xE1CE
-sub	68520	global	g_lcd_row_buf	byte[1296]	I	54 rows x 24 bytes 1bpp image built from g_lcd_page_buf by disp_lcd_pack_pages; lies in the user-stack area (0x68000..0x80000); only that function uses it
-sub	68010	global	g_lcd_xfer_buf	byte[1296]	I	copy of g_lcd_row_buf with the bytes of each 8-byte group reversed (disp_lcd_pack_pages); no other reader found (user-stack area)
+sub	68520	global	g_lcd_row_buf	byte[1296]	C	54 rows of 24 bytes, 1 bit per pixel, built from the 7 x 192 page bytes of g_lcd_page_buf by disp_lcd_pack_pages; only that function uses it. Lies in the user-stack area (USP 0x80000, ISP 0x68000 from reset_entry)
+sub	68010	global	g_lcd_xfer_buf	byte[1296]	C	Copy of g_lcd_row_buf with each 8-byte group reversed (disp_lcd_pack_pages ffe732ad..). No reader. The column loop runs to 0xC0 instead of 0x18 (ffe733ab), so the last rows also overwrite the first 0xA8 bytes of g_lcd_row_buf
 sub	e3bc	global	g_in_adc_hist0	word[5]	C	last 5 samples of ADC g_in_adc[3] (12 bit) for in_adc_filter0 (median-like: sum minus min/max /3, accepted when spread < 0x11) -> g_in_adc_filt0
 sub	e3c8	global	g_in_adc_hist1	word[5]	C	last 5 samples for in_adc_filter1 -> g_in_adc_filt1
-sub	e3d2	global	g_in_tmr_e3d2	word	I	down-counter decremented by in_tick_timers, cleared by in_init; no setter found
+sub	e3d2	global	g_in_tmr_e3d2	word	C	Down-counter: cleared by in_init (ffe6533f), decremented by in_tick_timers while not 0. No setter and no other reader, so it stays 0
 sub	e38c	global	g_bt_peer_upd_count	word	C	incremented by link_handle_frame when an F3/0x11 frame arrives with [0xAEE8]==1 (bt_set_peer_info from 0xAF86/0xAF96); bt_connect_req is issued on frame cmd 1 only if it advanced past g_bt_peer_upd_seen
 sub	e38e	global	g_bt_peer_upd_seen	word	C	snapshot of g_bt_peer_upd_count taken when MAIN switches BT auto-connect on (frame [0xC2] bit0 rising)
 sub	e390	global	g_link_soft_timers	word[3]	C	counter block of soft-timer group 3 registered by link_init (tmr_soft_register(3,0xE390,reloads FFE2F336)); link_task states 0/1/2 wait for [0]/[1]/[2] to reach 0
-sub	f05a	global	g_link_unk_f05a	word	I	set 0xFFFF by link_handle_frame for every non-0xFF frame; no reader found
-sub	f05e	global	g_link_unk_f05e	word	I	set 0 by link_handle_frame for every non-0xFF frame; no reader found
-sub	f060	global	g_link_frame_store_state	word	C	0 none, 1 first 0xDC-byte frame copied to 0x103, 2 second copied to 0x1DF (link_handle_frame); link_unk_ffe402f8 consumes state 2 (display frame store) and clears it; when 2, IR136 is set
+sub	f05a	global	g_link_unk_f05a	word	C	Set 0xFFFF by link_handle_frame for every frame whose first byte is not 0xFF (ffe40939, base 0xEF50+0x10A). Purpose unknown: B section, zero at reset; no reader in the disassembly or in the undisassembled code
+sub	f05e	global	g_link_unk_f05e	word	C	Set 0 by link_handle_frame for every frame whose first byte is not 0xFF (ffe4092f, base 0xEF50+0x10E). Purpose unknown: B section, zero at reset; no reader in the disassembly or in the undisassembled code
+sub	f060	global	g_link_frame_store_state	word	C	0 none, 1 first 0xDC-byte frame copied to 0x103, 2 second copied to 0x1DF (link_handle_frame); link_store_disp_frames consumes state 2 (display frame store) and clears it; when 2, IR136 is set
 sub	f06c	global	g_link_pwroff_cnt	dword	C	link_task power-down delay: cleared in state 4, counted in state 5, state 6 (port shutdown, DPSBKR0=2, software reset) after 0x78 calls
 sub	f0d8	global	g_sci2_tx_port	word	C	port id passed to the SCI2 TX callback g_sci2_tx_cb (sci2_tx_enable); per-port block stride 0xC from 0xF0D0
 sub	f0da	global	g_sci2_rx_port	word	C	port id passed to the SCI2 RX callback g_sci2_rx_cb by sci2_rxi_isr (sci2_rx_enable)
@@ -97,41 +97,41 @@ sub	f0fc	global	g_sci1_tx_port	word	C	port id for the SCI1 TX callback (sci1_tx_
 sub	f0fe	global	g_sci1_rx_port	word	C	port id for the SCI1 RX callback (sci1_rx_enable, sci1_rxi_isr)
 sub	5a254	global	g_sci2_eri_count	dword	C	SCI2 receive-error count (sci2_eri_handler, GROUPBL0 ERI2)
 sub	5a258	global	g_sci2_rx_err_count	dword	C	SCI2 RX errors seen in sci2_rxi_isr (SSR ORER/FER/PER)
-sub	5a25c	global	g_fs_illegal_chars_ptr	pointer	C	pointer (D-init FFE8FB78) to the list of characters illegal in file names, scanned by fs_name_check_illegal
+sub	5a25c	global	g_fs_illegal_chars_ptr	pointer	C	pointer (D-init FFE8FB78) to the list of characters illegal in file names, scanned by fs_name_check_illegal and its uncalled UCS-2 twin (ffe51aa8)
 sub	e1f8	global	g_bt_power_state	byte	C	BT module power state: 0x20 off (bt_off_req, bt_power_event(-1)), 0x22 on (bt_power_event(0)); requests are refused while 0x20; 0x21 tested by bt_get_link_status
-sub	e1f9	global	g_bt_link_state	byte	C	BT link state: 0 idle, 1 disconnected (bt_off_req, HFP event 3), 2 connected, 3 connecting (bt_connect_req); set by bt_set_state_text for state codes 0..2/4/5; read by bt_get_link_status, bt_poll_state_changed
-sub	e1fa	global	g_bt_hfp_state	byte	I	0x61 after reset / HFP disconnect (bt_off_req, bt_hfp_event_text 3); bt_scan_start_req refuses when 0x60
+sub	e1f9	global	g_bt_link_state	byte	C	BT link state: 0 connected (HFP event 1), 1 disconnected (bt_off_req, HFP event 3), 2 never set in V01.02, 3 connecting (bt_connect_req); set by bt_set_state_text for state codes 0..2/4/5; read by bt_get_link_status, bt_poll_hung_toggle
+sub	e1fa	global	g_bt_hfp_state	byte	C	HFP sub-state: 0x61 = no HFP connection (D-init value, bt_off_req, bt_hfp_event_text 3); bt_scan_start_req refuses at 0x60, but nothing writes 0x60, so the value never changes
 sub	e1fb	global	g_bt_scan_state	byte	C	BT scan state: 0x10 searching (bt_scan_start_req), 0x13 done (scan event 2/6), 0x14 stopping (bt_scan_stop_req); bt_get_link_status reports searching
-sub	e1fc	global	g_bt_restore_state	byte	C	module factory-reset state: 9 idle/done (bt_restore_done, bt_off_req), '0' restore running (bt_restore_req)
-sub	e1fd	global	g_bt_hung_mode	byte	I	0x40 after bt_off_req; set 0x41 ('A') by bt_hung_event (+HFPHUNG) unless already 'A'/'B'
+sub	e1fc	global	g_bt_restore_state	byte	C	module factory-reset state: 9 idle/done (bt_restore_failed, bt_off_req), '0' restore running (bt_restore_req)
+sub	e1fd	global	g_bt_hung_mode	byte	C	State of the +HFPHUNG handling: 0x40 idle (D-init, bt_off_req), 0x41 after the first +HFPHUNG (bt_hung_event); 0x42 is tested but never written. While 0x41, bt_hung_event leaves g_bt_hung_result alone
 sub	e1fe	global	g_bt_link_status	byte	C	last value returned by bt_get_link_status; bt_connect_req acts only when 1
 sub	e1ff	global	g_bt_module_state	byte	C	BT module power sequence: 0 off, 1 powering (bt_power_on, P27 high), 2 powered (P22+P27 high after the g_bt_pwr_delay countdown), 4 ready (bt_power_event(0)), 5 also accepted by bt_task; AT senders require 4
 sub	e201	global	g_bt_vox_run	byte	C	6 while the VOX level detector runs (bt_vox_detect_ctl mode 1), 0 when stopped; bt_task then calls bt_vox_monitor every 2nd tick
-sub	e1f1	global	g_bt_hfp_evt_e1f1	byte	I	set 2 by bt_hfp_event_text(1) (HFP connected); no reader found
-sub	e1f2	global	g_bt_cfg_e1f2	byte	I	cleared by bt_apply_main_settings; no reader found
-sub	e1f4	global	g_bt_hung_result	byte	I	set by bt_hung_event: 3 when the VOX detector is off, else 2; cleared by bt_off_req
-sub	e1f5	global	g_bt_off_e1f5	byte	I	cleared by bt_off_req; no other access
-sub	e1f6	global	g_bt_off_e1f6	byte	I	cleared by bt_off_req; no other access
-sub	e42c	global	g_bt_connect_kind	byte	I	set 2 by bt_connect_req before bt_queue_hfpconn(peer 0xA9C4); no reader found
-sub	e434	global	g_bt_hfp_up	byte	I	1 on HFP connected (bt_hfp_event_text 1), 0 on disconnected (event 3)
-sub	e436	global	g_bt_scan_active	byte	I	cleared by bt_on_scan (end of list) and bt_send_scan_stop; no setter found
-sub	e6be	global	g_bt_hung_toggle	word	I	toggled 2/3 by bt_hung_event (+HFPHUNG) when the VOX detector is off; 3 after bt_off_req / HFP disconnect; change polled by bt_poll_state_changed
-sub	e6c6	global	g_bt_hung_toggle_seen	word	I	copy of g_bt_hung_toggle taken by bt_poll_state_changed when the link is idle
-sub	e6c0	global	g_bt_off_e6c0	word	I	set 2 by bt_off_req and HFP disconnect; no reader found
-sub	e6c2	global	g_bt_off_e6c2	word	I	set 0 by bt_off_req and bt_hfp_event_text; no reader found
+sub	e1f1	global	g_bt_hfp_seq_state	byte	C	State of a delay sequence: bt_hfp_event_text(1) sets 2 (HFP connected). Its tick routine ffe6f25c is uncalled: state 2 becomes 3 when g_bt_hfp_seq_ticks is 6, state 3 acts like a +HFPHUNG (0xE1F4=2, 0xE1FD=0x41) and ends, state 1 ends after 3 ticks. So it stays at 2
+sub	e1f2	global	g_bt_cfg_e1f2	byte	C	Cleared by bt_apply_main_settings (ffe6e9d4) for every status frame; no other access, purpose unknown
+sub	e1f4	global	g_bt_hung_result	byte	C	Set by bt_hung_event on the first +HFPHUNG: 3 when g_bt_vox_on is 2 (VOX off), else 2; cleared by bt_off_req. No reader; the uncalled tick routine ffe6f25c also writes 2
+sub	e1f5	global	g_bt_off_e1f5	byte	C	Cleared by bt_off_req (ffe6ec07); no other access, purpose unknown
+sub	e1f6	global	g_bt_off_e1f6	byte	C	Cleared by bt_off_req (ffe6ec6a); no other access, purpose unknown
+sub	e42c	global	g_bt_connect_e42c	word	C	Word, set 2 by bt_connect_req (ffe6ecb5) just before bt_queue_hfpconn; no other access. Was g_bt_connect_kind, but with one value and no reader the meaning is unknown
+sub	e434	global	g_bt_hfp_up	word	C	Word: 1 on HFP connected (bt_hfp_event_text 1, ffe6f0b6), 0 on disconnected (event 3, ffe6f0f2). Read only by an uncalled getter at ffe6e85f
+sub	e436	global	g_bt_countdown_tbl	word[3]	C	Three countdown words e436/e438/e43a: an uncalled tick routine at ffe6f855 subtracts 5 from each, or clears it when below 6. [0] is cleared at the end of a search (bt_on_scan ffe71d65) and by bt_send_scan_stop; nothing loads a value. Was g_bt_scan_active, but it is a timer slot, not a flag
+sub	e6be	global	g_bt_hung_toggle	word	C	Toggled between 2 and 3 by bt_hung_event on each +HFPHUNG while g_bt_vox_on is 2 (VOX off); 3 by D-init, bt_off_req and HFP disconnect. bt_poll_hung_toggle turns a change into reply byte +8 bit2
+sub	e6c6	global	g_bt_hung_toggle_seen	word	C	Last g_bt_hung_toggle value reported: compared and updated by bt_poll_hung_toggle (ffe6e910, ffe6e923), only while g_bt_link_state is 0
+sub	e6c0	global	g_bt_off_e6c0	word	C	Only ever 2: D-init, bt_off_req (ffe6ec58), HFP disconnect (ffe6f0e0) and the uncalled tick routine ffe6f25c. No reader, purpose unknown
+sub	e6c2	global	g_bt_off_e6c2	word	C	Only ever 0: D-init, bt_off_req (ffe6ec61) and bt_hfp_event_text(1) (ffe6f09b). No reader, purpose unknown
 sub	e6cc	global	g_bt_pwr_delay	word	C	power-up delay of bt_power_sequence: 50, -5 per call, module powered when < 6
 sub	5a18c	global	g_bt_task_count	dword	C	incremented on every bt_task call
-sub	5a3f4	global	g_bt_at_wait	dword	C	AT command awaiting OK/ERROR: 4 or 0x104 after AT+SCAN=0 (bt_send_scan_stop), cleared by bt_parse_response on OK/ERROR; bt_queue_hfpconn / bt_send_restore / bt_send_scan_stop send only when 0
-sub	5a3f0	global	g_bt_hfp_unk_5a3f0	dword	I	cleared by bt_hfp_event_text(1); no reader found
+sub	5a3f4	global	g_bt_at_wait	dword	C	AT command awaiting OK/ERROR: 4 or 0x104 after AT+SCAN=0 (bt_send_scan_stop), cleared only by bt_parse_response on OK/ERROR, because its timeout bt_at_wait_tick ffe6f7ce (bits 31-16 time left, bit 15 running) is uncalled; bt_queue_hfpconn / bt_send_restore / bt_send_scan_stop send only when 0
+sub	5a3f0	global	g_bt_hfp_seq_ticks	dword	C	Tick count of the g_bt_hfp_seq_state delay: cleared by bt_hfp_event_text(1) (ffe6f0ad), counted and compared with 3 and 6 only in the uncalled tick routine ffe6f25c
 sub	e202	global	g_bt_line_buf	char[256]	C	response line from the BT module (SCI6) assembled by bt_read_line (max 0x100), compared by bt_parse_response with OK/ERROR/+HFPSTAT/+DEVSTAT/+HFPDEV/+SCAN/+HFVGS/+HFPAUDIO/+HFPHUNG/+PLIST
 sub	e442	global	g_bt_line_len	word	C	characters collected by bt_read_line (line dropped at 0x100)
 sub	5a1d0	global	g_bt_line_state	dword	C	bt_read_line state: 0 wait for printable, 1 collecting, 3 LF seen (line complete)
-sub	e302	global	g_bt_at_send_limit	byte	I	D-init 0; when non-zero bt_send_at counts sends in [0xAB16] and after this many overwrites the first byte of the AT buffer 0xAA16 with 'Z' (debug/disable hook)
+sub	e302	global	g_bt_at_send_limit	byte	C	Limit for the bt_send_at counter g_bt_at_tx_count: when not 0, every n-th AT command gets 'Z' as its first byte. D-init 0 (ROM ffe3de9e) and no writer, so the hook is off; a test aid is the likely purpose (I)
 sub	e446	global	g_bt_hfpconn_pending	byte	C	1 = AT+HFPCONN with g_bt_hfpconn_addr queued (bt_queue_hfpconn), sent and cleared by bt_send_hfpconn_addr; cleared by bt_reset_flags / bt_on_hfpstat 1
-sub	e448	global	g_bt_hfpconn_delay	word	I	bt_send_hfpconn_addr sends only when 0; set 0 by bt_queue_hfpconn
+sub	e448	global	g_bt_hfpconn_hold	word	C	Word: bt_send_hfpconn_addr sends the queued AT+HFPCONN only while it is 0 (ffe70c29). bt_queue_hfpconn writes 0 and nothing sets it, so it never holds anything back. Was g_bt_hfpconn_delay; no code counts it
 sub	e44a	global	g_bt_hfpconn_addr	char[13]	C	12-char peer address (+NUL) copied by bt_queue_hfpconn for AT+HFPCONN; cleared by bt_reset_flags / bt_on_hfpstat
-sub	e45a	global	g_bt_hfp_unk_e45a	dword	I	cleared with g_bt_hfpconn_addr by bt_reset_flags / bt_on_hfpstat(1); no other access
-sub	e45e	global	g_bt_hfp_unk_e45e	dword	I	cleared with g_bt_hfpconn_addr by bt_reset_flags / bt_on_hfpstat(1); no other access
+sub	e45a	global	g_bt_hfp_unk_e45a	dword	C	Cleared together with the queued HFPCONN record 0xE446 by bt_reset_flags (ffe701bb) and bt_on_hfpstat '1' (ffe7043a), as base+0x14; no other access
+sub	e45e	global	g_bt_hfp_unk_e45e	dword	C	Cleared together with the queued HFPCONN record 0xE446 by bt_reset_flags (ffe701b8) and bt_on_hfpstat '1' (ffe70437), as base+0x18; no other access
 sub	e42e	global	g_bt_vox_cfg	dword	C	BT headset VOX config from MAIN (bt_apply_main_settings): byte0 detector cmd (1 on, 2 off), byte1 enable (frame 0xC1 bit1, or 0xC3 != 0), word2 delay ms = table FFE36D8A[frame 0xC4 &7] (500,1000,1500,2000,2500,3000); passed to bt_vox_detect_ctl
 sub	e432	global	g_bt_vox_gain	word	C	VOX level/gain from frame byte 0xC3 (bt_apply_main_settings); threshold argument of bt_vox_detect_ctl
 sub	e43c	global	g_bt_vox_act_cmd	byte	C	active detector command (copy of g_bt_vox_cfg byte0, bt_vox_detect_ctl / bt_vox_set_params)
@@ -148,7 +148,7 @@ sub	5a1c8	global	g_bt_vox_prescale	dword	C	bt_task prescaler: bt_vox_monitor run
 sub	5a1d4	global	g_usb_upload_state	dword	C	USB bulk upload state: 0 idle, 1 receiving into the CS1 buffer (vendor request 0xD1 with length < 0x19000), 2 finished (request 0xD2, usb_set_upload_done)
 sub	5a1d8	global	g_usb_upload_len	dword	C	upload length from vendor request 0xD1 (24 bit); also used by sd_job_write_extbuf as the length of the external buffer data
 sub	5a1dc	global	g_usb_upload_wptr	pointer	C	write pointer into the external buffer 0x070E1000 (CS1) filled by usb_pipe1_rx from D0FIFO; reset to 0x070E1000 by usb_init / request 0xD1
-sub	e444	global	g_usb_vreq_d3_value	word	I	wValue of USB vendor request 0xD3 (usb_ctrl_request); cleared by usb_init; no reader found
+sub	e444	global	g_usb_vreq_d3_value	word	C	wValue of USB vendor request 0xD3 (usb_ctrl_request ffe71438); cleared by usb_init (ffe70fb9). Read only by an uncalled getter at ffe71856 that returns whether it is not 0
 sub	5a3fc	global	g_usb_upload_start_cb	pointer	C	callback set by usb_set_upload_start_cb (link_init: 0xFFE41728), called by usb_call_upload_start_cb
 sub	5a400	global	g_usb_upload_end_cb	pointer	C	callback set by usb_set_upload_end_cb (link_init: 0xFFE4173E), called by usb_call_upload_end_cb
 sub	e303	global	g_usb_dev_desc	byte[18]	C	USB device descriptor (D-init): bcdUSB 2.00, class 0xFF/0x01/0x00, EP0 64, idVendor 0x26AA, idProduct 0x0000, bcdDevice 1.00, 1 configuration; returned by usb_get_descriptor type 1
@@ -165,8 +165,8 @@ sub	5a42c	global	g_glyph_freq_d23_tbl	dword[10]	C	digit 0-9 glyph pointers, 12x2
 sub	5a454	global	g_glyph_mono_d28_tbl	dword[10]	C	digit 0-9 glyph pointers, 24x28 (FFE37494..FFE37500); disp_mono_draw_freq
 sub	5a47c	global	g_glyph_scope_d17_tbl	dword[10]	C	digit glyphs 12x17 for scope_draw_freq (y 8)
 sub	5a4a4	global	g_glyph_scope_d23_tbl	dword[10]	C	digit glyphs 12x23 for scope_draw_freq (y 2)
-sub	5a4cc	global	g_glyph_fkey_d17_tbl	dword[10]	C	digit glyphs 12x17 for disp_fkey_draw_freq (screen 0x25, y 8)
-sub	5a4f4	global	g_glyph_fkey_d23_tbl	dword[10]	C	digit glyphs 12x23 for disp_fkey_draw_freq (y 2)
+sub	5a4cc	global	g_glyph_fkey_d17_tbl	dword[10]	C	digit glyphs 12x17 for disp_s25_draw_freq (screen 0x25, y 8)
+sub	5a4f4	global	g_glyph_fkey_d23_tbl	dword[10]	C	digit glyphs 12x23 for disp_s25_draw_freq (y 2)
 sub	5a51c	global	g_glyph_lvl_col_tbl	dword[5]	C	5 glyph pointers (32x9, FFE3D354..FFE3D384) drawn under a level column by disp_draw_level_column (index param-1; read as 0x5A518+4n)
 sub	5a530	global	g_glyph_lvl_col_sel_tbl	dword[5]	C	5 highlighted 32x9 glyphs (FFE3D390..FFE3D3C0) for the selected column in disp_draw_level_column (read as 0x5A52C+4n)
 sub	5a544	global	g_glyph_s24_d17_tbl	dword[10]	C	digit glyphs 12x17 for disp_s24_draw_freq (screen 0x24)
@@ -178,20 +178,17 @@ sub	5ba0c	global	g_glyph_opscr2_d23_tbl	dword[10]	C	digit glyphs 12x23 for disp_
 sub	5ba34	global	g_glyph_s2a_d17_tbl	dword[10]	C	digit glyphs 12x17 for disp_s2a_draw_freq_a/b (screen 0x2A)
 sub	5ba5c	global	g_glyph_s2a_d23_tbl	dword[10]	C	digit glyphs 12x23 for disp_s2a_draw_freq_a/b
 sub	5bb5c	global	g_rt_ctype_ptr	pointer	C	C-library ctype table pointer (D-init FFE36DA2, 16-bit class words; bit 0x20 = digit) used by rt_printf_core and bt_vsprintf for width/precision digits
-sub	5bb70	global	g_rt_mbcurmax_hook	pointer	I	optional lock hook called by rt_mb_cur_max when non-zero (0)
-sub	5bb74	global	g_rt_wcrtomb_state	dword	I	internal mbstate passed by rt_wcrtomb to rt_wctomb
-sub	5bbb4	global	g_rt_wcrtomb_lock_hook	pointer	I	optional hook called at rt_wcrtomb entry when non-zero
-sub	5bc0c	global	g_rt_wcrtomb_buf	dword	I	work area passed by rt_wcrtomb to rt_wctomb when dst != NULL and g_rt_wcrtomb_hook2 is set
-sub	5bc4c	global	g_rt_wcrtomb_hook2	pointer	I	optional hook called by rt_wcrtomb when dst != NULL
+sub	5bb70	global	g_rt_mbcurmax_hook	pointer	C	Function pointer called by rt_mb_cur_max before it reads g_mb_cur_max, when not NULL. D-init NULL and no writer, so it is never called
+sub	5bb74	global	g_rt_mbstate_tbl	pointer[16]	C	Table of 16 pointers to conversion state tables (Dinkumware _Statab layout: 64 bytes, then its hook at 0x5BBB4), passed by rt_wcrtomb as 4th argument of rt_wctomb; entry [0] is NULL, which selects UTF-8 (ffe8ea14). Was g_rt_wcrtomb_state: it is not an mbstate, that is the 3rd argument
+sub	5bbb4	global	g_rt_mbstate_hook	pointer	C	Function pointer called when not NULL before g_rt_mbstate_tbl is used (rt_wcrtomb ffe8eb24 and the uncalled getter ffe8eb7e). D-init NULL, no writer. Nothing shows a lock
+sub	5bc0c	global	g_rt_wcstate_tbl	pointer[16]	C	Table of 16 pointers to conversion state tables, 5th argument of rt_wctomb, which indexes it by the state number 0..15 (ffe8ea93..ffe8ea99); all NULL and unused, because rt_wctomb takes the UTF-8 path. Its hook follows at 0x5BC4C. Was g_rt_wcrtomb_buf: it is not a work area
+sub	5bc4c	global	g_rt_wcstate_hook	pointer	C	Function pointer called when not NULL before g_rt_wcstate_tbl is used (rt_wcrtomb ffe8eb3d when dst is not NULL, and the uncalled getter ffe8f3a5). D-init NULL, no writer
 sub	5bbb8	global	g_rt_lconv		C	C-library struct lconv returned by rt_localeconv (D-init: pointers to "" at FFE2F2BD, CHAR_MAX bytes); printf reads the decimal point from +0x2C
 sub	5bc80	global	g_rt_dbl_inf	dword[2]	C	double +Inf (0x7FF00000:00000000) loaded by rt_dscale on overflow
-sub	5baa8	global	g_rt_loc_tab_5baa8		I	C-library locale table (zero-filled), referenced only from the D-init pointer block at 0x5BA84 (+0x1C)
-sub	5bac8	global	g_rt_loc_tab_5bac8		I	C-library locale state table (02 00 01 01 at +4) referenced from the pointer block at 0x5BA84 (+4, +8 as 0x5BAC9, +0xC..+0x18)
-sub	5baf0	global	g_rt_loc_tab_5baf0		I	C-library locale table (zero-filled), referenced only from the pointer block at 0x5BACC (+0x1C)
-sub	5bb10	global	g_rt_loc_tab_5bb10		I	C-library locale state table (02 08 02 02 at +4) referenced from the pointer block at 0x5BACC (+4, +8 as 0x5BB11, ...)
-sub	5bb38	global	g_rt_loc_tab_5bb38		I	C-library locale table referenced only from the pointer block at 0x5BB14 (+0x1C)
-sub	5bb58	global	g_rt_loc_tab_5bb58		I	C-library locale entry referenced only from the pointer block at 0x5BB14 (+0x18)
-sub	e33b	global	g_rt_locale_e33b	byte	I	byte referenced (with g_mb_cur_max 0xE38B) only from the C-library pointer block at 0x5BB14; no code access
+sub	5ba84	global	g_rt_stdin	sc_rt_file_t	C	C-library FILE of stdin, 0x48 bytes: ffe3f9d5 calls freopen("C:\\stdin", "r", 0x5BA84). Initial buffer pointers at +4 (start) and +8 (end); +0x1C points to +0x24, +0x18 to the one-byte buffer +0x44. Not a locale table
+sub	5bacc	global	g_rt_stdout	sc_rt_file_t	C	C-library FILE of stdout, 0x48 bytes: ffe3f9d5 calls freopen("C:\\stdout", "w", 0x5BACC). Initial buffer pointers at +4 (start) and +8 (end); +0x1C points to +0x24, +0x18 to the one-byte buffer +0x44. Not a locale table
+sub	5bb14	global	g_rt_stderr	sc_rt_file_t	C	C-library FILE of stderr, 0x48 bytes: ffe3f9d5 calls freopen("C:\\stderr", "w", 0x5BB14). Initial buffer pointers at +4 (start) and +8 (end); +0x1C points to +0x24, +0x18 to the one-byte buffer +0x44. Not a locale table
+sub	e33b	global	g_rt_stderr_buf	byte[80]	C	80-byte buffer of stderr: the FILE at 0x5BB14 has start 0xE33B at +4 and end 0xE38B at +8. Not locale data; the match of the end pointer with g_mb_cur_max 0xE38B is only adjacency
 sub	89073	global	S12AD_ADSSTR1	byte	C	A/D sampling state register 1 = 0xB0 (adc_init)
 sub	89074	global	S12AD_ADSSTR2	byte	C	A/D sampling state register 2 = 0xB0 (adc_init)
 sub	89075	global	S12AD_ADSSTR3	byte	C	A/D sampling state register 3 = 0xB0 (adc_init)
@@ -199,17 +196,17 @@ sub	89076	global	S12AD_ADSSTR4	byte	C	A/D sampling state register 4 = 0xB0 (adc_
 sub	89077	global	S12AD_ADSSTR5	byte	C	A/D sampling state register 5 = 0xB0 (adc_init)
 sub	89078	global	S12AD_ADSSTR6	byte	C	A/D sampling state register 6 = 0xB0 (adc_init)
 sub	89079	global	S12AD_ADSSTR7	byte	C	A/D sampling state register 7 = 0xB0 (adc_init)
-sub	8907a	global	S12AD_ADDISCR	byte	I	A/D disconnection detection control = 0 (adc_init)
-sub	89090	global	S12AD_ADCMPCR	byte	I	A/D compare function control: bit7 cleared before setup, then 0x80 written (adc_init)
-sub	89094	global	S12AD_ADCMPANSR0	word	I	compare channel select 0 = 0 (adc_init)
-sub	89098	global	S12AD_ADCMPLR0	word	I	compare level 0 = 0 (adc_init)
-sub	8909c	global	S12AD_ADCMPDR0	word	I	compare data 0 = 0 (adc_init)
-sub	89161	global	S12AD1_ADSSTRL	byte	I	unit-1 sampling state register L (AN116-120 incl. the ADDR18-20 channels) = 0xB0 (adc_init)
-sub	8917a	global	S12AD1_ADDISCR	byte	I	unit-1 disconnection detection control = 0 (adc_init)
-sub	89190	global	S12AD1_ADCMPCR	byte	I	unit-1 compare control: bit7 cleared, then 0 (adc_init)
-sub	89196	global	S12AD1_ADCMPANSR1	word	I	unit-1 compare channel select 1 = 0 (adc_init)
-sub	8919a	global	S12AD1_ADCMPLR1	word	I	unit-1 compare level 1 = 0 (adc_init)
-sub	8919e	global	S12AD1_ADCMPDR1	word	I	unit-1 compare data 1 = 0 (adc_init)
+sub	8907a	global	S12AD_ADDISCR	byte	C	S12AD.ADDISCR, disconnection detection control (RX64M manual R01UH0377EJ0120 57.2.17 p.2661, 8-bit). adc_init writes 0 (ffe6e27e) = assist function off
+sub	89090	global	S12AD_ADCMPCR	byte	C	S12AD.ADCMPCR, compare control (RX64M manual R01UH0377EJ0120 57.2.19 p.2663, 8-bit; it is 16-bit on RX65N). adc_init clears bit7 CMPIE (compare interrupt enable, ffe6e26d) before the setup, then writes 0x80 = CMPIE on, window function off (ffe6e2f8)
+sub	89094	global	S12AD_ADCMPANSR0	word	C	S12AD.ADCMPANSR0, compare channel select 0 (RX64M manual R01UH0377EJ0120 57.2.20 p.2664, 16-bit). adc_init writes 0 (ffe6e301) = no channel is compared
+sub	89098	global	S12AD_ADCMPLR0	word	C	S12AD.ADCMPLR0, compare level 0, the direction of the comparison per channel (RX64M manual R01UH0377EJ0120 57.2.23 p.2666, 16-bit). adc_init writes 0 (ffe6e30a)
+sub	8909c	global	S12AD_ADCMPDR0	word	C	S12AD.ADCMPDR0, compare data 0, the reference value (RX64M manual R01UH0377EJ0120 57.2.26 p.2669, 16-bit). adc_init writes 0 (ffe6e313)
+sub	89161	global	S12AD1_ADSSTRL	byte	C	S12AD1.ADSSTRL, sampling state register L for AN108-AN120 (RX64M manual R01UH0377EJ0120 57.2.14 p.2658, 8-bit; not at this address on RX65N). adc_init writes 0xB0 = 176 states (ffe6e399), for the channels ADANSA1 = 0x1C selects (AN118-AN120)
+sub	8917a	global	S12AD1_ADDISCR	byte	C	S12AD1.ADDISCR, disconnection detection control (RX64M manual R01UH0377EJ0120 57.2.17 p.2661, 8-bit). adc_init writes 0 (ffe6e367) = assist function off
+sub	89190	global	S12AD1_ADCMPCR	byte	C	S12AD1.ADCMPCR, compare control (RX64M manual R01UH0377EJ0120 57.2.19 p.2663, 8-bit; it is 16-bit on RX65N). adc_init clears bit7 CMPIE (ffe6e35f), then writes 0 (ffe6e3a2)
+sub	89196	global	S12AD1_ADCMPANSR1	word	C	S12AD1.ADCMPANSR1, compare channel select 1, AN116-AN120 (RX64M manual R01UH0377EJ0120 57.2.21 p.2664, 16-bit). adc_init writes 0 (ffe6e3ab)
+sub	8919a	global	S12AD1_ADCMPLR1	word	C	S12AD1.ADCMPLR1, compare level 1, AN116-AN120 (RX64M manual R01UH0377EJ0120 57.2.24 p.2667, 16-bit). adc_init writes 0 (ffe6e3b4)
+sub	8919e	global	S12AD1_ADCMPDR1	word	C	S12AD1.ADCMPDR1, compare data 1, the upper reference of the window function (RX64M manual R01UH0377EJ0120 57.2.26 p.2669, 16-bit). adc_init writes 0 (ffe6e3bd)
 sub	8c297	global	SYSTEM_LVCMPCR	byte	C	voltage monitor circuit control = 0 (sys_clock_init, before LVDLVLR)
 sub	8c298	global	SYSTEM_LVDLVLR	byte	C	voltage detection level select = 0xAA (sys_clock_init)
 sub	c1a4c	global	MTU6_TCR2	byte	C	MTU6 timer control register 2 = 0 (play_timer_init, between TCR=0x20 and TIER=0x81)

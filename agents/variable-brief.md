@@ -62,7 +62,7 @@ type, inside, class. Each row is a symbol Ghidra created where code references t
 - **Flag bytes:** say in the comment which bits are set, cleared or tested, and by which functions.
 - **Names:** `g_` + snake_case for RAM, and also for ROM tables (`g_<what>_tbl`). Use a subsystem word (`g_bt_`, `g_sd_`,
   `g_disp_`, `g_lcd_`, `g_link_`, `g_scope_`, `g_tone_`, `g_menu_`, `g_font_`, `g_glyph_`, …).
-- **Never** name MAIN `0x3017C`–`0x30187` (compiler temporaries). Skip any address that already has a name.
+- **Never** name MAIN `0x3017C`–`0x30187` (compiler temporaries; `g_scratch_r0`–`r2` are the only names there). Skip any address that already has a name.
 - **Uniqueness:** check against `work/bundle/<PROGRAM>/functions.tsv`, `globals.tsv` and every
   `annotations/<PROGRAM>/*.tsv`. Other jobs run in parallel and clashes are settled at review, so add a short,
   specific qualifier when a name is generic.

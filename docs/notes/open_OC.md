@@ -58,7 +58,7 @@ sub_oOC.tsv to `ffe3fd3a`. It is ffe3fd38 now only because names_check needs a b
 - **MAIN builds the bytes** in `link_send_frame` (fffa6a53), which writes the status-frame trailer. The pointer at 0x3707D is frame byte 0xBD, so the frame base is 0x36FC0:
   - **+0xC1** flags. fffa6b9c `MOVU.B 0x968a[R6]` = `g_vox_level` (0x39808, EE 0xB6). If it is non-zero and `[0x3951f]==0` and
     `[0x39400]==0`, then `BSET #1` (fffa6bcb), so **bit1 = VOX on**. Bit3 is set when 0x397A4.4 is clear, and bit0 comes from 0x3956D / 0x3984B.1.
-  - **+0xC3** threshold (fffa6beb..6c3b): 200 (`#-0x38`) when VOX is OFF, MAIN is in TX (0x397A6.7) or `g_tx_ui_timer`; otherwise
+  - **+0xC3** threshold (fffa6beb..6c3b): 200 (`#-0x38`) when VOX is OFF, MAIN is in a TX not started by VOX (0x397A6.7) or `g_vox_blank_timer` runs; otherwise
     `g_vox_level==1` (LOW) → **0x34 (52)** and HIGH → **0x18 (24)**. A lower value means a more sensitive VOX.
   - **+0xC4** = 0 in TX, otherwise `MOV.B 0x968b[R6]` = **`g_vox_delay`** (0x39809, EE 0xB7, 0–5).
   - `g_vox_mic` (EE 0xB3 bit7) is **not** sent. It only drives MAIN's mic-select port (audio_vox_mic_apply).

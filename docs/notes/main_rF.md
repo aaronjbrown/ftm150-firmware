@@ -9,7 +9,7 @@ Sources: `work/bundle/main` decomp/disasm and ROM tables read big-endian from th
 
 | Sub-range | Subsystem | Key functions | Globals / ROM |
 |---|---|---|---|
-| fffb4098–fffb4d00 | SET-menu change/aux handlers, items 46–63 (BACKUP…SETUP) | `menu_chg_bluetooth` fffb41f3, `menu_chg_voice_memory` fffb457e, `menu_chg_fvs_*`, `menu_chg_m_to_v` fffb4c7e, `bt_key_menu` fffb44dc, `bt_select_paired_dev` fffb451e | ROM 0xFFF85DDC / 0xFFF85EDC; BT 0x3984b, 0x303c8 (8×28-byte paired list), 0x38186 |
+| fffb4098–fffb4d00 | SET-menu change/aux handlers, items 46–63 (BACKUP…SETUP) | `menu_chg_bluetooth` fffb41f3, `menu_chg_voice_memory` fffb457e, `menu_chg_fvs_*`, `menu_chg_m_to_v` fffb4c7e, `bt_dev_list_toggle_actions` fffb44dc, `bt_select_paired_dev` fffb451e | ROM 0xFFF85DDC / 0xFFF85EDC; BT 0x3984b, 0x303c8 (8×28-byte paired list), 0x38186 |
 | fffb4d97–fffb55d3 | Tone (CTCSS/DCS) encoder and decoder setup | `tone_setup_band`, `tone_dec_set_ctcss_window`, `tone_ctcss_dds_inc`, `tone_set_tx_level*` | CTCSS period table fff8582a, digit table fff849b7, g_ee_block2[0x14/0x16] TX level |
 | fffb6060–fffb61f5 | DCS correlation (called from isr_tpu3_tgi3a) | `tone_dcs_dist_{a,b}_cw{0,1,2}`, `tone_dcs_hamming_{a,b}`, `tone_dcs_build_codeword` (Golay poly 0x8EA0, code table fff83d27) | popcount table fff825af, g_dcs_cw 0x30080, rx shift 0x300a0/0x300b0 |
 | fffb6368–fffb68dd | Tone edge decoders (from IRQ5/7/10/13 ISRs) | `tone_edge_{a,b}`, `tone_dec_ctcss_{a,b}`, `tone_dec_aux_{a,b}` (I) | histories 0x30518/0x30538, windows 0x39860–0x39868 / 0x39870–0x39878, result 0x39794.7 |
@@ -27,13 +27,13 @@ chg/aux) belong to other ranges.
 
 ## 2. Tone subsystem (new)
 - CTCSS decode measures the time between edges with TPU0 (750 kHz). The window is P±1 % for the averaged full period and
-  P±12.5 % for one half period. A 16-bit popcount gate accepts the tone, and `g_tone_match_cnt` past a threshold
+  P±12.5 % for one single period. A 16-bit popcount gate accepts the tone, and `g_tone_match_cnt` past a threshold
   sets 0x39794.7 (band A) **C**.
 - CTCSS TX: `tone_ctcss_dds_inc` = (freq in 0.1 Hz from 4 digit bytes at fff849b7) × 0x193 → DDS increment for DADR0. **C**
 - DCS: Golay(23,12) codeword built from code table fff83d27. The ISR compares the rx shift register with three rotated
-  codewords by Hamming distance. **C** (the meaning of the rotations is **I**)
-- `tone_dec_aux_*`: decoder for the other tone kinds selected by 0x30506 bits 0–2 (bell, pager or PR-frequency style).
-  Its role is **I**.
+  codewords by Hamming distance. **C** (rotated right by 0, 8 and 16 of 23 bits, **C**)
+- `tone_dec_aux_*`: decoder for the other tone kinds selected by 0x30506 bits 0–2 (1050 Hz weather alert, JR FREQ, PR FREQ).
+  See open_QF.md §2. **C**
 
 ## 3. Relevant to settings storage / SD backup
 - **VOICE MEMORY editor** `fffb457e` confirms these EE fields: 0x3984d.0 = PLAY/REC (EE 0xFB.0), 0x39800 = ANNOUNCE (EE 0xAE),

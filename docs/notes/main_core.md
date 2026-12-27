@@ -11,7 +11,7 @@ SCI1/SCI6 registers. I2C pin registers 0x8C00C/0x8C027/0x8C02C/0x8C04C are also 
 
 | Evidence | Conclusion |
 |---|---|
-| `reset_entry` writes **EXTB** (`MVTC R14,EXTB`, fff80014) and FPSW | RXv3 core with an FPU (EXTB exists only on RXv3). **CONFIRMED** |
+| `reset_entry` writes **EXTB** (`MVTC R14,EXTB`, fff80014) and FPSW | RXv2 or RXv3 core with an FPU (both have EXTB; SUB, an RXv2 part, writes it too). **CONFIRMED** |
 | Register addresses: SCKCR 0x80020, SCKCR3 0x80026, PLLCR 0x80028, OPCCR 0x800A0, MOSCWTCR 0x800A2, SWRR 0x800C2, ROMWT 0x8101C, MOFCR 0x8C293, HOCOPCR 0x8C294, DPSBYCR 0x8C280, DPSBKR0 0x8C2A0, RTC RCR3/RCR4 0x8C426/8, DA 0x88040, TPU 0x88100, S12AD/S12AD1 0x89000/0x89100, ICU GRPBL0 0x87630, SLIBXR128 0x87780 | Same layout as the **RX65N / RX651 / RX72M / RX72N / RX66N** group. With EXTB, it is an RXv3 member of that group: **RX66N / RX72N / RX72M** (RX671 is also possible). **INFERRED** |
 | Pattern of populated INTB slots (below) matches the RX65N-group vector list (USB 34/35, RSPI/QSPI/SDHI/MMCIF 38–45, RIIC0/2 52–55, SCI0–12, GROUPxx 106–113, DMAC/OST/EXDMAC 120–127, PERIB/PERIA 128–255) | same as above. **INFERRED** |
 | PLLCR=0x1700 (×12, main oscillator), MOFCR=0x20 (8–16 MHz drive), SCKCR=0x22C22222 (ICLK=PCLKA..D=FCLK=BCLK=PLL/4), ROMWT=0 | ICLK = PCLK = **48 MHz from a 16 MHz crystal**. **CONFIRMED** by the beep DDS: pitch table `fff85594` holds Hz values (440, 523, 587…), and increment = Hz×0x3EF only gives those frequencies at fs = 48 MHz/2880 = 16 666.7 Hz (TPU3 TGRA=2879, PCLK/1). |
@@ -42,7 +42,7 @@ application.** If a watchdog is running it would have to be set up by OFS0 in th
    - `fff858c8` holds 13 linker section-boundary constants (fff80100, fff853e6, fff858c8, fffba648×4, 0x410, fff862dc, fff86300,
      fff86318×3). The task tables start right after it at fff858fc. **INFERRED** (`__sectop/__secend` constants)
 3. `main` fff8fda9:
-   - spin until `[0x80000].0` = 1 (a SYSTEM mode register, probably MDMONR; left unnamed)
+   - spin until `[0x80000].0` = 1 (SYSTEM.MDMONR, the MD pin level; see open_H3.md)
    - `clk_init` (HOCO off, OPCCR high-speed, sub-clock/RTC off, main osc, PLL, SCKCR/2/3, ROMWT)
    - `sys_enable_modules` (MSTPCRA/B release: DA, TPU, S12AD×2, SCI1, SCI6)
    - `ram_clear_globals` (0x30000–0x3FFFF zeroed, **all application globals live here, not in C BSS**)
@@ -108,7 +108,7 @@ Top callers, outside the other ranges:
 | fffafdc6/fdd4/fd9d/fdfd, fffabf9b/bfc4 | 25/16/13/12/11/9 | sched_set_* | table loads above |
 | fff91149 | 21 | snd_beep_stop | |
 | fff966c4 | 16 | stub_nop | 4×NOP, RTS |
-| fff96582 | 12 | delay_short | 10× `delay_nops` (17 NOPs) |
+| fff96582 | 12 | delay_short | 10× `delay_nops` (232 NOPs; corrected, Ghidra had cut the run after 17) |
 | fff969b8 | 9 | bin_to_bcd | `(v/10)<<4 | v%10` |
 | fff9109e | 8 | snd_tone_off | DADR1=0x800 |
 | fff9654a / fff96562 | – | delay_loop(n) / delay_long(n) | n iterations / n×0x2580 iterations |
@@ -156,7 +156,7 @@ PERIB numbering of TGIA sources (5 sources for TPU0/3, 4 for the others). **CONF
 The IRQ5/7/10/13 edge ISRs each read `TPU0.TCNT` (the 750 kHz free-running count), set `I`, and call fffb6368 (history 0x30518, band
 0x3986e) or fffb63be (history 0x30538, band 0x3987e) depending on `[0x39796].3`. They store the period between edges. They are
 probably tone or data demodulator inputs (the receivers' squelch-tone/packet comparator outputs) for the two bands. **INFERRED**
-Pins (from the PFS writes in port_init): P15/P17 (IRQ5/7), P55 (IRQ10), PC6/PC0 (IRQ13/14). **INFERRED** from RX65N pin tables.
+Pins (from the PFS writes in port_init): P15/P17 (IRQ5/7), P55 (IRQ10), PC6/PC0 (IRQ13/14). **CONFIRMED** from the ISEL bits and the RX65N/RX72N 144-pin tables (open_OE.md).
 
 The full 256-slot dump with the RX65N-group source names is in the comments of each `isr_unused_vNNN` row in the TSV. These source names are **INFERRED**.
 

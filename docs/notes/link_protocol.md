@@ -30,9 +30,9 @@ Section 6 still documents the SCI1 clone protocol, because it shares the 131-byt
 |---|---|---|---|---|---|---|
 | MAIN | SCI6 | `0x8A0C0`..`C7` | **link to SUB** | SMR=0x00, BRR=0x02, SEMR=0x00 (`FUN_fff90c31`) | PCLK/(32*3) = **500 000** @ PCLK 48 MHz | regs CONFIRMED; PCLK INFERRED |
 | SUB | SCI2 ("port 0") | `0x8A040`..`47` | **link to MAIN** | config word 5000 (=500 000/100) at `FFE2F33C`; table entry `FFE00128` = SMR 0x00, BRR 0x05, SEMR=0x10 (ABCS) | PCLK/(16*6) = **500 000** @ 48 MHz | CONFIRMED (table + init `FUN_ffe4203f`, `FUN_ffe42d69`) |
-| MAIN | SCI1 | `0x8A020`..`27` | external clone / PC-command port | SMR=0x01, BRR=0x4D, SEMR=0x40 (`FUN_fff90c31`, `FUN_fffb49d0`) | PCLK/(64*2*78) = **4800** @ 48 MHz (an alternative SMR=0/BRR=0x26 -> 38 400 setting exists in `fffb4790`) | regs CONFIRMED; baud INFERRED |
+| MAIN | SCI1 | `0x8A020`..`27` | external clone / PC-command port | SMR=0x01, BRR=0x4D, SEMR=0x40 (`FUN_fff90c31`, `FUN_fffb49d0`) | PCLK/(32*2*78) = **9600** @ 48 MHz (SEMR bit 6 = BGDM halves the divisor; open_OJ.md §1) (an alternative SMR=0/BRR=0x26 -> 38 400 setting exists in `fffb4790`) | regs CONFIRMED; baud INFERRED |
 
-**[main_backup edit]** The SMR=0/SEMR=0/BRR=0x26 setting (**38 400 bit/s** at 48 MHz, I) is the **clone** speed: both `fffb4790` (CLONETX) and `fffb48b3` (CLONERX) program it right before `fffaec33`/`fffaea57`, and `fffb49d0` restores the 4800-baud PC-port setting afterwards (SMR=1, SCMR=0xF2, SEMR=0x40). **CONFIRMED** (register writes). The PC command mode itself is entered at boot by `fff90555`: it sends 0x20 and, if the reply is `'0'` (0x30), sets `[0x397CC]` bit4 (PC mode). **CONFIRMED**.
+**[main_backup edit]** The SMR=0/SEMR=0/BRR=0x26 setting (**38 400 bit/s** at 48 MHz, I) is the **clone** speed: both `fffb4790` (CLONETX) and `fffb48b3` (CLONERX) program it right before `fffaec33`/`fffaea57`, and `fffb49d0` restores the 9600-baud PC-port setting afterwards (SMR=1, SCMR=0xF2, SEMR=0x40). **CONFIRMED** (register writes). The PC command mode itself is entered at boot by `fff90555`: it sends 0x20 and, if the reply is `'0'` (0x30), sets `[0x397CC]` bit4 (PC mode). **CONFIRMED**.
 | SUB | SCI6 ("port 2") | `0x8A0C0` | other (cfg 0x480 -> 115 200) | `FFE2F348` | 115 200 | CONFIRMED (cfg); its purpose (likely Bluetooth) is not checked |
 | SUB | SCI1 ("port 3"), SCIFA10 `0xD0040` ("port 1") | | other | cfg 96 -> 9600 | 9600 | CONFIRMED (cfg) |
 
@@ -101,7 +101,7 @@ and `fffa7025` sends payload only while `[0x395CF]==[0x395CD]`, i.e. after the s
 | 0x86 | 4 | hex of `[0x39A78]` (u16) | `EFD6`->`EB28` | transfer length in bytes, as **big-endian hex text** | CONFIRMED |
 | 0x8A | 8 | hex of `[0x300E8]` (u32) | `EFDA`->`EB2C` | 32-bit file offset/parameter; MAIN always sends 0 | CONFIRMED (all writers store 0); meaning INFERRED |
 | 0xBD | 1 | `[0x395CD]` | `F00D` -> `EB30`, `[0x2C2]` | transaction id; 0 = no job. A **new id starts a job on SUB** | CONFIRMED |
-| 0xBE..0xC6 | 9 | `3980E`,table,`397C9`,flags,`3956F`,…,`3980D` | `F00E`..`F016` | radio status for SUB UI (not part of backup) | CONFIRMED (copy), meaning not analysed |
+| 0xBE..0xC6 | 9 | `3980E`,table,`397C9`,flags,`3956F`,`39808`,`39809`,`3980D`,PMG flag | `F00E`..`F016` | backlight colour, dimmer level, mic/TX line flags, BT/VOX flags, BT request, VOX threshold, VOX delay, LCD contrast, PMG active (not part of backup); byte table in open_OI.md §3.1 | CONFIRMED |
 | 0xC7 | 1 | `[0x395D1]` | `F017`->`EB31` | **opcode** (table 2.3) | CONFIRMED |
 | 0xC8 | 1 | `[0x395D2]` | `F018`->`EB32` | p1: 1 = data follows in data frames | CONFIRMED (SUB waits for data when p1==1 && len!=0) |
 | 0xC9 | 1 | `[0x395D3]` | `F019`->`EB33` | p2: directory selector: 1 -> `FTM150\BACKUP`, 3 -> `FTM150_MEMORY-CH`, 4 -> `QSOLOG` (ptr table `FFE37414`) | CONFIRMED |
@@ -120,8 +120,8 @@ plainly into `0x37158+i`. When the frame is complete, `[0x397AF]|=1` is set and 
 | Off | SUB source | MAIN dest | Meaning | Evidence |
 |---|---|---|---|---|
 | 0 | `0x80 | FUN_ffe654ef()` | `393E3` | sync (bit7) + data | CONFIRMED |
-| 0x40 | `[0x963F]` | `37198` | SUB SD/job state (MAIN treats <4 as "not ready", 4/5 as states; `fffac014`) | CONFIRMED (copy), meaning INFERRED |
-| 0x41 | `[0x9640]` | `37199`->`395C2` | SD flags | CONFIRMED |
+| 0x40 | `[0x963F]` | `37198` | SUB SD state: 0 boot, 1 no usable card, 5 ready, 6 writing, 7 reading; SUB never sends 2–4 (open_OK.md) | CONFIRMED |
+| 0x41 | `[0x9640]` | `37199`->`395C2` | SD flags; bit 1 = card full (errno −11), the only bit MAIN reads (open_OK.md) | CONFIRMED |
 | 0x42 | `[0x9641]` (+4) | `3719A`->`395C3` | job result flags: 0x40 = error (MAIN aborts, `FUN_fffabf24`), 0x08 = done | copy CONFIRMED; bit meanings INFERRED |
 | 0x43 | `[0x9642]` | `3719B`->`395C4` | | CONFIRMED |
 | 0x4E | `[0xEB30]` | `371A6`->`395C5` | **reply / ACK = transaction id** of the finished job | CONFIRMED |
@@ -141,7 +141,7 @@ plainly into `0x37158+i`. When the frame is complete, `[0x397AF]|=1` is set and 
 | 0x0C | `fffac25a`->`fffac274`, `fffac791` | 0x01 | 0 / … / 0x200 or 0xD0 | read next block | as above |
 | 0x50, 0x73 | `fffac5d0`, `fffac5bf` | 0x10, 0x08 | 0 / 0 / 0 | other SD jobs without data (200-tick timeout) | CONFIRMED (fields), meaning unknown |
 | | **[main_backup correction]** | | | Requested **only** by the SET item `FORMAT` (`fffb40ca`): 0x50 then 0x73, then link state 0 (which re-reads `$Index`). So 0x50 = format (I) and 0x73 = rebuild `$index.dat` (SUB side). MAIN never sends 0x73 after a backup. `[0x395D0]=200` is set but the ack handler `fffac63f` never checks it, so these two ops have **no timeout**. | CONFIRMED |
-| 0x13 | (SUB-side special case) | | | SUB does not dispatch it from a status frame; it is acknowledged via `[0x2C3]` | CONFIRMED (SUB code), meaning unknown |
+| 0x13 | (SUB-side special case, never sent by MAIN) | | | wait for the end of a USB upload: acknowledged when vendor request 0xD2 sets `[0x2C3]` (open_OK.md) | CONFIRMED (SUB code) |
 
 Data frames are accepted only while `EB31 < 10`, i.e. for ops 5 and 6. **CONFIRMED** (`ffe40678`).
 
@@ -239,7 +239,7 @@ MAIN side: the state machine is a function pointer `[0x300E4]` driven by `FUN_ff
 3. Meaning of the SUB result bits in `[0x9641]` (0x08/0x40) and state `[0x963F]`; meaning of ops 0x50, 0x73, 0x13.
 4. Mapping of `[0x395D4]` values to CLN/MEM/SYS (check `fffac3bb`'s `param_1` against the writer of `[0x395D4]`).
 5. Tick rate of vector 129 (`fff90f8f`), which sets the data-frame rate and therefore the backup duration.
-6. Status-frame bytes 0..0x85 and 0xBE..0xC6 (radio/UI state), not analysed.
+6. (Resolved) Status-frame bytes 0..0x85 and 0xBE..0xC6: full byte tables for frames A and B are in open_OI.md.
 7. PCLK of both CPUs (48 MHz inferred from the baud tables, not from clock-register setup).
 
 All results come from the analysis bundle and the flash images.
@@ -318,7 +318,7 @@ Old Ghidra name -> new name (from `annotations/main/main_backup.tsv`).
 | `FUN_fffac63f` | `link_wait_nodata_ack` | C |
 | `FUN_fffac679` | `link_hex_encode_chunk1` | C |
 | `FUN_fffacaf4` | `link_abort` | C |
-| `FUN_fffa6878` | `link_frames_init_flag2` | I |
+| `FUN_fffa6878` | `link_frames_init_all_on` | C |
 | `FUN_fffa68a1` | `link_frames_init` | C |
 | `FUN_fffa68ca` | `link_tick` | C |
 | `FUN_fffa693d` | `link_schedule_tx` | C |
@@ -343,37 +343,37 @@ Old Ghidra name -> new name (from `annotations/main/main_backup.tsv`).
 | `FUN_fffacde8` | `pccmd_send_nak` | C |
 | `FUN_fffacdfe` | `pccmd_send_ack` | C |
 | `FUN_ffface14` | `pccmd_send_reply` | C |
-| `FUN_fffad7fb` | `sci1_poll_text_tx` | I |
-| `FUN_ffface20` | `pccmd_30_handler` | C |
-| `FUN_fffad37b` | `pccmd_31_handler` | C |
-| `FUN_fffacf85` | `pccmd_32_handler` | C |
-| `FUN_fffacf34` | `pccmd_33_handler` | C |
-| `FUN_fffad1be` | `pccmd_34_handler` | C |
-| `FUN_fffacfd3` | `pccmd_35_handler` | C |
-| `FUN_fffad003` | `pccmd_36_handler` | C |
-| `FUN_fffad017` | `pccmd_37_handler` | C |
-| `FUN_fffad061` | `pccmd_38_handler` | C |
-| `FUN_fffad088` | `pccmd_39_handler` | C |
+| `FUN_fffad7fb` | `sci1_poll_text_tx` | C |
+| `FUN_ffface20` | `pccmd_30_recall_mem` | C |
+| `FUN_fffad37b` | `pccmd_31_read_adc` | C |
+| `FUN_fffacf85` | `pccmd_32_set_bpf_dac` | C |
+| `FUN_fffacf34` | `pccmd_33_set_tx_power_dac` | C |
+| `FUN_fffad1be` | `pccmd_34_get_smeter` | C |
+| `FUN_fffacfd3` | `pccmd_35_tx_on` | C |
+| `FUN_fffad003` | `pccmd_36_tx_off` | C |
+| `FUN_fffad017` | `pccmd_37_set_tone_level` | C |
+| `FUN_fffad061` | `pccmd_38_set_deviation_dac` | C |
+| `FUN_fffad088` | `pccmd_39_set_ref_dac` | C |
 | `FUN_fffad0d7` | `pccmd_3a_reset` | C |
 | `FUN_fffad22f` | `pccmd_3b_get_version` | C |
-| `FUN_fffad13b` | `pccmd_3c_handler` | C |
-| `FUN_fffad176` | `pccmd_3d_handler` | C |
-| `FUN_ffface83` | `pccmd_3e_handler` | C |
+| `FUN_fffad13b` | `pccmd_3c_set_sql_vol` | C |
+| `FUN_fffad176` | `pccmd_3d_send_tone` | C |
+| `FUN_ffface83` | `pccmd_3e_set_vfo` | C |
 | `FUN_fffad318` | `pccmd_3f_get_destination` | C |
-| `FUN_fffad415` | `pccmd_f0_ee_read_byte` | I |
-| `FUN_fffad4e8` | `pccmd_f1_ee_write_bytes` | I |
-| `FUN_fffad58c` | `pccmd_f2_handler` | C |
+| `FUN_fffad415` | `pccmd_f0_ee_read2` | I |
+| `FUN_fffad4e8` | `pccmd_f1_ee_write2` | I |
+| `FUN_fffad58c` | `pccmd_f2_factory_reset_off` | C |
 | `FUN_fffad5c0` | `pccmd_f3_ee_read64` | C |
 | `FUN_fffad635` | `pccmd_f4_ee_write64` | C |
 | `FUN_fffad693` | `pccmd_f5_nak` | C |
-| `FUN_fffad697` | `pccmd_f6_handler` | C |
-| `FUN_fffacf67` | `pccmd_f7_handler` | C |
+| `FUN_fffad697` | `pccmd_f6_disable_band_b` | C |
+| `FUN_fffacf67` | `pccmd_f7_set_auto_spur` | C |
 | `FUN_fffad6c6` | `pccmd_f8_nak` | C |
 | `FUN_fffad6ca` | `pccmd_f9_nak` | C |
 | `FUN_fffad2a5` | `pccmd_fa_get_sub_version` | I |
-| `FUN_fffad6ce` | `pccmd_fb_handler` | C |
-| `FUN_fffad6fd` | `pccmd_fc_handler` | C |
-| `FUN_fffad732` | `pccmd_fd_handler` | C |
+| `FUN_fffad6ce` | `pccmd_fb_set_pll_r8_inhibit` | C |
+| `FUN_fffad6fd` | `pccmd_fc_set_aic_reg1a` | C |
+| `FUN_fffad732` | `pccmd_fd_set_rx_att` | C |
 | `FUN_fffad7af` | `pccmd_fe_set_variant` | C |
 | `FUN_fffb4790` | `clone_menu_tx` | C |
 | `FUN_fffb48b3` | `clone_menu_rx` | C |

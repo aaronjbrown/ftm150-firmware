@@ -248,7 +248,7 @@ The full list is in `annotations/main/main_eeprom.tsv`: 135 functions, 18 global
 - An extra fixed accessor was found: `ee_read_dest_code` / `ee_write_dest_code` / `ee_access_dest_code` (`fff9786c` / `fff97881` / `fff978a9`, A0:0x47D ↔
   0x3942D, 1 byte). The write merges strap [0x397B6].5 into bit 7. After a read, bit 7 is moved to [0x397B6].4 and cleared. The stamps 0x47E and 0x47F are written from
   ROM `fff807fc` and `fff807fd`.
-- `fff97982` is an uncalled write twin of `ee_read_id5`, so dead code. Nothing in MAIN writes EE 0x478–0x47C.
+- `ee_write_id5` `fff97982` is an uncalled write twin of `ee_read_id5`, so dead code. Nothing in MAIN writes EE 0x478–0x47C.
 - `ee_read_vfo_record` (`fff97307`) patches a band-2 VFO record that reads `01 74 00` (174.000 MHz) to `81 74 00` (174.005 MHz).
 - `ee_read_mem_freq_cur` (`fff97598`) reads only 4 bytes (record +2..+5) from A0:0x802 + 16n.
 - `ee_read_dtmf_list3` (`fff99399`) reads three DTMF memories starting at slot [0x39412] into 0x3881B, 0x3882B and 0x3883B.

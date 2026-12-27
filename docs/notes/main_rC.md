@@ -19,7 +19,7 @@ No function in this range appears in any ROM pointer table in fff80100 to fff863
 | fff9e448-fff9e688 | Selector cursor, destination-code select | `chsel_cursor_step`, `dest_key_next`, `dest_dial_step` | ROM fff855f6 selector table (40 items per page); fff80954/64/74 destination step tables |
 | fff9e80c-fff9f2ff | Memory-list entry, **PMG** | `pmg_mode_toggle`, `pmg_find_dup_freq`, `pmg_alloc_slot`, `memw_*` | g_pmg_list 0x304A8, g_pmg_prev_mode_a/b |
 | fff9f64f-fffa1738 | **Memory list and channel edit** (write, move/paste, edit RX/TX freq, name, skip) | `memlist_*`, `medit_*` (parse_rx/tx_freq, commit_name, name_begin) | g_memlist_state 0x393F2 (0 off, 1 list, 2 actions, 3 field edit, 4 paste/confirm), g_medit_item 0x393F3, g_memop_* |
-| fffa189d-fffa1fa4 | **UI event poll** (main loop) and scan events | `ui_evt_poll` (0x393FB), `evt_band_dispatch` (0x393FC), `evt_pmg_dispatch` (0x393FD), `evt_dial_dispatch` (ROM fff85b38[mode]), `scan_pause_on_signal`, `scan_resume_*`, `band_a/b_reload` | 0x393FB: .5/.4 short key, .3/.2 long key (hold timer in fff928e0). 0x393FC: .7/.6 scan resume, .5/.4 scan end, .3/.2 signal, .1/.0 dial |
+| fffa189d-fffa1fa4 | **UI event poll** (main loop) and scan events | `ui_evt_poll` (0x393FB), `evt_band_dispatch` (0x393FC), `evt_pmg_dispatch` (0x393FD), `evt_dial_dispatch` (ROM fff85b38[mode]), `dual_rx_check_home`, `dual_rx_resume_*`, `band_a/b_reload` | 0x393FB: .5/.4 short key, .3/.2 long key (hold timer in fff928e0). 0x393FC: .7/.6 dual receive back to the working channel, .5/.4 Home busy, .3/.2 look at Home, .1/.0 dial |
 
 Key codes seen (INFERRED from usage): 0x00-0x0A digits, 0x11/0x12 dial or up/down, 0x13 menu, 0x14 band copy (long), 0x15 V/M or MW, 0x18/0x19/0x24 per-band lock, 0x1A back, 0x1B/0x1C scope or band, 0x1D power level, 0x1E enter, 0x21 PMG, 0x22/0x23 band select, 0x25-0x28 remapped by main band, 0x73-0x76 memory-list soft keys, 0x82-0x87 scope/PMG.
 
@@ -27,10 +27,10 @@ Key codes seen (INFERRED from usage): 0x00-0x0A digits, 0x11/0x12 dial or up/dow
 
 - Every persistent write in this range goes through the existing EE accessors. Nothing here touches SD or the link directly:
   - `mem_store_channel`, `mem_toggle_mgrp`, `mem_delete_channel`: EE 0x800+16n, A2:16n, 0x4CB0+2n.
-  - `pmg_register_current`, `pmg_delete_entry`: `ee_write_pmg`, EE 0x5600.
+  - `memw_or_pmg_register`, `pmg_delete_entry`: `ee_write_pmg`, EE 0x5600.
   - `memlist_paste` (WX): `ee_write_wx_names`, EE 0x6800.
   - `dest_code_confirm`: EE 0x47D.
-  - `adj_change_value`: `ee_write_block2`, EE 0x400.
+  - `adj_store_measurement`: `ee_write_block2`, EE 0x400.
 - Several operating-state fields saved and restored here sit inside the 96-byte state block 0x397F2 (EE 0xA0-0xFF). That block is written at power-down, so these fields end up in a backup:
   - 0x39813/0x39823 (EE 0xC1/0xD1): mode saved on scope entry.
   - 0x39838/0x39848 (EE 0xE6/0xF6): flags1 saved on scope entry.
@@ -42,6 +42,6 @@ Key codes seen (INFERRED from usage): 0x00-0x0A digits, 0x11/0x12 dial or up/dow
 
 ## Open questions
 
-- 0x3984B.3 (menu item 13, fff9de8c/fff9deda) is unclear. The functions are named `ui_menu13_mode_on/off`.
+- Resolved: 0x3984B.3 (menu item 13) is SUB BAND, 1 = OFF (`sub_band_set_off` / `sub_band_set_on`, see open_QC.md).
 - The P6 audio chip at I2C 0x30 is unidentified.
 - What 0x39A9A holds (a 0..319 position used by `scope_pick_peak_at_x`) is unknown.

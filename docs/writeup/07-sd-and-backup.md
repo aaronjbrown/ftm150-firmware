@@ -47,25 +47,30 @@ The header (built by `bk_build_header_group`): magic `AH086$` at +0, the market 
 
 - It is `0x2D0` bytes: three sections (ALL, MEM, SYS) × 10 entries × 24 bytes. Each entry is a BCD timestamp (YY MM DD hh mm ss), the 16-byte file name without `.dat`, and two zero bytes, newest first. No magic, count or checksum. **C**
 - `sd_index_rebuild` (SUB ffe6667b) builds it by scanning the folders. Files are accepted only with the exact size, a `.dat` suffix and printable names; the `CLN`/`SYS` prefix is not checked. **C**
-- It is rebuilt **only** on a card-mount edge (power-up or card insertion), or by op `0x73`, which MAIN sends only from SD FORMAT (`sd_menu_format` MAIN fffb40ca). A third call site is dead code. **C**
+- It is rebuilt **only** on a card-mount edge (power-up or card insertion), or by op `0x73`, which MAIN sends only from SD FORMAT (`sd_menu_format` MAIN fffb40ca). A third call site, a delayed request in `sd_task` (SUB ffe6b534), never runs: its only trigger, `sd_request_reindex` SUB ffe66668, is not called. **C**
 - **So after a backup, the card's index is stale** until the next power-up, re-insertion or format. MAIN shows the new backup from its own RAM copy in the meantime (`bk_pick_slot_name` MAIN fffac3bb). **C**
 - Only files dated in 2000 or later are listed. At the end of a rebuild SUB sets its software clock to the newest timestamp it found (`clk_set_bcd_if_valid` SUB ffe8cd74, called from `sd_index_rebuild`). Since the clock starts at 2024-06-01 on every boot, backups are never dated before 2000, and newest-first order holds across power cycles. **C** (mechanism)
 
 ## 7.5 The file system and the SD driver
 
-The file system is **not ChaN FatFs**. It is a POSIX/stdio-style FAT library (`fs_fopen` SUB ffe443d2 with `"r"`, `"w"`, `"a"`, `"r+"`; `fs_fwrite` SUB ffe4699d; `fseek`, `remove`, `rename`, `mkdir`, `opendir`, …) with negative errno codes, drive letters (`I:`), Shift-JIS support, 8.3 and long names, and a fail-safe journal. The vendor is unknown. **C** (API shape)
+The file system is **not ChaN FatFs**. It is a POSIX/stdio-style FAT library (`fs_fopen` SUB ffe443d2 with `"r"`, `"w"`, `"a"`, `"r+"`; `fs_fwrite` SUB ffe4699d; `fseek`, `remove`, `rename`, `mkdir`, `opendir`, …) with negative errno codes, drive letters (`I:`), Shift-JIS support, 8.3 and long names, and a fail-safe journal. The vendor is unknown; unused code in the library gives new files the short-name extension `CEN`, which may be a hint (**I**, [open_G3](../notes/open_G3.md)). **C** (API shape)
 
 | Feature | Detail | Tag |
 |---|---|---|
-| FAT types | FAT12, FAT16 and FAT32. exFAT is recognised at mount, but **there is no exFAT allocation code**; an exFAT (SDXC) card would have to be reformatted as FAT32 | **C** (no allocator), **I** (usability) |
+| FAT types | FAT12, FAT16 and FAT32. exFAT is recognised at mount, but **there is no exFAT allocation code**; an exFAT (SDXC) card must be reformatted as FAT32 on a PC: the radio's FORMAT only clears an existing FAT volume, and the full card format in SUB (`sd_fmt_card` ffe64188, below 32 GiB) is never called | **C** (no allocator), **I** (usability) |
 | `LMREPAIR` journal | 4 × 512 bytes at `X:\LMREPAIR`; every directory-changing call logs a record before it writes and clears it afterwards; replayed at mount (`fs_journal_replay` SUB ffe544c9). It protects **metadata only**, not file data | **C** |
 | journal reset | `sd_repair_journal_reset` (SUB ffe683f6) depends on an enable flag that nothing ever sets, so it never runs | **C** |
 | locks | all lock and unlock hooks are stubs: there is no RTOS | **C** |
+| unused calls | about 60 KB of SUB is library code that nothing calls: UCS-2 path forms of most calls, character I/O, move, file times, volume check and repair, FAT copy, file split/insert/concatenate, a full card format ([open_G1](../notes/open_G1.md) to [open_G6](../notes/open_G6.md)) | **C** |
 | timestamps | FAT times come from SUB's software clock | **C** |
 
 The block driver uses the **native SD host interface (SDHI) at `0x8AC00`**, 4-bit bus, with DMAC channel 3 moving data in 512-byte blocks. It does not use SPI; CRCs are checked in hardware. **C** `sd_card_identify` (SUB ffe6299e) runs the usual CMD0/CMD8/ACMD41/CMD2/CMD3 sequence and supports SDSC and SDHC. Card detect is the SDHI CD pin through group interrupt BL1. **C**
 
 **Power loss during a backup.** The journal keeps the directory consistent, and after replay the file size is cut to its allocated chain. The short file then fails the index's size check and is ignored. **C** (mechanics), **I** (that this is the outcome in practice)
+
+**Full card during a backup.** There is no free-space check before a backup. When the card fills up, SUB closes the short file and reports a failed job, and MAIN shows "Error" for about 3 s (`bk_show_link_error` MAIN fffb41c4), not "SD Card Full". The short file stays on the card, but the index accepts only exact sizes, so it is not offered for restore, and the next backup overwrites it. Until the card is taken out and put back, or the radio is restarted, every further backup, restore or FORMAT also shows "Error". With ten backups of the same type on the card, the oldest of that type is deleted when the new file is opened. **C** (code; not tried on a radio) See [open_OM](../notes/open_OM.md).
+
+**FAT copies.** Normal writes update only the first FAT: the cache copies a sector to the second FAT only when a cache line is one sector long (SUB ffe4b133–ffe4b141), and drive I: uses five (SUB ffe6139f). Only a format writes both; the library's own FAT copy function (SUB ffe4d226) is never called. A PC check of a used card may report that the two FATs differ. **C** (code), not tested on a card ([open_QSD](../notes/open_QSD.md))
 
 ## 7.6 Restore, and what is not in a backup
 
@@ -85,8 +90,8 @@ for each field.
 |---|---|---|
 | `I:\FTM150_MEMORY-CH`, `I:\QSOLOG` | MEM backups; a QSO log folder | **C** (folders), **I** (QSO log use) |
 | `\Backup.bin` | temporary file used to compact 128-byte-record management files; **unrelated to settings backups** | **C** (mechanics), **I** (purpose) |
-| `I:\RECBACKUP` | recovery journal for voice recordings | **C** |
-| WAV files | the voice recorder ([chapter 6](06-sub-platform.md)) | **C** |
+| `I:\RECBACKUP` | recovery journal for voice recordings. MAIN V01.03 starts none, so it is only checked for, at every index rebuild | **C** |
+| WAV files | the dormant voice recorder ([chapter 6](06-sub-platform.md)); not created with MAIN V01.03 | **C** |
 
 Evidence: [../notes/sub_sd_writer.md](../notes/sub_sd_writer.md), [../notes/link_protocol.md](../notes/link_protocol.md), [../notes/sub_rS1.md](../notes/sub_rS1.md), [../notes/sub_rS2.md](../notes/sub_rS2.md), [../notes/open_OC.md](../notes/open_OC.md) · Format: the **ftm150-backup** repo ·
-Open questions: [../open-questions.md](../open-questions.md) #16 (SD states 4 and 5), #17 (the USB-to-card path); the FAT library's vendor is an open point in [sub_sd_writer](../notes/sub_sd_writer.md) §7
+Open questions: the FAT library's vendor is an open point in [sub_sd_writer](../notes/sub_sd_writer.md) §7

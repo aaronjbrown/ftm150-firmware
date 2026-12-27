@@ -243,26 +243,26 @@ main	fff96392	func	dac_init	void dac_init(void)	C	DA: DADPR=0, DAADSCR=0, DADR0=
 main	fff96317	func	adc_init	void adc_init(void)	C	S12AD/S12AD1: ADCSR=0, ADCER=2/4, sampling-state registers 0x16
 main	fff96290	func	adc1_read	ushort adc1_read(ushort ch_mask)	C	S12AD1 single scan: ADANSA0=mask, ADCSR.ADST=1, wait, return ADDRn for mask 1..0x40 (else ADDR7). main uses mask 8 for supply voltage (<0x39 off, >0xF2 shutdown)
 main	fff961db	func	adc0_read	ushort adc0_read(ushort ch_mask)	C	S12AD unit 0 single scan, same scheme as adc1_read (ADDR0..7 at 0x89020)
-main	fff965a1	func	delay_nops	void delay_nops(void)	C	17 NOPs + RTS
-main	fff96582	func	delay_short	void delay_short(void)	C	calls delay_nops 10 times
+main	fff965a1	func	delay_nops	void delay_nops(void)	C	232 NOPs + RTS (fff96689), about 5 us at 48 MHz. Ghidra stops at a run of identical bytes, so older notes counted 17
+main	fff96582	func	delay_short	void delay_short(void)	C	calls delay_nops 10 times, about 50 us at 48 MHz
 main	fff9654a	func	delay_loop	void delay_loop(ushort n)	C	busy loop n iterations (stack counter)
 main	fff96562	func	delay_long	void delay_long(ushort n)	C	n x delay_loop(0x2580)
 #dup-resolved main	fff966c4	func	stub_nop	void stub_nop(void)	C	4 NOPs + RTS; empty placeholder called from 16 places
 main	fff969b8	func	bin_to_bcd	byte bin_to_bcd(uint v)	C	returns (v/10)<<4 | v%10
 main	fff96ae8	func	band_select_ofs	void band_select_ofs(void)	C	g_band_ofs(0x30188)=0 if g_sys_flags(0x393cc).5 set else 0x10; low byte 0x3018B then indexes per-band arrays (125 callers) || also: band_ofs_from_sel (main_settings.tsv): g_band_ofs (0x3018B) = 0 if 0x393CC.5 (band A selected) else 0x10
-main	fff96713	func	band_get_cur_rec_ptr	void band_get_cur_rec_ptr(void)	I	Leaves in vreg 0x30180 a pointer to the current band record (0x30238/48, 0x30278/88, 0x30298/a8, 0x302c8/d8) chosen by mode bytes 0x39812/0x39822 etc. || also: chan_get_current_rec (main_settings.tsv): Points [0x30180] at the selected band's current 16-byte record: VFO slot, Home 0x30298/0x302A8, memory 0x302C8/0x302D8, PMS/WX buffers
+main	fff96713	func	band_get_cur_rec_ptr	void band_get_cur_rec_ptr(void)	C	Leaves in vreg 0x30180 a pointer to the current band record (0x30238/48, 0x30278/88, 0x30298/a8, 0x302c8/d8) chosen by mode bytes 0x39812/0x39822 etc. || also: chan_get_current_rec (main_settings.tsv): Points [0x30180] at the selected band's current 16-byte record: VFO slot, Home 0x30298/0x302A8, memory 0x302C8/0x302D8, PMS/WX buffers
 main	fff90695	func	pwr_off_or_reset	void pwr_off_or_reset(void)	C	If PC0 (0x8C04C.0) high: DPSBKR0=2 and software reset (SWRR=0xA501); else fff9073a + pwr_deep_standby || also: pwr_reset_or_standby (main_settings.tsv): If supply sense PIDRC 0x8C04C.0=1: DPSBKR0=2 + software reset (SWRR 0x800C2=0xA501); else enter deep standby (fff9073a, fff9077f)
-main	fff906cd	func	pwr_shutdown	void pwr_shutdown(void)	C	Waits for power key (P33 = PIDR3.3, IRQ3 pin) release while PC0 high, then fff9073a + pwr_deep_standby (called on over-voltage and on shutdown)
+main	fff906cd	func	pwr_shutdown	void pwr_shutdown(void)	C	Waits for P33 (RXD6 line from SUB, IRQ3-DS wake pin) to go low while PC0 high, then fff9073a + pwr_deep_standby (called on over-voltage and on shutdown)
 main	fff9072f	func	pwr_enter_standby	void pwr_enter_standby(void)	C	fff90807, fff9073a, pwr_deep_standby
 #dup-resolved main	fff9077f	func	pwr_deep_standby	void pwr_deep_standby(void)	C	SBYCR.SSBY=1, DPSBYCR=0x83, DPSIEGR0/DPSIER0 bit3 (DIRQ3 = power key P33) wake source, masks IRQ5/7/10/13, DPSBKR0=1, WAIT
 #dup-resolved main	fff90e73	func	pwr_shutdown_sequence	void pwr_shutdown_sequence(void)	I	Orderly power-off: runs state machines until done, EEPROM save fff981e3, sets [0x397c0].3, pwr_shutdown
 main	fff90963	func	port_init	void port_init(void)	C	Writes PODR/PDR for all ports, PMR and MPC PFS (P03/P05/P15/P17/P26/P30/P32/P33/P41-47/P55/PC0/PC6/PD4/PE2/PE5) under PWPR
 #dup-resolved main	fff9081c	func	port_disable_peripheral_pins	void port_disable_peripheral_pins(void)	I	PMR2/3/D=0, PFS of P03,P05,P26,P30,P32,PC0,PD4 cleared and P33PFS=0x40 (IRQ3 power key) under PWPR, port outputs to safe level; used before power-off and in isr_irq14_power_down
 #dup-resolved main	fff90618	func	irq14_enable	void irq14_enable(void)	C	IRQCR14=4 (falling edge), IPR078=15, IR078=0, IER09.6=1
-main	fff918d7	func	tick_soft_timers	void tick_soft_timers(void)	C	12.5 ms tick from isr_tpu1_tgi1a: decrements soft timers 0x30570/80/8b/9b, 0x39511/12/49/3b, key timer 0x39afe, sets 0x3979a.5 / 0x3979d.4/.5 every other tick
+main	fff918d7	func	tick_soft_timers	void tick_soft_timers(void)	C	12.5 ms tick from isr_tpu1_tgi1a: decrements soft timers 0x30570/80/8b/9b, 0x39511/12/49/3b, key timer 0x39afe, sets 0x3979a.5 every tick and 0x3979d.5 / 0x3979d.4 alternately, each at 20 Hz
 main	fff916eb	func	snd_beep_tick	void snd_beep_tick(void)	C	Beep sequencer dispatch on g_beep_state(0x39436): bit0 -> snd_beep_seq_step, bits 3/2/4/1 -> other sound sequences
 main	fff917d7	func	snd_beep_seq_step	void snd_beep_seq_step(void)	C	Steps beep sequence 0x3877b: bits6..4 = duration index into fff8246e (x12.5 ms), bit7 = tone on with pitch index low nibble (snd_tone_on), 0xFF = end/repeat
-main	fff91471	func	snd_beep_play	void snd_beep_play(byte id)	C	Starts beep pattern id (1..0x35): copies the 0xFF-terminated sequence from g_beep_seq_ptrs[id-1] (fff85bf4 + 4*id - 4) into 0x3877b, sets g_beep_state=1. The decompiler folds the -4 and shows g_vfo_default_ptr_tbl[id + 4]; that is the same address, not the VFO table
+main	fff91471	func	snd_beep_play	void snd_beep_play(byte id)	C	Starts beep pattern id (1..0x35): copies the 0xFF-terminated sequence from g_beep_seq_ptrs[id-1] (fff85bf4 + 4*id - 4) into 0x3877b, sets g_beep_state=1. Only ids 0x2a-0x2f play during TX; ids up to 0x15 need BEEP on (0x3983d.3); ids from 0x32 set SKF_BEEP_PLAYING, which blocks lower ids. The decompiler folds the -4 and shows g_vfo_default_ptr_tbl[id + 4]; that is the same address, not the VFO table
 main	fff9146b	func	snd_beep_00	void snd_beep_00(void)	C	snd_beep_play(0)
 main	fff9143b	func	snd_beep_01	void snd_beep_01(void)	C	snd_beep_play(1) (77 callers)
 main	fff91453	func	snd_beep_02	void snd_beep_02(void)	C	snd_beep_play(2) (84 callers)
@@ -289,7 +289,7 @@ main	fff8fd29	func	sched_set_band1_task	void sched_set_band1_task(byte st)	C	0x3
 main	fff89c2b	func	sched_set_band0_period	void sched_set_band0_period(byte ticks)	C	0x30571=0x39562=ticks (x0.5 ms), clears g_sys_flags.3
 main	fff89c42	func	sched_set_band1_period	void sched_set_band1_period(byte ticks)	C	0x30581=0x39563=ticks (x0.5 ms), clears g_sys_flags.2
 main	30188	global	g_band_ofs	vreg32_t	C	band array offset 0 or 0x10 written by band_select_ofs; code indexes with low byte 0x3018B
-main	393cc	global	g_sys_flags	sys_flags_t	I	core flag byte: .5 current band, .3/.2 band task due (isr_tpu2_tgi2a), .4 redraw request, .0/.1 boot reason (DPSBKR0)
+main	393cc	global	g_sys_flags	sys_flags_t	C	core flag byte: .0 boot after software reset (DPSBKR0 = 2, fff8fe5c), .1 power-on by the power key (DPSBKR0 = 1, fff8fe4a; or P33 high, fff8fed6), .2/.3 band B/A task due (isr_tpu2_tgi2a fff90fc8/fff90fb5), .4 redraw request, .5 current band is A, .6 EEPROM bus busy (ee_begin_read fff96db2, ee_begin_write fff96dc8), .7 state block dirty
 main	300fc	global	g_task_main_fn	dword	C	main state-machine handler pointer, called each main_loop pass
 main	30100	global	g_task_sub_fn	dword	C	second state-machine handler pointer, called each main_loop pass
 #dup-resolved main	300e4	global	g_task_link_fn	dword	C	link state-machine handler pointer called from fffabf24
@@ -317,11 +317,11 @@ main	fff8246e	global	g_beep_dur_table	byte[8]	C	step durations in 12.5 ms ticks:
 main	fff85bf4	global	g_beep_seq_ptrs	pointer	C	pointers to beep sequences, 53 entries ids 1-0x35 (snd_beep_play reads fff85bf4 + 4*id - 4); fff85bf0 is g_vfo_default_ptr_tbl[4]
 main	fff85dc8	global	g_task_main_tbl		C	handler table for sched_set_main_state
 main	fff85d88	global	g_task_sub_tbl		C	handler table for sched_set_sub_state
-main	fff858fc	global	g_task_band0_tbl	pointer	I	handler table for sched_set_band0_task: 6 pointer entries fff858fc..fff85910 (GUI label ptr_table_FFF858FC kept). [0] rx_busy, [1] rx_poll, [5] empty task
-main	fff85914	global	g_task_band1_tbl	pointer	I	handler table for sched_set_band1_task: 6 pointer entries fff85914..fff85928
+main	fff858fc	global	g_task_band0_tbl	pointer	C	handler table for sched_set_band0_task (index at fff8fd0c), 6 pointer entries fff858fc..fff85910 (GUI label ptr_table_FFF858FC kept): [0] band0_task_rx_busy, [1] rx_poll, [2] standby, [3] tx, [4] tx_end, [5] idle (single RTS)
+main	fff85914	global	g_task_band1_tbl	pointer	C	handler table for sched_set_band1_task (index at fff8fd41), 6 pointer entries fff85914..fff85928: [0] band1_task_rx_busy, [1] rx_poll, [2] standby, [3] tx, [4] tx_end, [5] idle (single RTS)
 main	fff862dc	global	g_dtbl	dword[9]	C	CC-RX DTBL, 9 words fff862dc..fff862fc as (src,src_end,dst) triples: fff86718..fff8671c -> 0x40C (4 bytes); 2 empty entries
 main	fff86300	global	g_btbl	dword[6]	C	CC-RX BTBL: (start,end) pairs: 0x4..0x40C cleared; 2 empty entries
-main	fff858c8	global	g_section_addr_tbl	pointer	I	linker __sectop/__secend constants, 13 pointer entries fff858c8..fff858f8 (fff858e4 left undefined): fff80100, fff853e6, fff858c8, fffba648 x4, 0x410, fff862dc, fff86300, fff86318 x3
+main	fff858c8	global	g_section_addr_tbl	pointer	C	Table of 13 section boundary addresses fff858c8..fff858f8 (fff858e4 = 0x410 left undefined): fff80100, fff853e6 (word tables start), fff858c8 (this table), fffba648 x4 (code end), 0x410 (RAM end of DTBL/BTBL), fff862dc (DTBL), fff86300 (BTBL), fff86318 x3 (INTB). Each value is a region edge found elsewhere; no code reference to the table was found. That it comes from linker __sectop/__secend operators is I
 main	fff86318	global	int_vect_000	pointer[256]	C	INTB relocatable vector table: 256 pointer entries int_vect_000..int_vect_255 (fff86318..fff86714)
 main	ffff9f78	global	exc_vect_00	pointer[31]	C	EXTB exception table: 31 pointer entries exc_vect_00..exc_vect_30 (ffff9f78..ffff9ff0); then image_reset_ptr, image_checksum
 main	ffff9ff4	global	image_reset_ptr	pointer	C	Last word of the exception table area: reset entry fff80000 (reset_entry)
@@ -345,14 +345,14 @@ main	8101c	global	SYSTEM_ROMWT	byte	C	RX65N-family register map (RXv3 part); use
 main	8c293	global	SYSTEM_MOFCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
 main	8c294	global	SYSTEM_HOCOPCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
 main	8c280	global	SYSTEM_DPSBYCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
-main	8c282	global	SYSTEM_DPSIER0	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
-main	8c286	global	SYSTEM_DPSIFR0	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
-main	8c28a	global	SYSTEM_DPSIEGR0	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
-main	8c2a0	global	SYSTEM_DPSBKR0	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	8c282	global	SYSTEM_DPSIER0	byte	C	RX65N deep standby interrupt enable 0: bit 3 (DIRQ3) set in pwr_enter_deep_standby fff907b6 and cleared after wake in main fff8fe24, which also polls the same pin P33; written under PRCR unlock
+main	8c286	global	SYSTEM_DPSIFR0	byte	C	RX65N deep standby interrupt flag 0: bit 3 cleared, then the register read and zeroed if not 0, in pwr_enter_deep_standby fff907ad-fff907cc and in main fff8fe2d-fff8fe3a
+main	8c28a	global	SYSTEM_DPSIEGR0	byte	C	RX65N deep standby interrupt edge 0: bit 3 set (DIRQ3 rising edge) in pwr_enter_deep_standby fff907a4; the wake pin is the power key P33
+main	8c2a0	global	SYSTEM_DPSBKR0	byte	C	RX65N deep standby backup register 0: keeps the boot reason over reset: 1 = deep standby (fff907ff), 2 = written before each software reset (e.g. fff906aa, fff9920d, fffb4b43), 3 = written by main fff8fe67 when neither; read at fff8fe0c, fff8fe55
 main	8c426	global	RTC_RCR3	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
 main	8c428	global	RTC_RCR4	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
 main	87630	global	ICU_GRPBL0	dword	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
-main	87670	global	ICU_GENBL0	dword	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	87670	global	ICU_GENBL0	dword	C	RX65N group BL0 interrupt enable: bit 13 set by sci6_rx_enable fffa6fe2 and bit 3 by sci1_rx_reset fffacb77; isr_groupbl0_sci_err tests the same bits of ICU_GRPBL0 (ERI6, ERI1)
 main	88040	global	DA_DADR0	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
 main	88042	global	DA_DADR1	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
 main	88044	global	DA_DACR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
@@ -381,15 +381,15 @@ main	8902c	global	S12AD_ADDR6	word	C	RX65N-family register map (RXv3 part); used
 main	8912c	global	S12AD1_ADDR6	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
 main	8902e	global	S12AD_ADDR7	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
 main	8912e	global	S12AD1_ADDR7	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
-main	890e1	global	S12AD_ADSSTR1	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
-main	890e2	global	S12AD_ADSSTR2	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
-main	890e3	global	S12AD_ADSSTR3	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
-main	890e4	global	S12AD_ADSSTR4	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
-main	890e5	global	S12AD_ADSSTR5	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
-main	890e6	global	S12AD_ADSSTR6	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
-main	890e7	global	S12AD_ADSSTR7	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
-main	891e0	global	S12AD1_ADSSTR0	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
-main	891e3	global	S12AD1_ADSSTR3	byte	I	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
+main	890e1	global	S12AD_ADSSTR1	byte	C	RX65N A/D unit 0 sampling state register: channel AN001, 0x16 states, set in adc_init fff9633c; adc_init sets channels 1-7, the ones adc0_read is called with (masks 2 to 0x80)
+main	890e2	global	S12AD_ADSSTR2	byte	C	RX65N A/D unit 0 sampling state register: channel AN002, 0x16 states, set in adc_init fff96345; adc_init sets channels 1-7, the ones adc0_read is called with (masks 2 to 0x80)
+main	890e3	global	S12AD_ADSSTR3	byte	C	RX65N A/D unit 0 sampling state register: channel AN003, 0x16 states, set in adc_init fff9634e; adc_init sets channels 1-7, the ones adc0_read is called with (masks 2 to 0x80)
+main	890e4	global	S12AD_ADSSTR4	byte	C	RX65N A/D unit 0 sampling state register: channel AN004, 0x16 states, set in adc_init fff96357; adc_init sets channels 1-7, the ones adc0_read is called with (masks 2 to 0x80)
+main	890e5	global	S12AD_ADSSTR5	byte	C	RX65N A/D unit 0 sampling state register: channel AN005, 0x16 states, set in adc_init fff96360; adc_init sets channels 1-7, the ones adc0_read is called with (masks 2 to 0x80)
+main	890e6	global	S12AD_ADSSTR6	byte	C	RX65N A/D unit 0 sampling state register: channel AN006, 0x16 states, set in adc_init fff96369; adc_init sets channels 1-7, the ones adc0_read is called with (masks 2 to 0x80)
+main	890e7	global	S12AD_ADSSTR7	byte	C	RX65N A/D unit 0 sampling state register: channel AN007, 0x16 states, set in adc_init fff96372; adc_init sets channels 1-7, the ones adc0_read is called with (masks 2 to 0x80)
+main	891e0	global	S12AD1_ADSSTR0	byte	C	RX65N A/D unit 1 sampling state register: channel AN100, 0x16 states, set in adc_init fff9637b; read with adc1_read(1) in pa_temp_poll
+main	891e3	global	S12AD1_ADSSTR3	byte	C	RX65N A/D unit 1 sampling state register: channel AN103, 0x16 states, set in adc_init fff96384; read with adc1_read(8), the supply voltage (main fff8fddc)
 main	88110	global	TPU0_TCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
 main	88116	global	TPU0_TCNT	word	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code
 main	88120	global	TPU1_TCR	byte	C	RX65N-family register map (RXv3 part); used by MAIN init/ISR code

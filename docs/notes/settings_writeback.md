@@ -69,10 +69,10 @@ reset_entry fff80000 → sys_boot_main fff8fda9                                 
   ├ EEstate_sanity fff9863f: magic not 0xAA/0x55 and EE 0xAA ≠ 0xFF → magic := 0xAA; bands > 4 → 1 / 3
   ├ EEcheck_magic fff99146:
   │    0x55 → fff991c3 → settings_soft_reset fff99340
-  │    0xAA → if 0x3984B.7 = 0: check dest code (fff99298) vs g_region; mismatch → re-map (fff99258) + EEwrite 0x47D (fff97881), soft reset
+  │    0xAA → if 0x3984B.7 = 0: check dest code (fff99298) vs g_region; mismatch → soft reset; match but strap changed (0x397B6 bit 5 ≠ bit 4) → re-map (fff99258) + EEwrite 0x47D (fff97881), soft reset; code > 15 → full init
   │    other → EEfull_init fff991e3: dest_code_default, EEwrite 0x47D/0x47E/0x47F, settings_factory_init, SW reset
   ├ power-on key combos (only when 0x393CC.1): boot_scan_poweron_keys fff9038c,
-  │    boot_key_toggle_band_mode fff9048d, boot_key_toggle_fb_bit6 fff90529 (each calls fff981e3 if it changes state)
+  │    boot_key_toggle_xband_rpt fff9048d, boot_key_toggle_menu_cat_screen fff90529 (each calls fff981e3 if it changes state)
   ├ pccmd_probe_at_boot fff90555 (renamed; see correction below. On a '0' reply it may set region 0x30 and save, I)
   └ sys_post_boot_init fff90069 → pwr_fail_irq_enable fff90618; stamp 0x393D4 ≠ ROM fff807fd → 0x397CC.5 + fff902ff
 ```
@@ -97,7 +97,7 @@ All steps **C** unless marked.
   | Handler | What it writes |
   |---|---|
   | `menu_pmg_change` fffb2657 | `0x30059`/`0x30044` → EE 0x280; PMG CLEAR → fff98877 (EE 0x5600) |
-  | `softkey_edit_list` fffb1728, `softkey_assign_slot` fffb0edf, `softkey_delete_slot` fffb12f4 | EE 0x280 |
+  | `menu_item_list_step` fffb1728, `softkey_assign_slot` fffb0edf, `softkey_delete_slot` fffb12f4 | EE 0x280 |
   | `menu_memory_reset` fffb4a0b (item 60) | `fff981e3` + `fff98757`, then reboot |
   | `menu_factory_reset` fffb4b60 (item 61) | `settings_soft_reset`, then reboot |
 
@@ -145,9 +145,9 @@ Callers of `pwr_off_sequence` fff90e73:
 |---|---|---|
 | `pwrkey_poll` fff92081 | power-key long press | I |
 | `timers_tick_apo` fff92a86 | APO timer, setting EE 0xA4 | C |
-| fff9216f | SUB heartbeat `0x39798.5` lost | I |
+| fff9216f | SUB link lost: no SCI6 frame (`0x39798.5`) and P33 (RXD6) low for 5 s | C |
 | fff9370a | supply-voltage ADC > 0xA9 | I |
-| fff8f9ab / fffa4251 | set mode = VFO + dirty, then power-off | I |
+| fff8f9ab / fffa4251 | fail-safe: memory search or upward memory scan finds no channel; mode = VFO + dirty, then power-off (open_OE.md) | C |
 
 Crash safety:
 
@@ -191,10 +191,10 @@ Accessor placeholders (all `main_eeprom`):
 | `menu_commit_channel` fffb4d01, `chan_toggle_name_display` fff9bf09, fff9cc95 (MR dial/edit, I), `fff98757` (clear all) | current MR / PMG record (`EEw_mr_cur`) | 0x0800+16n (PMG inline → 0x5600) | menu edit in MR mode, memory reset | C |
 | `mem_store_channel` fffa165d (via `mem_write_from_current` fff9f6c9 and `memlist_paste` fff9f958), `mem_toggle_mgrp` fffa04a0 | `g_memop_rec`, name, layout | 0x0800+16n; A2:16n; 0x4CB0+2n | M/W store, paste, M-GRP toggle | C |
 | `mem_delete_channel` fffa01cd | cleared record, 0xFF name, 0xFFFF layout, PMG fix-up | 0x0800+16n; A2:16n; 0x4CB0+2n; 0x5600 | delete (two-press confirm `0x397A4.6`) | C |
-| `pmg_register_current` fff9ebd5, `pmg_delete_entry` fff9ef4c, `mem_delete_channel`, `fff98877` (PMG CLEAR / memory reset) | PMG list 0x304A8 (80 B) | 0x5600–0x564F | PMG add / delete / clear | C (add/del names I) |
+| `memw_or_pmg_register` fff9ebd5, `pmg_delete_entry` fff9ef4c, `mem_delete_channel`, `fff98877` (PMG CLEAR / memory reset) | PMG list 0x304A8 (80 B) | 0x5600–0x564F | PMG add / delete / clear | C (add/del names I) |
 | `dtmf_store_memory` fffb333d; `fff99006` (defaults) | DTMF record 0x30388/0x30398 | 0x0300+16·slot | DTMF memory entry | C |
 | `memlist_paste` fff9f958 (WX mode); `fff990e9` (defaults) | WX names + layout 0x399A0 (180 B) | 0x6800–0x68B3 | WX name edit / defaults | C |
-| `adj_change_value` fff9c1c8, adjustment item handlers fffa5964/fffa5a17/fffa5ac1/fffa5b5d/fffa5be2/fffa5c82/fffa5f0f (ROM table fff85b60…), `settings_factory_init` fff99322 | RF/adjustment block 0x30328 (96 B) | 0x0400–0x045F | adjustment mode, full init | C (mode name I) |
+| `adj_store_measurement` fff9c1c8, adjustment item handlers fffa5964/fffa5a17/fffa5ac1/fffa5b5d/fffa5be2/fffa5c82/fffa5f0f (ROM table fff85b60…), `settings_factory_init` fff99322 | RF/adjustment block 0x30328 (96 B) | 0x0400–0x045F | adjustment mode, full init | C (mode name I) |
 | `fff99146`, `fff991e3`, `key_check_reset_code` fff94eb5, `dest_code_confirm` fff9e5d4, (backup fffad7af) | dest code `g_dest_code` | 0x047D | boot mismatch, full init, secret code, region select | C |
 | `fff991e3`, `key_check_reset_code` fff94eb5 | ROM stamps fff807fc / fff807fd | 0x047E / 0x047F | full init, reset code | C |
 
@@ -224,10 +224,8 @@ These are suggested names only; they are not in the TSV.
 
 ## 7. Open questions
 
-1. The physical source of IRQ14. The RX63x pin mapping (PC0?) and the LVD are not checked. PIDRC.0 is read as
-   "supply present" everywhere (**I**).
-2. Callers of `pwr_off_sequence` fff8f9ab and fffa4251 set VFO mode and then power off. The likely trigger is a
-   timer or scan count (`0x39A92` > 1999), but this is not traced.
+1. Resolved: IRQ14 is PC0, the same pin as PIDRC.0; no LVD register is used (open_OE.md).
+2. Resolved: callers fff8f9ab and fffa4251 are fail-safes for a memory search that finds no channel (open_OE.md).
 3. The exact meaning of the boot key combos (`fff9048d`: EE 0xE9 b5/b6 with 0x39843.6; `fff90529`: EE 0xFB b6) and
    of `boot_sub_handshake` forcing region 0x30.
 4. `fff9216f` heartbeat: what sets `0x39798.5` (ISR fffa6ed5, vector 86) is not confirmed.

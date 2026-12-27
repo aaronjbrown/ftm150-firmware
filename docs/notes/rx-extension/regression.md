@@ -53,8 +53,7 @@ address. It was also the source of the one `halt_baddata`.
   - Calls no longer carry a phantom 5th argument `in_R15`.
   - The stack-depth artifacts (`unaff_retaddr`, `in_stack_*`) mostly disappear. This comes from `extrapop=4` and the
     `RTSD #imm,Rd-Rd2` fix (SP had been computed from register values).
-  - The 33 SUB functions still showing `in_stack_*`, and the 5 remaining `in_R15`, include tables decoded as code
-    (for example `FUN_ffe3c760`). That is a seeding issue.
+  - The 33 SUB functions still showing `in_stack_*` were later traced to missing stack arguments in their prototypes, not to tables decoded as code ([open_OD.md](../open_OD.md)). With those added, none is left.
 - **MAIN under `rx62t:BE:32:default` — CONFIRMED.**
   - Decoding is identical, and data now reads big-endian. Example: a byte read of `0x3018B` was
     `DAT_00030188._3_1_` (the top byte, which is wrong) under LE. It is now `(byte)DAT_00030188`, the low byte, in
@@ -62,7 +61,7 @@ address. It was also the source of the one `halt_baddata`.
   - `FTM150SeedEntries` reads INTB/EXTB from the reset code (`FFF86318` / `FFFF9F78`) and seeds 220 interrupt and
     31 exception handlers.
   - It also creates 4 code-pointer tables (413 pointers) as ordinary pointers.
-- **Remaining MAIN warnings — not investigated.** The 142 unreachable-block warnings left in MAIN sit in 9
+- **Remaining MAIN warnings — explained in [open_OD.md](../open_OD.md) and since fixed.** 135 of the 142 came from waits on `g_wait_timer`, which an interrupt changes. The 142 unreachable-block warnings left in MAIN sit in 9
   dispatcher functions (the `fffb3dae` family), on ordinary `CMP`/`BNE` over RAM bytes. No instruction-internal
   branches are involved.
 

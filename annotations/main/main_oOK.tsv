@@ -1,0 +1,3 @@
+program	address	kind	name	type	confidence	comment
+# Work list OK: open questions 14-18. See docs/notes/open_OK.md. Apply with the retype line given there.
+main	fff85aa0	global	g_rf_path_handler_tbl	pointer[10]	C	RF path handlers called by rf_path_select (fff8b62c MOV.L #0xfff85aa0,R14; index = VFO band 0-4 from 0x30500+ofs, +5 when 0x304F8+ofs bit7 = TX): [0-4] RX rf_path_rx_air/_144/_gen/_430/_band4, [5-9] TX rf_path_nop/_tx_vhf/_nop/_tx_uhf/_nop; ends at g_key_mode_handler_tbl fff85ac8

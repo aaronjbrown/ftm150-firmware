@@ -26,6 +26,7 @@ names = [
   "main/main_r?.tsv",
   "main/main_v??.tsv",
   "main/main_o??.tsv",
+  "main/main_g??.tsv",
   "main/main_gui_*.tsv",
 ]
 
@@ -43,5 +44,6 @@ names = [
   "sub/sub_rS?.tsv",
   "sub/sub_v??.tsv",
   "sub/sub_o??.tsv",
+  "sub/sub_g??.tsv",
   "sub/sub_gui_*.tsv",
 ]

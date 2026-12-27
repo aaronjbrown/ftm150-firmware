@@ -1,0 +1,6 @@
+program	address	kind	name	type	confidence	comment
+# Agent OH: open questions 4 and 10 (MAIN band limits, region codes). See docs/notes/open_OH.md.
+main	fff884ac	comment		pre	C	R1 = byte offset into the band LUTs: region bit 4 set: vfo_band*3 + 0x60 (entries 32-35, RX band edges); clear: (region & 0xF)*3, + 0x30 if vfo_band == 3 (entries 0-31, TX windows)
+main	fff8850a	comment		pre	C	R1 = byte offset into the band LUTs: (region & 0xF)*3 for VFO band 1, + 0x30 for band 3 (entries 0-31, TX windows). Region bit 4 is not tested here
+main	fff99307	comment		pre	C	P21 (PORT2 PIDR bit 1), an input at this point; low sets g_dest_strap_flags bit 5. The voice-unit code later drives the same pin as its serial TX (vu_st0_init fffaf74a)
+main	fff991ae	comment		pre	C	Reached only when the region byte matches the destination code but the strap (bit 5) differs from the strap stored with the code (bit 4)

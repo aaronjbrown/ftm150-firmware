@@ -13,16 +13,16 @@ You do not need Ghidra to read it. Each chapter gives the architecture in prose 
 
 ## The radio in one paragraph
 
-The FTM-150 has **two Renesas RX microcontrollers**. **MAIN** runs the radio: frequencies, the two PLL synthesisers, tones, keys, menus, the settings EEPROM and the external data port. **SUB** runs the front panel and the storage. It drives the LCD, scans the panel keys and encoders, and runs the SD card, the Bluetooth module, the USB port and the voice recorder. The two talk over a 500 kbit/s serial link. MAIN sends the screen content and file requests. SUB sends back key, encoder and SD status. **C** (see chapters 5 and 6.)
+The FTM-150 has **two Renesas RX microcontrollers**. **MAIN** runs the radio: frequencies, the two PLL synthesisers, tones, keys, menus, the settings EEPROM and the external data port. **SUB** runs the front panel and the storage. It drives the LCD, scans the panel keys and encoders, and runs the SD card, the Bluetooth module and the USB port. The two talk over a 500 kbit/s serial link. MAIN sends the screen content and file requests. SUB sends back key, encoder and SD status. **C** (see chapters 5 and 6.)
 
 | | MAIN | SUB |
 |---|---|---|
-| Core | RXv3 with FPU; RX72N/RX66N/RX72M class (**I**) | RXv2, RX64M/RX71M class (**I**) |
+| Core | RXv2 with FPU; RX65N/RX651 class (**I**) | RXv2, RX64M/RX71M class (**I**) |
 | Byte order | **big-endian** data, code fetched as little-endian words | little-endian |
 | Flash in the update | `FFF80000`–`FFFF9FFB` | `FFE00000`–`FFFD7FFB` |
 | Clock | 16 MHz crystal → 48 MHz CPU and peripherals (**C**) | 12 MHz crystal → 96 MHz CPU, 48 MHz peripherals (**I**, from the clock registers and the 48 MHz USB clock) |
-| Functions | 1,762, all named | 1,595, all named |
-| Owns | RF, audio, tones, keys, menus, settings EEPROM, PC/clone port | LCD, panel inputs, SD card, Bluetooth, USB, voice recorder |
+| Functions | 1,808, all named (47 uncalled) | 1,869, all named (272 uncalled) |
+| Owns | RF, audio, tones, keys, menus, settings EEPROM, PC/clone port | LCD, panel inputs, SD card, Bluetooth, USB (and a dormant voice recorder) |
 | Ghidra language | `RX:BE:32:RXv3` (from the RX extension fork) | `RX:LE:32:RXv2` |
 
 ## Subsystem map
@@ -77,7 +77,7 @@ The byte-level backup format (`CLNFTM150nn.dat` and friends) is not repeated her
 
 ## How sure is any of this?
 
-Every function in both images has a name, but many names are inferred. Per range, 30–60 % of the function names are tagged `I`; MAIN ranges A and D are the least certain (113 of 194 and 115 of 195). An opaque function keeps its subsystem prefix and its address in the name, for example `disp_s24_draw_icon_afc4b6`. **Treat `I` names as hypotheses.** Confirming or correcting them is the most useful contribution you can make.
+Every function in both images has a name, and all of them have been reviewed against the code. 21 names are still tagged `I`: 11 in MAIN and 10 in SUB, all for things this firmware version does not use or does not explain. **Treat `I` names as hypotheses.** The counts include 319 functions that nothing calls, mostly unused library code ([open question 27](../open-questions.md#resolved-questions)).
 
 Evidence: [../notes/README.md](../notes/README.md) (index of all notes) ·
 Open questions: [../open-questions.md](../open-questions.md)

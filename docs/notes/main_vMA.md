@@ -12,7 +12,7 @@ Output: `annotations/main/main_vMA.tsv` (80 rows: 61 C, 19 I), `annotations/main
 | 0x40C | C heap break pointer (`crt_sbrk`; heap is 0x4-0x403). |
 | 0x30090-0x30098 | Band B DCS codeword + 2 rotations (A at 0x30080, stride 0x10). |
 | 0x300B0 | Band B DCS RX shift registers `dword[4]` (A at 0x300A0). |
-| 0x300C0-0x300D4 | CTCSS TX DDS: band A inc/phase/alt-inc at C0/C4/C8, band B at CC/D0/D4. When sql_mode bit7 is set, two tones (settings 0x54 / 0x55) alternate every 10 ticks of `timers_countdown_40hz` (pager-style two-tone, I). |
+| 0x300C0-0x300D4 | CTCSS TX DDS: band A inc/phase/alt-inc at C0/C4/C8, band B at CC/D0/D4. When sql_mode bit7 is set, two tones (settings 0x54 / 0x55) alternate every 10 ticks of `timers_countdown_20hz` (pager-style two-tone, I). |
 | 0x30128-0x30134 | DTMF dual-tone DDS: high-group inc/phase, low-group inc/phase. ROM `fff855b8` = 16 x {high Hz, low Hz}: 0={1336,941}, 1={1209,697}, 2={1336,697}, 3={1477,697}, 4-6 row 770, 7-9 row 852, A-D=1633 x rows, *={1209,941}, #={1477,941}. |
 | 0x302F8 / 0x30308 / 0x30318 | `char[16]` names: edit record, band A memory, band B memory (EE device 1, 16 bytes per channel). |
 | 0x30388 / 0x30398 | DTMF memory digit buffers, band A / B (EE 0x300 + slot*16, 0xFF-terminated). They follow `g_ee_block2` (0x30328, 96 bytes) directly. |
@@ -29,7 +29,7 @@ Output: `annotations/main/main_vMA.tsv` (80 rows: 61 C, 19 I), `annotations/main
 | 0x39619 | SET-menu row attributes `byte[3]`. |
 | 0x39A92-0x39B00 | Words: mem_step loop guard, mem/PMG read index, scope pick X, supply ADC accumulator, TOT timer, beep 0x32 timer, power-hold timer, scope saved channel. |
 
-Peripherals (RX65N-group names, matching the existing tables): SYSTEM_MDMONR (0x80000), S12AD_ADSHCR (0x89066), S12AD1_ADSAMPR/ADSAM (0x89163/0x8916E: the documented unlock-3 / SAM=1 / lock-2 sequence with MSTPA16 released), MTU_TSTRA (0xC1280) and MTU8 TCR/TMDR1/TIORH/TIORL/TCR2/TCNT/TGRB (0xC1600-0xC1610). `periph_c1xxx_init` is really **MTU8 init**: TGRB=0x0B, clear on TGRB, toggle MTIOC8B (PD4 via PORTD.PMR bit4). `rf_commit_tune_sched_rx` starts it (CST8 = TSTRA bit3) on TX and stops it on RX, so MAIN outputs a PCLK/24 square wave during TX. Suggest renaming `periph_c1xxx_init` to `mtu8_init`.
+Peripherals (RX65N-group names, matching the existing tables): SYSTEM_MDMONR (0x80000), S12AD_ADSHCR (0x89066), S12AD1_ADSAMPR/ADSAM (0x89163/0x8916E: the documented unlock-3 / SAM=1 / lock-2 sequence with MSTPA16 released), MTU_TSTRA (0xC1280) and MTU8 TCR/TMDR1/TIORH/TIORL/TCR2/TCNT/TGRB (0xC1600-0xC1610). `mtu8_clkout_init` is really **MTU8 init**: TGRB=0x0B, clear on TGRB, toggle MTIOC8B (PD4 via PORTD.PMR bit4). `rf_commit_tune_sched_rx` starts it (CST8 = TSTRA bit3) on TX and stops it on RX, so MAIN outputs a PCLK/24 square wave during TX. Suggest renaming `mtu8_clkout_init` to `mtu8_init`.
 
 ## Not named (and why)
 

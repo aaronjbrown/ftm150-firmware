@@ -119,8 +119,7 @@ Path construction (`FUN_ffe68d8d` and the others): `"I:\"` (`FFE8FCA5`) + dir + 
 Acknowledgement to MAIN: on success the handler sets `[0xEF4A]=1`, or `[0xEF49]=1` when data is returned. The next
 SUB→MAIN frame (`FUN_ffe41051`) then echoes the request id (`EB30`) at frame offset 0x4E. Read data is sent as 64-byte
 pieces of ASCII hex at offset 0x52 (`ffe415e9..`), with count, block and total at 0x4F/0x50/0x51. **C**
-On failure the id is **not** echoed, so MAIN times out (100 ticks, `FUN_fffacaf4`). **C** (`FUN_ffe68d8d` sets `EF4A` only
-when the status is 0). The handlers also fill a "reply" block at `0xE3FC` (`[0x90+len][1][[0xE410]][status]`), but
+On failure the handler does not set `EF4A`, but the result byte `0x9641` gets bit `0x40`, and `link_build_reply` echoes the id with it. MAIN aborts on that bit at once (`link_sm_poll` MAIN fffabf44); it does not wait for its timeout. **C** (open_OM.md). The handlers also fill a "reply" block at `0xE3FC` (`[0x90+len][1][[0xE410]][status]`), but
 `FUN_ffe69f51` clears it after every job and no reader of it was found. It is probably vestigial. **I**
 
 ### Op dispatch in `FUN_ffe688b4` (per slot) **C**
@@ -289,7 +288,7 @@ names are case-insensitive. **C**
 |---|---|---|
 | `ffe68b16` in `FUN_ffe688b4` | op **0x73** (type 0) | No. MAIN sends op 0x73 only from SD FORMAT (`fffb40ca`, review) |
 | `ffe6b43c` in `FUN_ffe6b412` (sd_task) | `[0xE1E2]` (card mounted) differs from `[0x963C]` and is 1. This is the mount edge set by `FUN_ffe610da` when the card is present but not mounted: power-up or card insertion | Only on the next power-up or card insertion |
-| `ffe6b534` in `FUN_ffe6b412` | `[0x9239]==3` | **Never.** The only writes of `[0x9239]` are `#4` (`ffe688a5`, `FUN_ffe6861a`) and `#0` (sd_task). This branch is dead code |
+| `ffe6b534` in `FUN_ffe6b412` | `[0x9239]==3` | **Never.** The only live writes of `[0x9239]` are `#4` (`ffe688a5`, `FUN_ffe6861a`) and `#0` (sd_task); `#3` is written only by `sd_request_reindex` `ffe66668`, which nothing calls. This branch is dead code |
 
 The write path never reaches the index rebuild. That path is op 5 → `FUN_ffe68d8d` → `FUN_ffe6b916` (fopen/fwrite), op 6 (fwrite) and op 0x11 (fclose).
 `FUN_ffe688b4` calls only `ffe68d8d` for these ops, then `ffe69ad9`/`ffe69f51`, and neither of those calls `ffe6667b`. **C**
@@ -303,7 +302,7 @@ written while SUB's clock (`0x5A214`) is unset may get a pre-2000 date and then 
 ## 10. Block device driver (SD card below the FS)
 
 **Interface: native SD host interface (SDHI) at `0x8AC00`, 4-bit bus, with DMAC channel 3. It does not use SPI, and there is no software CRC (the SDHI
-checks CRC7/CRC16 in hardware; no CRC polynomial constants appear in SUB).** **C**. The peripheral layout (SDHI at 0x8AC00, SDRST 0x8ADC0, SDDMAEN 0x8ADB0,
+checks CRC7/CRC16 in hardware; the only CRC in SUB, a CRC-16 0x1021 table at FFE2F354, is used by uncalled code alone, see open_G1.md).** **C**. The peripheral layout (SDHI at 0x8AC00, SDRST 0x8ADC0, SDDMAEN 0x8ADB0,
 DMAC3 at 0x820C0, DMRSR3 0x8740C, GROUPBL1 = vector 111) matches the RX64M/RX65N family, not RX62T. **I** (register map from the Renesas manuals; usage **C**)
 
 Layers (top to bottom):
@@ -316,7 +315,7 @@ Layers (top to bottom):
    (`ffe62fd6`), 9 = card present (`ffe62ce1`). Read and write need vol+0x58 bit 6 (card inserted). They add the partition LBA from vol+0x30 and retry up to 3×. **C**
 3. **SD protocol layer** (`ffe61484`–`ffe62dc9`):
    - Mount (`ffe62e74`) runs `sd_card_identify` (`ffe6299e`): CMD0 (`ffe61484`), then CMD8 arg 0x1AA, CMD5 probe and
-     CMD55+ACMD41 arg 0x40FF8000 (`ffe61654`). For v1 cards or MMC it falls back to ACMD41 0x00FF8000 or CMD1 (`ffe614da`). Then CMD2 (`ffe618f4`, CID →
+     CMD55+ACMD41 arg 0x41000000 + OCR bits (`ffe61654`). For v1 cards or MMC it falls back to ACMD41 0x00FF8000 or CMD1 (`ffe614da`). Then CMD2 (`ffe618f4`, CID →
      card+0x211) and CMD3 (`ffe61963`, RCA → card+0x2AA).
    - Next come CMD9 (CSD → +0x201) and CMD10 (`ffe62ad0`), CMD7+CMD16 (`ffe62b38`), ACMD51 SCR (`ffe61f5f`), ACMD6 bus width (`ffe6212b`), the CMD6
      high-speed switch (`ffe622e4`/`ffe628be`) and ACMD13 (`ffe621c6`).

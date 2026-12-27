@@ -10,12 +10,13 @@
 Steps, in order:
   verify     check the SHA-256 of each .SFL in --firmware against firmware.lock
   decode     decode each .SFL into <work>/images with yaesu-sfl (skipped when the image is already there and verified)
-  import     pass 1: import (RX Raw Binary loader, with its RAM/PERIPH blocks), seed script, auto-analysis
+  import     pass 1: import (RX Raw Binary loader, with its RAM/PERIPH blocks), seed scripts, auto-analysis
              (including RX Platform Setup), RxFixSignatures
   analyse2   pass 2: RxOrphanFunctions, RxFixSignatures (both from the extension)
   functions  fix-up scripts from firmware.lock, then FTM150ApplyFunctions with annotations/<prog>/functions.tsv
   types      FTM150ApplyTypes, once per type spec, in annotations/apply-order.toml order
   names      FTM150ApplyNames with every name table, in apply-order.toml order
+             then FTM150SetVolatile on the interrupt-driven wait variables listed in firmware.lock
   check      FTM150CheckTypes (read-only) against annotations/<prog>/
   export     FTM150ExportBundle into <work>/bundle/<prog> and FTM150ExportState into <work>/state/<prog>_state.tsv
              (both read-only)
@@ -285,6 +286,8 @@ def step_command(cfg: dict, work: Path, prog: str, step: str, ghidra: Launcher,
                       "-loader-baseAddr", c["base"], *c.get("loader_args", []), "-processor", c["language"], *sp]
         for s in c["seed"]:
             cmd += ["-preScript", s]
+        if c.get("seed_entries"):
+            cmd += ["-preScript", "FTM150SeedCode.java", home_spelled(REPO / c["seed_entries"])]
         return cmd + _post("RxFixSignatures.java")
     if step == "analyse2":
         return head + proc + _post("RxOrphanFunctions.java") + _post("RxFixSignatures.java")
@@ -299,7 +302,8 @@ def step_command(cfg: dict, work: Path, prog: str, step: str, ghidra: Launcher,
             cmd += _post("FTM150ApplyTypes.java", spec)
         return cmd
     if step == "names":
-        return head + proc + _post("FTM150ApplyNames.java", *c["names"])
+        return (head + proc + _post("FTM150ApplyNames.java", *c["names"])
+                + _post("FTM150SetVolatile.java", *c["volatile"]))
     if step == "check":
         return head + proc + ["-readOnly"] + _post("FTM150CheckTypes.java", ANNOTATIONS / prog)
     if step == "export":

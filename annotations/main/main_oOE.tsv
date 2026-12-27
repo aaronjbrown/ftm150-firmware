@@ -1,0 +1,4 @@
+program	address	kind	name	type	confidence	comment
+main	fff8f9d6	local	no_used_channel_power_off		C	mode_a/b (0x39812/0x39822) = 0 (VFO), dirty bit, pwr_off_sequence: reached only when the "next used channel" search has wrapped 0-1098 back to its start without finding a used channel
+main	fffa476b	local	scan_no_match_power_off		C	mode_a/b (0x39812/0x39822) = 0 (VFO), dirty bit, pwr_off_sequence: upward memory-scan step tried 2000 channels (g_mem_step_count 0x39A92 > 1999) without an eligible one
+main	fff926a4	local	sub_link_lost_power_off		C	pwr_off_sequence: no complete SCI6 frame since the last check (0x39798.5 = 0, checked at 10 Hz) and P33 low for 400 x 12.5 ms = 5 s (g_pwr_hold_timer 0x39AFE = 0)

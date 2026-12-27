@@ -2,167 +2,167 @@ program	address	kind	name	type	confidence	comment
 # topic main_rA: range fff86718..fff8ffff (VFO/frequency, PLL, RF path, band tasks, TX, tone squelch, band scope, memory search, audio routing)
 main	fff86718	func	crt_dtbl_init_data		C	Not code: 4 data bytes copied by startup_init_sections DTBL (fff862dc) to 0x040C (heap pointer seed). Disasm is BRA self
 main	fff8671c	func	crt_sbrk	int crt_sbrk(int size)	C	CC-RX sbrk: if [0x40C]+size <= 0x404 limit returns old [0x40C] and advances it, else -1
-main	fff8674c	func	vfo_calc_dial_step		I	Sets dial step increment 0x38777/0x38779 (BCD) from step multiplier [0x3944B]; special cases for band flags 0x30503 bit2/bit4, else vfo_step_lookup
+main	fff8674c	func	vfo_calc_dial_step		C	Step 0x38777..79: 0x30503.2 -> 5*min(mult,8) MHz; 0x30503.4 -> min(mult,8) MHz and g_step_blink_hold_timer=0x10; else vfo_step_lookup (mult = [0x3944b])
 main	fff867c6	func	vfo_calc_step_single		C	[0x3944B]=1 (no acceleration) then vfo_step_lookup
-main	fff867d3	func	vfo_step_lookup		I	Step index (0x304fc low nibble, auto step via vfo_auto_step_lookup when 0x39835.3) -> ROM table fff8024e[step*0x20+(mult-1)*2] -> step increment 0x38777/0x38779
-main	fff868a0	func	vfo_auto_step_lookup		I	Auto-step: picks ROM band-plan table (fff80104..fff80214) by region [g_state_block]&0xF and 100MHz digit, walks entries with freq_bcd_cmp, returns step code
+main	fff867d3	func	vfo_step_lookup		C	Step code (rec low nibble, or vfo_auto_step_lookup when 0x39835.3) -> ROM fff8024e[step*0x20+(min(mult,16)-1)*2]: byte0 high nibble -> 0x38777 (sub-10 kHz), low nibble -> 0x38778 (MHz), byte1 -> 0x38779 (100/10 kHz)
+main	fff868a0	func	vfo_auto_step_lookup		C	AUTO STEP: walks a ROM band-plan table picked by region (g_state_block.region & 0xF: >=13, 1-2, 0/3-10, 11-12; tables fff80104..fff80214) and 100 MHz digit with freq_bcd_cmp and returns the step code; on an equal edge with the dial going up the next entry is used
 main	fff86abd	func	freq_bcd_cmp	int freq_bcd_cmp(uchar *a, uchar *b)	C	Compares 3-byte BCD freqs (byte0 low nibble=100MHz, byte1, byte2, then byte0 high nibble): returns 0 a>b, 1 equal, 2 a<b (decompiler shows empty body)
-main	fff86b30	func	vfo_save_record_cur		I	ee_write_vfo_record, marking bit (1<<vfo_band) in 0x30572[band] first when 0x39834.2 is set
+main	fff86b30	func	vfo_save_record_cur		C	Writes the VFO record; while scanning (0x39834.2) only once per VFO band, tracked in vfo_saved_mask 0x30572 (bit = VFO band)
 main	fff86b8a	func	freq_get_vfo_band		C	Returns VFO band index from current BCD freq: 0 <137 MHz (air), 1 137-174, 2 174-400, 3 >=400 (4xx and above)
 main	fff86c7b	func	vfo_save_prev_freq		C	Copies current freq 0x304f9..fb to 0x30590..92 and band index 0x30500 -> 0x30501
-main	fff86ce2	func	vfo_classify_freq_jump		I	Compares new freq with saved previous (0x30590) and sets 0x30502 = 0..3 (size of jump) or 4; 0x30502 later indexes PLL settle-time table fff80753/fff8074d
-main	fff86eca	func	vfo_set_freq_from_entry		I	Builds BCD freq from direct-entry digits 0x386ed..0x386f2 (sub-kHz via fff8021c), sets band index, loads record flags
+main	fff86ce2	func	vfo_classify_freq_jump		C	Compares new freq with the saved previous (0x30590, overwritten with the difference) and sets rf_hw_state 0x30502: 0 <100 kHz, 1 <200 kHz, 2 <10 MHz, 3 >=10 MHz, 4 other VFO band or 100 MHz digit. Indexes period tables fff8074d (PMG/scope only) and fff80753
+main	fff86eca	func	vfo_set_freq_from_entry		C	Builds the BCD freq from entry digits 0x386ed..0x386f2 (sub-10 kHz code from (d4*10 mod 50)+d5 via ROM fff8021c), sets the VFO band index and loads the record's flags
 main	fff86fc1	func	band_load_cur_record		C	band_get_cur_rec_ptr then copies record fields into band state 0x304f8+band (flags masked per mode/WX/0x30503.7)
 main	fff8701c	func	band_load_rec_flags_clear		C	band_load_rec_fields(0)
 main	fff87034	func	band_load_rec_flags_vfo		C	band_load_rec_fields(rec[1] & 0x7B)
 main	fff87050	func	band_load_rec_flags_mem		C	band_load_rec_fields(rec[1] & 0x7F, &0x7D if bit2)
 main	fff8706f	func	band_load_rec_fields	void band_load_rec_fields(byte flags)	C	Stores flags in 0x304f8[band], freq rec[2..4] (unless 0x39798.2), step/mode rec[5], then band_load_rec_tone
 main	fff870d9	func	band_load_rec_tone		C	Copies rec[9..11] (tone fields) to 0x304fd..ff, sets band index and tone-mode word 0x30506 from ROM fff853e6[rec5>>4]
-main	fff871ad	func	txrx_apply_rpt_offset	void txrx_apply_rpt_offset(char keep_mode)	I	Applies repeater shift (rec +0xC offset, flags bit0 dir/bit1 on) or odd-split freq rec[6..8] to current freq; swaps tone mode 0x2040<->0x4020 (reverse) when arg 0
+main	fff871ad	func	txrx_apply_rpt_offset	void txrx_apply_rpt_offset(char keep_mode)	C	Reloads the record, then: split (MODE_SPLIT) -> freq = rec tx_freq; shift on (0x304f8.1) -> add (bit0 = 1) or subtract the rec +0xC offset. arg 0 also swaps sql mode 0x2040<->0x4020 (RX and TX roles); arg != 0 leaves it
 main	fff873ae	func	vfo_step_freq		C	Adds/subtracts dial step 0x38777/0x38779 (BCD, fff96b01 add / fff96b65 sub) to current freq; direction 0x3979f.3
-main	fff875bc	func	vfo_align_to_step		I	Rounds current freq to the grid of the step code (tables fff8039e/fff803ee/fff8043e/fff8048e)
-main	fff87998	func	vfo_fix_subkhz_digit		I	Normalises 0x304f9 high nibble (sub-10kHz part) via ROM fff80513/fff8057e tables, by VFO band
-main	fff87a49	func	freq_entry_fix_subkhz		I	Same as vfo_fix_subkhz_digit on the entry buffer 0x38985..0x38988
-main	fff87aba	func	vfo_fix_174mhz_edge		I	If band index 2 and freq exactly 174.000, sets byte 0x304f9=0x81 (174.000+offset code)
-main	fff87b14	func	freq_entry_validate_step		I	Direct entry: forces last digits (0x386f1/f2) to the VFO slot step (g_vfo_recs_a/b[+5]&0xF), returns 1 if accepted
-main	fff87c9e	func	ars_auto_shift_lookup		I	ARS: looks up current freq in region repeater-subband table fff805e2 (6-byte entries) and sets shift on/dir (0x304f8 bit1/bit0) and offset rec+0xC
-main	fff88189	func	mode_auto_am_if_enabled		I	If 0x39835.4 (auto mode) -> mode_auto_am_select
-main	fff881a7	func	mode_auto_am_select		I	Sets 0x304f8 bit4 (AM) for 108-137, 300-336 and region-dependent 222-250 MHz ranges, else clears it
+main	fff875bc	func	vfo_align_to_step		C	Snaps the freq to the step grid. The 10/12.5/20/25/50/100 kHz grids are used only when AUTO STEP 0x39835.3 is on; otherwise only the sub-10 kHz code is made valid (tables fff8039e, fff8048e)
+main	fff87998	func	vfo_fix_subkhz_digit		C	Replaces 0x304f9's high nibble (sub-10 kHz code) by a value valid for the 10 kHz digit, from ROM fff8052e (VFO band 0, AIR 8.33 kHz) or fff8057e (other bands)
+main	fff87a49	func	freq_entry_fix_subkhz		C	Same as vfo_fix_subkhz_digit (tables fff8052e/fff8057e) on the entry buffer 0x38985..0x38988
+main	fff87aba	func	vfo_fix_174mhz_edge		C	VFO band 2 (174-400) and freq exactly 174.000 MHz: sets 0x304f9=0x81, i.e. 174.005 MHz (sub-10 kHz code 8 = +5 kHz), so the band never sits on the 174.000 edge
+main	fff87b14	func	freq_entry_validate_step		C	Direct entry with >=4 digits: from the step of the VFO slot chosen by the typed MHz, fills in the last digits 0x386f1/f2 and returns 1 when the entry is complete: after 4 digits for step 100 kHz, after 5 for 10/12.5/20/25/50 kHz (table fff805ce), after 6 always; else 0 = more digits needed
+main	fff87c9e	func	ars_auto_shift_lookup		C	If RPT ARS 0x39836.2 is on, VFO mode, not PC mode and not split: looks the freq up in the region's sub-band list in fff805e2 (6-byte entries) and sets shift on/dir (0x304f8.1/.0) and offset rec+0xC; no match clears the shift. Region >=13 also sets TONE ENC with index 8 (88.5 Hz)
+main	fff88189	func	mode_auto_am_if_enabled		C	If AUTO RX MODE flag 0x39835.4 is set -> mode_auto_am_select, else no change
+main	fff881a7	func	mode_auto_am_select		C	Clears NARROW, then sets AM (0x304f8.4) for 108-136.99 MHz, 300-335.99 (regions 1, 2, >=11; 300-319.99 elsewhere) and 222-250.39 (region >=13 only); clears AM otherwise
 main	fff8837f	func	band_store_cur_record		C	Unless 0x304f8.3, writes band state 0x304f8..ff back into the current record (rec[1..5], rec[9..11])
 main	fff8842c	func	vfo_set_band_idx	void vfo_set_band_idx(byte idx)	C	g_vfo_band_a[band] = idx
-main	fff88443	func	vfo_freq_invalid_cur		I	Returns 1 if band index 0x30500==4 else vfo_freq_out_of_range
-main	fff884ba	func	tx_freq_out_of_band		I	Band index 1 or 3 -> vfo_freq_out_of_range, else 1 (TX not allowed outside 144/430 bands); used by tx_start
-main	fff88517	func	vfo_freq_out_of_range		I	Compares freq with band limits (ROM fff82390/fff823ff via freq_bcd_cmp) and checks BCD digits <10; returns 1 if invalid
-main	fff88615	func	vfo_load_band_limits		I	Loads lower/upper band edges 0x30564..69 from ROM fff823ff/fff82390 by region and band index; PMS -> pms_load_limits_from_mem
-main	fff88740	func	pms_load_limits_from_mem		I	For PMS channels (index >= 999): reads the L/U memory pair (EE 0x800+16*ch via ee_xfer8) and uses their freqs as band limits 0x30564..69
-main	fff888cc	func	pms_check_pair_valid		I	Same pair check as pms_load_limits_from_mem without storing; returns 0 if valid pair
-main	fff889b8	func	band_eval_rx_inhibit		I	Sets/clears 0x30503 bit1 (band receive inhibited, e.g. both bands on conflicting VFO bands); bit1 makes rf_commit_tune_sched_rx park the band task in state 2
+main	fff88443	func	vfo_freq_invalid_cur	bool vfo_freq_invalid_cur(void)	C	VFO band 4 returns 1; else vfo_freq_out_of_range with vfo_band*3+0x60 (RX band edges) if region bit 4 is set, or the region's TX window if it is clear
+main	fff884ba	func	tx_freq_out_of_band	bool tx_freq_out_of_band(void)	C	VFO band 1 or 3 -> vfo_freq_out_of_range((region & 0xF)*3, +0x30 for band 3), i.e. the TX window of the region nibble; any other band returns 1. Region bit 4 not tested. Only caller: tx_start
+main	fff88517	func	vfo_freq_out_of_range		C	Arg = byte offset (entry * 3) into both band LUTs (ROM fff82390 upper / fff823ff lower). Returns 1 if the working freq is above upper, below lower (edges are inside) or has a BCD digit > 9
+main	fff88615	func	vfo_load_band_limits		C	Loads the band edges of the selected band, lim_hi from fff82390 and lim_lo from fff823ff: byte index (region&0xF)*3, +0x30 for band 430, or 0x60+band*3 when region bit4 is set (fff88643-fff8867a); WX mode uses band 144. In memory mode it clears PMS_LIMITS and, if MEM_RECALL was set and PMG is off, calls pms_load_limits_from_mem
+main	fff88740	func	pms_load_limits_from_mem		C	PMS (channel >= 999): reads the partner channel (odd +1, even -1); if used, same VFO band and lo < hi, stores both freqs as limits 0x30564..69, sets 0x39836 bits 3,4 and returns 0; otherwise clears both bits and returns 1
+main	fff888cc	func	pms_check_pair_valid		C	Same partner-channel check as pms_load_limits_from_mem (code differs only by the missing stores to 0x30564..69 and 0x39836); returns 0 for a valid pair
+main	fff889b8	func	band_eval_rx_inhibit		C	Sets/clears 0x30503.1 (RX inhibit) of the current band: set if memory mode on an empty channel (0x30503.6, no PMG), or for the non-main band when SPECIAL mode (0x397cc.2), SUB BAND (0x39849.3), or the other band transmits in the same V/U group. On release sets rf_hw_state=5
 main	fff88b26	func	vfo_band_prev		C	Saves VFO record, steps band index down skipping g_band_skip_a bits, vfo_band_select
 main	fff88b7c	func	vfo_band_next		C	Saves VFO record, steps band index up skipping g_band_skip_a bits, vfo_band_select
 main	fff88be1	func	vfo_band_select	int vfo_band_select(byte idx)	C	Sets band index, reads VFO/home record, name and layout from EE, loads record and band limits
 main	fff88c12	func	vfo_band_has_prev		C	Returns 0 if a lower non-skipped VFO band exists, else 1
 main	fff88c56	func	vfo_band_has_next		C	Returns 0 if a higher non-skipped VFO band exists, else 1
-main	fff88c9b	func	vfo_dial_step_single		I	Dial step without acceleration (vfo_calc_step_single) then vfo_dial_step_apply
-main	fff88ccf	func	vfo_dial_step_accel		I	Dial step with acceleration (vfo_calc_dial_step) then vfo_dial_step_apply
-main	fff88d03	func	vfo_dial_step_apply		I	vfo_step_freq, wraps at band limits to next/prev band (or PMS limits), ARS, store record, retune (rf_retune_current)
-main	fff88fba	func	mem_recall_band_mem_apply		I	Reads band memory record/name/layout from EE and retunes
-main	fff89000	func	mem_recall_cur_apply		I	ee_read_mem_record_cur then retunes
-main	fff8903a	func	wx_step_channel		I	Steps WX/special channel index 0x39817[band] 0..9 up/down, skipping bits of 0x3981E/F (wx_ch_is_skipped), then wx_apply_channel
-main	fff890c0	func	wx_select_or_next		I	If current WX index is skipped -> wx_step_channel, else wx_apply_channel
-main	fff890ed	func	wx_apply_channel		I	fffa635d (load WX channel) then reload record and retune
-main	fff89106	func	band_validate_and_init		I	Boot/reset: PORTB.7 check, PA2 + gain fff95dba(EE block2[0x30/0x31]); for each band reloads ROM default VFO record (fff85be0) while invalid; pll write R0
-main	fff89275	func	txrx_rx_restore_both		I	For both bands: clears TX flag 0x304f8.7, undoes shift, validates freq and retunes (back to RX)
-main	fff89319	func	txrx_tx_end_restore		I	Current band back to RX (clears 0x304f8.7, undoes shift), retunes the other band if inhibited; called from fffa22bc (TX off path)
-main	fff89409	func	band_retune_cur		I	Save prev freq, reload record, classify jump, band_retune_if_valid
-main	fff89454	func	band_retune_cur_shift		I	As band_retune_cur, re-applying repeater shift if 0x304f8.3
+main	fff88c9b	func	vfo_dial_step_single		C	Dial step without acceleration: reload record without REVERSE, vfo_calc_step_single, vfo_dial_step_apply
+main	fff88ccf	func	vfo_dial_step_accel		C	Dial step with acceleration: reload record without REVERSE, vfo_calc_dial_step, vfo_dial_step_apply (twin: vfo_dial_step_single)
+main	fff88d03	func	vfo_dial_step_apply		C	vfo_step_freq; at a scan/PMS/scope limit wraps to the opposite limit, else moves to the next/previous VFO band and enters at its edge; then ARS, auto mode, store record, rf_retune_current (store and retune skipped while 0x397c2.3)
+main	fff88fba	func	mem_recall_band_mem_apply		C	Save prev freq, ee_read_band_mem_record/name/layout, load it, clear TX and REVERSE flags, classify jump, RX-inhibit eval, rf_retune_current
+main	fff89000	func	mem_recall_cur_apply		C	ee_read_mem_record_cur, load it, clear TX and REVERSE flags, classify jump, RX-inhibit eval, rf_retune_current (used by scope_sweep_step; no name/layout read)
+main	fff8903a	func	wx_step_channel		C	Steps WX channel index 0x39817[band] 0..9 by dial direction. While scanning (0x39834.2) it wraps 9<->0 and skips channels with their skip bit (wx_ch_is_skipped, 0x3981e/f); otherwise it stops at 0/9 and ignores skips. Then wx_apply_channel
+main	fff890c0	func	wx_select_or_next		C	If the current WX channel is skip-marked (wx_ch_is_skipped) -> wx_step_channel, else wx_apply_channel
+main	fff890ed	func	wx_apply_channel		C	wx_load_channel (fffa635d), save prev freq, reload record, classify jump, rf_retune_current, state dirty
+main	fff89106	func	band_validate_and_init		C	PB7 high: clears memlist bit7 and audio_cfg bit7 if memlist bit7 was set; low: sets DSF_BAND_INIT. PA2 and dac8_set_ch4 (g_ee_block2[0x31]/[0x30]) by MEML_ATT_B. Then reloads the ROM default VFO record (fff85be0) until the freq is valid (region >=13: tone index 8), pll_write_reg(0,0x2003), band_retune_commit
+main	fff89275	func	txrx_rx_restore_both		C	Both bands back to RX: PE4 select, idle ticks, reload the record (the shift is applied only if MODE_REVERSE 0x304f8.3), clear TX flag bit7, fix digits, store, limits, inhibit eval, rf_retune_current, rf_hw_state=5. An invalid band A is skipped silently; an invalid band B -> vfo_reject_invalid
+main	fff89319	func	txrx_tx_end_restore		C	TX end, current band: reload record (shift applied only if MODE_REVERSE), rf_hw_state=5, clear TX flag. If the other band was inhibited, re-evaluates and retunes it; else 0x39511=5 when SUB BAND MUTE (0x3983b.0). Then band_retune_if_valid. Called from fffa22bc
+main	fff89409	func	band_retune_cur		C	Select band, save previous freq, reload current record, clear MODE_REVERSE (0x304f8.3) before vfo_classify_freq_jump and TX_ACTIVE (bit7) after it, then band_retune_if_valid. 48 call sites
+main	fff89454	func	band_retune_cur_shift		C	As band_retune_cur but keeps MODE_REVERSE: if 0x304f8.3 is set the repeater shift is applied (txrx_apply_rpt_offset(0)) before the jump is classified
 main	fff8949d	func	band_retune_if_valid		C	vfo_freq_invalid_cur ? vfo_reject_invalid : band_retune_commit
-main	fff894ab	func	band_retune_commit		I	Fix freq digits, store record, rx-inhibit eval, rf_retune_current, reset timers 0x30570/0x3056b
-main	fff894f7	func	vfo_freq_entry_commit		I	Commits direct-entry freq; in PC-control mode (0x397cc.4) takes tone/step/mode from g_sci1_rx_pkt[5..8]; checks skip/limits, saves VFO record, retunes
-main	fff896f9	func	vfo_freq_entry_commit_b		I	Simpler direct-entry commit (skip mask, limits, save VFO record, retune); returns 1 on reject
-main	fff8979b	func	vfo_freq_entry_commit_lim		I	Direct-entry commit only if freq within band limits (freq_bcd_cmp), else restore and beep 0x0d
-main	fff8988e	func	band_retune_rf_only		I	Reload record, ARS/AM, store, rf_path_update_flagged (no PLL settle reset)
-main	fff898dc	func	band_retune_rf_only_fix		I	As band_retune_rf_only with digit fixing and rx-inhibit eval
+main	fff894ab	func	band_retune_commit		C	Fix freq digits, store record, RX-inhibit eval, rf_retune_current; when rf_hw_state was 5 also rx_timer 0x30570=0x18 and settle count 0x3056b=4; clears 0x393cb.0 (TX refused)
+main	fff894f7	func	vfo_freq_entry_commit		C	Commits a direct-entry freq. PC mode (0x397cc.4): g_sci1_rx_pkt[5] = TX power (0/1 low, 2 med, else high), [6] = SQL type (0 off, 1 enc, 2 TSQL, >=3 DCS), [7] = CTCSS index if <0x32 else DCS index+0x32, [8] = mode (2 narrow, >=3 AM). Otherwise rejects band-skipped bands; saves and retunes
+main	fff896f9	func	vfo_freq_entry_commit_b		C	Direct-entry commit without the PC-mode path: rejects (returns 1) for a skipped VFO band, out-of-range freq or MEM_RECALL state; else saves the VFO record and retunes
+main	fff8979b	func	vfo_freq_entry_commit_lim		C	Direct-entry commit only if lim_lo <= freq <= lim_hi (0x30564/0x30567): fix digits, ARS, store, retune, return 0; else reload the old record, beep 0x0d, return 1
+main	fff8988e	func	band_retune_keep_tone		C	Reload record, auto AM (no ARS), store, rf_path_update_flagged -> rf_path_select -> pll_tune. The PLL IS retuned; unlike rf_retune_current the tone decoder is not reset (0x39793.7/.6 set). Only caller menu_rx_mode_change fffb23c8
+main	fff898dc	func	band_retune_keep_tone_fix		C	As band_retune_keep_tone plus digit fixing and RX-inhibit eval. Used after menu changes (fffb1fbc TX power, fffb2a4f shift, fffb2e6d clock, fffb4d7c) and entry abort. The PLL IS retuned (rf_commit_tune_sched_rx); only the tone decoder is kept
 main	fff89930	func	vfo_reject_invalid		C	fffabc32, reload record, beep 0x0d, sets 0x393cb.0 (invalid-frequency flag)
-main	fff89966	func	tx_inhibit_reject		I	TX refused (out of band): fffabc84, beep 0x0d, restore RX, fffa23e6, sets 0x393cb.0
+main	fff89966	func	tx_inhibit_reject		C	TX refused: popup "TX PROHIBIT" (fffabc84), beep 0x0d, band_retune_keep_tone_fix, txrx_ptt_swap_cancel, clears TXM_TX_ACTIVE, sets 0x393cb.0 which txrx_ptt_event tests after tx_start
 main	fff8998a	func	tx_start_band_a		C	g_sys_flags.5=1 then tx_start
 main	fff89996	func	tx_start_band_b		C	g_sys_flags.5=0 then tx_start
-main	fff899a2	func	tx_start		I	Key-up: checks TX freq allowed, sets TX flag 0x304f8.7, 0x30502=5, applies shift, inhibits other band if needed, rf_retune_current for both, timers
+main	fff899a2	func	tx_start		C	Key-up of the current band: rejects via tx_inhibit_reject if the TX freq is out of band or WX mode; applies shift, sets TX flag 0x304f8.7 and rf_hw_state=5, inhibits the other band if in the same V/U group or SUB BAND flag, rf_retune_current. 0x397a8.5 = ext PTT (0x39795.3) is the source
 main	fff89c59	func	pll_init_regs		C	Writes LMX-style PLL default registers 0x3C..0x09 (pll_write_reg) then pll_tune_current_band
-main	fff89d46	func	pll_lookup_spur_flags		I	Looks up current freq in ROM spur tables (fff8369f/eb/f7 RX, fff832ef/fff8338b TX); returns flag byte (bit0 IF chip reg34, bits1-3 VCO/table select)
-main	fff89e71	func	pll_lookup_spur_flags_alt		I	Same lookup for the alternate PLL mapping (tables fff838c3/4f/5b; hard-coded exceptions when 0x3984d.3); result drives PORT9.0
+main	fff89d46	func	pll_lookup_spur_flags		C	Looks up the current freq in the ROM spur tables (RX fff8369f/eb/f7, TX fff832ef/fff8338b); returns the flag byte: bit0 = use the 45.9 MHz reference (ADC GPIO1), bits 1-3 = R5/R6/reference table set (pll_tune_current_band fff8a2d1, tx_set_deviation fff8debc). Spur avoidance fits the data: three RX ranges are centred on 112.6, 168.9 and 225.2 MHz and TX 168.4-169.4 on 168.9 MHz, i.e. 2x, 3x and 4x the normal 56.3 MHz reference
+main	fff89e71	func	pll_lookup_spur_flags_alt		C	Spur lookup for PLL 1 (caller pll_tune_current_band fff8a2b9 when g_sys_flags.5 XOR 0x39796.3 = 1): tables fff838c3/4f/5b, returns flag bit0. While the scope is active (0x3984D.3) it returns 1 except for a fixed list of 4xx and 1xx frequencies. Result drives P90 (1 = 45.9 MHz reference for PLL 1)
 main	fff8a027	func	pll_classify_freq_range	void pll_classify_freq_range(uint freq_10hz)	C	Classifies PLL freq into range 0..12 (thresholds 134.3M..860M in 10 Hz units) -> 0x3973f
-main	fff8a0db	func	pll_calc_out_div		I	0x39af0 (PLL R8 value) = 2 for freqs above ~500 MHz RX, else 4
-main	fff8a130	func	pll_calc_vco_regs		I	Selects PLL R6/R5 values 0x39af2/0x39af4 from ROM tables fff853fe..fff8551c by range 0x3973f and spur flags
+main	fff8a0db	func	pll_calc_tx_pwr		C	LMX2571 R8 OUTBUF_TX_PWR value in 0x39af0: 2 in RX from 550 MHz up, else 4 (an output power, not a divider)
+main	fff8a130	func	pll_calc_div_regs		C	Selects the LMX2571 divider registers R6 and R5 (0x39af2/0x39af4) by range 0x3973f: default set fff853fe/fff85418, always for PLL 1; for PLL 0 the set of g_pll_spur_flags bit5, bit4 or bit3, with separate _adj tables when 0x397be.1 is set. R5/R6 hold the output dividers, multiplier and pre/post dividers (open_OG.md), not VCO settings, hence the rename from pll_calc_vco_regs
 main	fff8a25b	func	pll_tune_current_band		C	Converts BCD freq to 10 Hz units, adds/subtracts IF offset (ROM fff8592c) when RX, computes integer (R4|0x3000) and 24-bit fraction (R1/R2) against ROM ref tables fff85934.., writes R0x23,R8..R1,R0=0x203 via pll_write_reg
 main	fff8a6c2	func	pll_cal_band_a		C	g_sys_flags.5=1; pll_write_reg(0,3)
 main	fff8a6d2	func	pll_cal_band_b		C	g_sys_flags.5=0; pll_write_reg(0,3)
-main	fff8a6e2	func	pll_write_reg	void pll_write_reg(byte reg, ushort val)	C	Bit-bangs a 24-bit word (7-bit reg after a 0 bit, then 16 data bits, MSB first) on PA1 data / P67 clock; latch P01 (one PLL) or PE1 (other) chosen by g_sys_flags.5 XOR 0x39796.3. Register layout matches TI LMX2571 (INFERRED)
-main	fff8af36	func	ifc_init_regs		C	Writes init sequence to the IF/baseband chip via fff9a8b3 (regs 0,1,4,5,6,0x12..0x52; reg 0x1A from ROM fff806ba[EE block2[0x2F]&0xF]); called from sys_init_and_run
-main	fff8b027	func	ifc_set_reg34_spur		C	fff9a8b3(0x34,0x0D) (spur-avoid setting, 0x397be.1 set)
-main	fff8b031	func	ifc_set_reg34_normal		C	fff9a8b3(0x34,0x0C)
-main	fff8b03b	func	ifc_apply_reg1a_cal		C	Re-writes IF chip reg 0x1A from ROM fff806ba[EE block2[0x2F]&0xF] (pccmd_fc_handler adjust path)
-main	fff8b077	func	rf_set_bpf_tune_dac		I	Computes RX BPF tuning voltage from freq and EE cal g_ee_block2[0]/[3] (or [5]/[8] other path) with ROM tables fff806ca/fff806fd; sends via fff95e71(5 or 6) on change (0x38082..85 cache)
+main	fff8a6e2	func	pll_write_reg	void pll_write_reg(byte reg, ushort val)	C	Writes a TI LMX2571 register: 24 bits MSB first (0, 7-bit reg, 16 data) on PA1 data / P67 clock; g_sys_flags.5 XOR 0x39796.3 = 0 latches PE1 (PLL 0: IF 56.75 MHz and TX), = 1 latches P01 (PLL 1: IF 55.85 MHz)
+main	fff8af36	func	ifc_init_regs		C	Initialises the TLV320ADC3101 (TX audio ADC): page 0 clocks, interface, right ADC on; page 1 DC offset (reg 0x1A from fff806ba) and input IN2R; called from sys_init_and_run
+main	fff8b027	func	ifc_set_reg34_spur		C	ADC GPIO1 high: 45.9 MHz reference for PLL 0 (with 0x397be.1 set)
+main	fff8b031	func	ifc_set_reg34_normal		C	ADC GPIO1 low: 56.3 MHz reference for PLL 0
+main	fff8b03b	func	ifc_apply_reg1a_cal		C	Rewrites the ADC DC offset (page 1 reg 0x1A) from fff806ba[EE block2[0x2F]&0xF] (adj_item0_reference, pccmd_fc_set_aic_reg1a)
+main	fff8b077	func	rf_set_bpf_tune_dac		C	Front-end tune DAC, ch5 (RX1) / ch6 (RX2): ROM curve fff806ca (VHF) / fff806fd (UHF, 2 MHz steps) offset by g_ee_block2[0]/[3] (RX1) or [5]/[8] (RX2) relative to the 146/438 MHz entry. 0 on TX, inhibit and 200-399 MHz. Adjust item TUNE (fffa5a17) edits these cells; the band-pass-filter role is I
 main	fff8b2f4	func	rf_out_lines_a		C	Drives P53,P20,P22,P25,P23,P51,P50,P52,P66,PF5 from bits 15..6 of 0x3808a (RF band-switch lines)
 main	fff8b3ca	func	rf_out_lines_b		C	Drives P70,PE0,PD7,P86,P56,P27,PE7,P92,P65 from bits 1..9 of 0x3808e
 main	fff8b48c	func	rf_lines_reset		C	Clears desired/applied RF line words 0x3808a..0x38090 (from main at boot)
-main	fff8b49f	func	rf_retune_current		I	After any freq change: clears tone-decode state, disables IRQ5/7 or IRQ13/10 edge decoders, DADR0=0x5F0, fffb4d97, then rf_path_select
+main	fff8b49f	func	rf_retune_current		C	After any freq change: clears this band's tone-match state, disables the tone edge IRQs of its receiver (IER09 bits 5/2 = IRQ13/IRQ10 or IER08 bits 5/7 = IRQ5/IRQ7, by g_sys_flags.5 XOR 0x39796.3), DADR0=0x5F0, tone_setup_band (fffb4d97), then rf_path_select
 main	fff8b572	func	rf_path_update_flagged		C	Sets 0x39793 bit7 (band A) or bit6 (B) then rf_path_select
-main	fff8b58e	func	rf_path_select		C	Masks this PLL's bits in 0x3808c/0x38090, then calls ROM table fff85aa0[band idx (+5 if TX)] or rf_tx_line_update, then rf_commit_tune_sched_rx
-main	fff8b642	func	rf_path_rx_air		I	fff85aa0[0] (air band RX) -> rf_path_rx_vhf
-main	fff8b646	func	rf_path_rx_144		I	fff85aa0[1] (144 band RX) -> rf_path_rx_vhf
-main	fff8b64a	func	rf_path_rx_vhf		I	Sets VHF RX filter bit in 0x3808c (bit1 or bit6 by PLL) then rf_path_finish_rx
-main	fff8b664	func	rf_path_rx_gen_2xx		I	2xx MHz RX: filter bits in 0x3808c/d by freq <250/<275 MHz
-main	fff8b6bb	func	rf_path_rx_gen		I	fff85aa0[2] (174-400 RX): dispatch by 100 MHz digit to vhf / 2xx / uhf filters
-main	fff8b70a	func	rf_path_rx_430		I	fff85aa0[3] (UHF RX): <500 MHz -> rf_path_rx_uhf, else sets UHF bit only
-main	fff8b746	func	rf_path_rx_uhf		I	Sets UHF RX filter bit in 0x3808c (bit7 or bit3) then rf_path_finish_rx
-main	fff8b760	func	rf_path_rx_band4		I	fff85aa0[4]: <500 MHz -> rf_path_rx_uhf, 500-550 sets UHF bit
-main	fff8b7b5	func	rf_path_finish_rx		I	Sets 0x38090 bits from tone mode 0x30506 (tone idx <0x19 from settings 0x52 or rec) and AM/narrow flags 0x304f8.4/.5, then rf_tx_line_update
-main	fff8b88e	func	rf_tx_line_update		I	P00 low only when no band transmits and a band has 0x304fe.7; mirrors in 0x397c9.4; if no TX, fff95ddc(0) (TX power DAC off)
-main	fff8b8d7	func	rf_path_tx_vhf		I	fff85aa0[6] (144 TX): sets bit3 of RF line byte 0x38091 (decomp _1_1_), rf_path_tx_common
-main	fff8b8e3	func	rf_path_tx_uhf		I	fff85aa0[8] (430 TX): sets bits1-2 of RF line byte 0x38091, rf_path_tx_common
-main	fff8b8f1	func	rf_path_tx_common		I	tx_set_power_level, AM bit, P00=1, tx_mod_off, [0x39555]=100
-main	fff8b939	func	rf_commit_tune_sched_rx		I	PLL init/tune, IF chip TX regs (0x05/0x54, 0xC1280.3), applies RF lines if changed, BPF DAC, then schedules band task: state 2 if inhibited, else state 1 with settle period ROM fff8074d[0x30502]
+main	fff8b58e	func	rf_path_select		C	Masks this PLL's bits in 0x3808c/0x38090, then calls ROM table fff85aa0[band idx (+5 if TX)] or rf_clock_shift_line_update, then rf_commit_tune_sched_rx
+main	fff8b642	func	rf_path_rx_air		C	fff85aa0[0] (VFO band 0, AIR RX) -> BSR rf_path_rx_vhf's 144 entry fff8b646
+main	fff8b646	func	rf_path_rx_144		C	fff85aa0[1] (VFO band 1, 144 RX) -> rf_path_rx_vhf
+main	fff8b64a	func	rf_path_rx_vhf		C	VHF RX: sets 0x3808c high-byte bit 0x40 (RX1) or 0x02 (RX2), then rf_path_finish_rx
+main	fff8b664	func	rf_path_rx_gen_2xx		C	200-299 MHz RX, 0x3808c: <275 MHz high-byte bit 0x20 (RX1) / 0x04 (RX2), plus low-byte 0x80/0x40 below 250 MHz; >=275 MHz 0x10/0x01. Then rf_path_finish_rx
+main	fff8b6bb	func	rf_path_rx_gen		C	fff85aa0[2] (174-400 RX): 100 MHz digit 1 -> rf_path_rx_vhf, 2 -> rf_path_rx_gen_2xx, 3 -> 0x3808c high-byte bit 0x10 (RX1)/0x01 (RX2)
+main	fff8b70a	func	rf_path_rx_430		C	fff85aa0[3] (430 RX): <500 MHz -> rf_path_rx_uhf; >=500 MHz sets the UHF bit only and returns without rf_path_finish_rx (disasm fff8b72d..fff8b744)
+main	fff8b746	func	rf_path_rx_uhf		C	>=300 MHz RX: sets 0x3808c high-byte bit 0x80 (RX1) or 0x08 (RX2), then rf_path_finish_rx. That the line picks the UHF front-end is from its use by the 430 entry
+main	fff8b760	func	rf_path_rx_band4		C	fff85aa0[4] (VFO band 4): <500 MHz -> rf_path_rx_uhf, 500 MHz and up sets the UHF bit 0x80 (RX1)/0x08 (RX2) of 0x3808c
+main	fff8b7b5	func	rf_path_finish_rx		C	RX line bits in 0x38090: 0x20 (RX1) / 0x10 (RX2) when the mode is DCS, or CTCSS/pager tone index <0x19; AM 0x80/0x40; narrow FM 0x0200/0x0100. Then rf_clock_shift_line_update. RX1/RX2 from 0x397cd.5
+main	fff8b88e	func	rf_clock_shift_line_update		C	P00 = 0 only when neither band transmits and a non-inhibited band has CLOCK TYPE B (rec +0xA bit7: 0x304fe/0x3050e, menu_clock_type_change fffb2e6d), else 1; mirrored in 0x397c9.4. No TX -> dac8_set_ch1(0) (deviation DAC). P00 = 0 is the clock shift (menu 27 CLOCK TYPE, moves an internal spurious signal); the circuit is I
+main	fff8b8d7	func	rf_path_tx_vhf		C	fff85aa0[6] (band 1+5, 144 TX): bit 0x08 of RF line byte 0x38091, rf_path_tx_common
+main	fff8b8e3	func	rf_path_tx_uhf		C	fff85aa0[8] (band 3+5, 430 TX): bits 0x06 of RF line byte 0x38091, rf_path_tx_common
+main	fff8b8f1	func	rf_path_tx_common		C	TX common: sets the deviation DAC (fff8dd2f), AM bit 0x80 of 0x38091, P00=1, RF power DAC off (fff8e11e), 0x39555=100; mutes audio when 0x397a8.5
+main	fff8b939	func	rf_commit_tune_sched_rx		C	task_state 5 -> pll_init_regs, else pll_tune; TX: AIC reg 5=0x91, 0x54=0x6F (UHF)/0x75 (VHF), MTU.TSTRA.3; writes changed RF lines, PA0, tune DAC. Then band task 2 (period 0x3C) if inhibited, else task 1 with period 1, or fff8074d[rf_hw_state] only while the PMG/scope sweep runs
 main	fff8bc51	func	rf_path_nop		C	Empty handler (fff85aa0[5],[7],[9])
 main	fff8bc52	func	band0_task_idle		C	Empty band-A task (fff858fc[5])
 main	fff8bc53	func	band1_task_idle		C	Empty band-B task (fff85914[5])
-main	fff8bc54	func	band0_task_rx_poll		I	Band A task state 1 (fff858fc[1]), substate [0x404]: PLL settle, busy/squelch (fff9607b), tone decode, scan resume, band-scope sweep (RSSI adc0 -> 0x389e9[ch], peak 0x38add); -> state 0 on signal, 3 on TX
-main	fff8c2b4	func	band1_task_rx_poll		I	Band B twin of band0_task_rx_poll (fff85914[1], substate [0x408])
-main	fff8c8f7	func	scope_get_hold_value		I	Returns ROM fff85556[g_settings_blk[0x44]] (stored per scope channel in 0x39acc)
-main	fff8c913	func	band0_task_rx_busy		I	Band A task state 0 (fff858fc[0]): signal present; tone decode, bell, scope RSSI store, scan stop/resume, audio unmute, beep 0x32
-main	fff8ccb5	func	rx_a_idle_tick		I	When band A not busy: clears busy flags, counts down scope timers 0x39aba/0x39abc (settings 0x59)
-main	fff8cd95	func	rx_a_scan_hit		I	Sets scan dwell 0x30585=30 and resume timer 0x30587 from scan-resume mode 0x3981b, then rx_a_on_busy
-main	fff8cdb7	func	rx_a_on_busy		I	Band A signal handling: dual-watch/main-band swap (0x39843.6), may start TX-return or rx restore, scope timers
-main	fff8cefe	func	band1_task_rx_busy		I	Band B task state 0 (fff85914[0]), twin of band0_task_rx_busy
-main	fff8d28e	func	rx_b_idle_tick		I	Band B twin of rx_a_idle_tick
-main	fff8d36d	func	rx_b_scan_hit		I	Band B twin of rx_a_scan_hit (0x30595/0x30597, mode 0x3982b)
-main	fff8d38f	func	rx_b_on_busy		I	Band B twin of rx_a_on_busy
-main	fff8d4c8	func	band0_task_standby		I	Band A task state 2 (inhibited): audio mute, scope flag
-main	fff8d4f7	func	band1_task_standby		I	Band B task state 2
-main	fff8d526	func	band0_task_tx		I	Band A task state 3 (fff858fc[3], entered when 0x304f8.7 TX): substates [0x404] 0/1/10: speaker mute, TOT load, TX mod setup (tx_set_mod_cur), PTT/release checks (0x397a2), -> state 4
-main	fff8d64d	func	band1_task_tx		I	Band B twin of band0_task_tx (fff85914[3], substate [0x408])
-main	fff8d76e	func	band0_task_tx_end		I	Band A task state 4: tone burst / mod change by 0x3056c (7/10), mute eval, then tx_end or re-key (tx_start_band_a)
+main	fff8bc54	func	band0_task_rx_poll		C	Band A task 1 (fff858fc[1]): substate 0 waits for a ready level on P02 or PA1 by receiver (PLL lock, I) then pll_cal; 2-4 squelch and tone check with rx_timer by tone mode; 0xC-0x14 PMG sweep; scope RSSI -> 0x389e9[ch], peak 0x38add. Ends in task 0 (listen) or 3 (TX)
+main	fff8c2b4	func	band1_task_rx_poll		C	Band B twin of band0_task_rx_poll (fff85914[1]); normalised diff shows only band addresses and bits
+main	fff8c8f7	func	pmg_get_hold_time	ushort pmg_get_hold_time(void)	C	Returns ROM fff85556 {50,110,210,410,610}[g_settings_blk[0x44]] = PMG HOLD 2/5/10/20/30 s in 20 Hz ticks (+10); setting edited by menu_pmg_change fffb2657. Stored per PMG entry in 0x39acc
+main	fff8c913	func	band0_task_rx_busy		C	Band A task 0 (fff858fc[0]), the resting RX state: pager and bell check, scope RSSI of the shown channel, squelch/tone gating -> rx_a_on_busy or rx_a_idle_tick, scan resume events, tone search hit (scan_flag_stop_a, beep 0x32)
+main	fff8ccb5	func	rx_a_idle_tick		C	Band A not busy (skipped while band_a_monitor_active): clears busy 0x30505.6 and latch 0x397c4.7. With PMG active: counts g_pmg_refresh_timer -> PEV_REFRESH_A, and for band B's sweep g_pmg_select_timer -> 0x39745=0x39744, PEV_SELECT_B; both reload 5
+main	fff8cd95	func	rx_a_scan_hit		C	scan_dwell 0x30585=30, resume timer 0x30587 = 60 (mode 3), 100 (mode 4), else 20, from 0x3981b; then rx_a_on_busy. Called when band_a_monitor_active
+main	fff8cdb7	func	rx_a_on_busy		C	Band A has signal. In cross-band repeat (0x39843.6) with bands A and B different and B = 144/430: makes band B main and starts TX on it (tx_start), hold timer 0x3952F = 10, or restores RX. Otherwise sets busy 0x30505.6, latch 0x397c4.7 and handles SUB BAND MUTE and PMG timers
+main	fff8cefe	func	band1_task_rx_busy		C	Band B twin of band0_task_rx_busy (fff85914[0])
+main	fff8d28e	func	rx_b_idle_tick		C	Band B twin of rx_a_idle_tick: clears 0x30515.6 and 0x397c4.6; PMG timers -> PEV_REFRESH_B / PEV_SELECT_A
+main	fff8d36d	func	rx_b_scan_hit		C	Band B twin of rx_a_scan_hit (0x30595/0x30597, mode 0x3982b)
+main	fff8d38f	func	rx_b_on_busy		C	Band B twin of rx_a_on_busy
+main	fff8d4c8	func	band0_task_standby		C	Band A task 2 (fff858fc[2], RX inhibited): PE4 select, PE3 idle level, raises BEV_DIAL_A when a PMG sweep is active
+main	fff8d4f7	func	band1_task_standby		C	Band B twin of band0_task_standby (fff85914[2])
+main	fff8d526	func	band0_task_tx		C	Band A task 3 (fff858fc[3]) while 0x304f8.7: substate 0 loads TOT, RF power (fff8dfb0) and branches on T-CALL, DTMF autodial, VOX; 1 = 0x39843.6 mode hold; 10 = VOX delay 0x3c. Always ends in task 4
+main	fff8d64d	func	band1_task_tx		C	Band B twin of band0_task_tx (fff85914[3])
+main	fff8d76e	func	band0_task_tx_end		C	Band A task 4 (fff858fc[4]), runs for the rest of the over: re-applies RF power MED/HIGH when the PO meter 0x3056c is 7/10 (thermal foldback takes effect here), mute eval; without DCS TX, or while its turn-off tail runs, it only ends on 0x30504.5; after the DCS tail it goes to tx_end, or tx_start_band_a if PTT is active again
 main	fff8d80d	func	tx_end		C	Clears 0x39794 bits0-1 then tx_off_restore_rx
-main	fff8d81b	func	tx_off_restore_rx		C	tx_mod_off then fffa22bc (back to receive)
-main	fff8d823	func	band1_task_tx_end		I	Band B twin of band0_task_tx_end (fff85914[4])
-main	fff8d8c2	func	tx_load_tot_timer		I	0x39aac = ROM fff85560[[0x397fc]] (time-out timer), clears 0x3979b.7
-main	fff8d8e2	func	tone_a_decode_check		I	Band A tone squelch (0x30506 bit7) decode state machine on 0x39793/0x39794; picks tone from settings 0x52/0x53 and starts decoder (tone_decoder_start)
+main	fff8d81b	func	tx_off_restore_rx		C	tx_power_drive_off then fffa22bc (back to receive)
+main	fff8d823	func	band1_task_tx_end		C	Band B twin of band0_task_tx_end (fff85914[4], 0x3057c)
+main	fff8d8c2	func	tx_load_tot_timer		C	g_tot_timer 0x39aac = ROM fff85560[g_state_block.tot_setting 0x397fc] (seconds), clears the TOT-expired flag 0x3979b.7
+main	fff8d8e2	func	tone_a_pager_check		C	PAGER only (sql mode 0x30506.7, word 0x8080): matches the two CTCSS tones PAGER CODE 1/2 (g_settings_blk[0x52]/[0x53], menu fffb39a2) in either order via tone_decoder_start; both seen -> 0x30505.7; timeout 0x30588 -> tone_a_decode_reset. Does nothing for CTCSS/DCS
 main	fff8d9dc	func	tone_a_decode_reset		C	Clears band A tone-decode flags (0x39794.7, 0x39793 bits1/3), 0x30588=20, 0x30505 &=0x5F
-main	fff8d9f7	func	tone_b_decode_check		I	Band B twin of tone_a_decode_check
+main	fff8d9f7	func	tone_b_pager_check		C	Band B twin of tone_a_pager_check (0x30516.7, result 0x30515.7, timeout 0x30598)
 main	fff8dadc	func	tone_b_decode_reset		C	Clears band B tone-decode flags, 0x30598=20, 0x30515 &=0x5F
 main	fff8daf7	func	tone_decoder_start	void tone_decoder_start(byte tone_idx)	C	fffb53ec(tone_idx), applies RF line word B, 0x30588[band]=20, enables IRQ5 (IRQCR5=4, IER08.5) or IRQ13 (IRQCR13=4, IER09.5) edge-period ISR
 main	fff8db80	func	tone_a_bell_check		C	g_sys_flags.5=1; tone_bell_check
 main	fff8db8c	func	tone_b_bell_check		C	g_sys_flags.5=0; tone_bell_check
-main	fff8db98	func	tone_bell_check		I	On tone match, if settings[band+0x0E] (BELL) set and not yet rung: 0x30505.5, beep 0x33 (fff912ff), redraw
-main	fff8dc50	func	audio_mute_eval		I	Decides 0x39796.0 (mute/hold) from beep state, 0x39515, 0x397a8.5, 0x397a2.2 and TX tone flags
+main	fff8db98	func	tone_bell_check		C	Busy band with tone match (CTCSS/DCS: 0x39794.7/.6; pager: 0x30505.7): bell_tmr=60; if BELL (g_settings_blk[0x0E+band]) is on and not yet rung, sets 0x30505.5, beep 0x33, redraw
+main	fff8dc50	func	audio_mute_eval		C	Sets or clears RFA_AUDIO_MUTED (0x39796.0): set when g_tone_end_timer 0x39515 != 0, 0x397a8.5 (TX from the ext PTT/data input), T-CALL 0x397a2.2, beep 0x80 without bit0, or a transmitting band with DCS TX (sql low byte bit5) while g_adj_tx_flags.7
 main	fff8dd1d	func	audio_mute_clear		C	0x39796 &= ~1
 main	fff8dd26	func	audio_mute_set		C	0x39796 |= 1
-main	fff8dd2f	func	tx_set_power_level		I	TX power: EE cal g_ee_block2[0x12] (VHF) / [0x13] (UHF) + ROM per-freq table fff80759/fff80781, halved if 0x304f8.5 (low power), spur corrections; fff95ddc(level) (serial DAC ch1)
-main	fff8dfb0	func	tx_set_mod_cur		C	tx_set_mod_level(UHF?, (0x304fd>>5)&6) for the transmitting band
-main	fff8e008	func	tx_set_mod_level	void tx_set_mod_level(char uhf, char mode)	I	Modulation level = EE g_ee_block2[10+mode+uhf] (+ per-freq ROM fff807ae/fff807c4 trim), fff95d98(level) (DAC ch7), then tx_mod_state
-main	fff8e11e	func	tx_mod_off		C	fff95d98(0), clears 0x39798.1, redraw, txrx_set_level(0)
+main	fff8dd2f	func	tx_set_deviation		C	TX deviation, serial-DAC ch1 (dac8_set_ch1): g_ee_block2[0x12] (144) / [0x13] (430), the bytes adj_item3_deviation edits (adjust label "DEVIATION") and applies through this function (fffa5bd6), + ROM trim fff80759/fff80781; fixed 0x8A/0xB3 for 9600 bps data; halved for MODE_NARROW; then scaled at the band edges and by the spur flags, because the divider set changes the modulation gain (last reason I)
+main	fff8dfb0	func	tx_set_power_cur		C	tx_set_power_drive(UHF?, (0x304fd>>5)&6) for the transmitting band
+main	fff8e008	func	tx_set_power_drive	void tx_set_power_drive(char uhf, char mode)	C	TX power drive, serial-DAC ch7: g_ee_block2[10+mode+uhf], the bytes adj_item2_tx_power edits (adjust label "POWER"); mode = record TX power field (tx_set_power_cur fff8dfb0): 0 high, 2 mid, 4 low. High adds ROM trim fff807ae/fff807c4. g_pa_temp_state 1 lowers high to mid, higher values lower high and mid to low (fff8e0c6-fff8e0f2). Then sets the PO meter level 10/7/3
+main	fff8e11e	func	tx_power_drive_off		C	fff95d98(0), clears 0x39798.1, redraw, txrx_set_level(0)
 main	fff8e153	func	tx_mod_state_3		C	tx_mod_state(3)
 main	fff8e159	func	tx_mod_state_7		C	tx_mod_state(7)
 main	fff8e15f	func	tx_mod_state_10		C	tx_mod_state(10)
 main	fff8e165	func	tx_mod_state	void tx_mod_state(byte v)	C	Sets 0x39798.1 (redraw on first set) then txrx_set_level(v)
 main	fff8e181	func	txrx_set_level	void txrx_set_level(byte v)	C	0x3056c[band] = 0x3056d[band] = v (TX: mod state code; RX: scope RSSI)
-main	fff8e1a1	func	band_flag7_clear		I	Clears 0x30503.7 and 0x39834.7, fffa1e6b if 0x30504.0, beep 0x02, dirty
-main	fff8e206	func	band_flag7_set		I	Sets 0x39834.7, clears 0x30503.7, fffa5fca, dirty
+main	fff8e1a1	func	dual_rx_stop		C	Clears WK_HOME_REC (0x30503.7) and BAND_FLAG2_DUAL_RX (0x39834.7); if WK_HOLD (0x30504.0) was set, clears it and calls dual_rx_end_home_cur; beep 2. Called from menu_dual_rx_mode_change fffb3bf1 (OFF)
+main	fff8e206	func	dual_rx_start		C	Sets BAND_FLAG2_DUAL_RX (0x39834.7), clears WK_HOME_REC (0x30503.7), band_clear_rec_flag7, state dirty. Called from menu_dual_rx_mode_change fffb3bf1 (DUAL RECEIVE MODE = PRIORITY SCAN)
 main	fff8e24b	func	scan_load_resume_a		C	0x30584 = ROM fff807f1[[0x3981d]]
 main	fff8e261	func	scan_load_resume_b		C	0x30594 = ROM fff807f1[[0x3982d]]
-main	fff8e277	func	scan_key_start		I	If 0x39834.2 stop (band_stop_special_cur, beep 7); else if allowed dispatch fff9beae(4/5) (mode table fff85ac8) or beep 0x0d
-main	fff8e322	func	band_stop_special_cur		C	Band A -> band_stop_special_a, else band_stop_special_b
-main	fff8e339	func	band_stop_special_a		I	fff968be, may save VFO record, clears 0x39834.2 and 0x30506.0
-main	fff8e379	func	band_stop_special_b		I	fff96873, may save VFO record, clears 0x39844.2 and 0x30516.0
-main	fff8e3b9	func	scope_start_mem		I	Band scope start: clear buffers, centre 60 (0x3058a), counts memory channels (scope_count_mem_channels) to place centre, scope_setup
-main	fff8e476	func	scope_start_vfo		I	Band scope start at centre 60 (VFO), scope_setup
-main	fff8e4d3	func	scope_restart		I	Band scope restart at centre 60, scope_setup
-main	fff8e514	func	scope_shift_one		I	Moves scope centre 0x39748 by one channel (direction 0x3979f.3), shifting buffers at the edge
-main	fff8e587	func	scope_shift_page		I	Moves scope window by a page when near the edge (limits 0x25/0x53 or 0x31/0x47 by span)
+main	fff8e277	func	scan_key_start		C	SCAN key: if scanning (0x39834.2) -> stop (fff8e322) and beep 7; else if allowed (PMS pair checked) -> key_mode_action(4 = band A / 5 = band B), table fff85ac8 = key_mem/vfo_scan_hold handlers; otherwise beep 0x0d. Callers include menu_scan_change
+main	fff8e322	func	scan_flag_stop_cur		C	Band A -> scan_flag_stop_a, else scan_flag_stop_b
+main	fff8e339	func	scan_flag_stop_a		C	Ends band A scan: ui_activity_a, writes the VFO record when flags2 bits 6,5 and WX mode are all set, clears BAND_FLAG2_SCAN (0x39834.2) and weather-alert tone bit 0x30506.0. Reached from scan_stop via fff8e322
+main	fff8e379	func	scan_flag_stop_b		C	Band B twin of scan_flag_stop_a (0x39844.2, 0x30516.0)
+main	fff8e3b9	func	scope_start_mem		C	Scope start with DSF_SCOPE_MEM set (memory list allowed): clear buffers, scan channel 0x3058a=60, scope_count_mem_channels; if the list fits, the cursor 0x39748 is placed so that the list is centred on 60; then scope_setup
+main	fff8e476	func	scope_start_vfo		C	Scope start for a VFO window: DSF_SCOPE_MEM clear, scan channel, cursor and centre = 60, clears busy 0x30504.6, scope_setup
+main	fff8e4d3	func	scope_restart		C	As scope_start_vfo but leaves the centre 0x39747 and the busy flag unchanged: scan channel and cursor = 60, scope_setup
+main	fff8e514	func	scope_shift_one		C	Moves the scope cursor 0x39748 by one in the dial direction inside the window (first/last channel); at the edge shifts the buffers instead (scope_shift_buffers); centre = 60; scope_setup
+main	fff8e587	func	scope_shift_page		C	Moves the scope window by a page when the cursor would leave it (limits 0x25/0x53, narrow 0x31/0x47; memory list 0x31/0x47, narrow 0x36/0x42), then scope_setup
 main	fff8e63a	func	scope_refresh		C	0x397cd.5=1, 0x397c3.2=0, scope_setup
-main	fff8e649	func	scope_recenter		I	Recentre scope at 60 (shift buffers if needed), scope_setup
-main	fff8e67f	func	scope_setup		I	Sets g_band_flags4_a.0 (scope active), copies record into scope record 0x30278/0x38bdd, then scope_setup_mem_range or scope_setup_vfo_range
-main	fff8e7e2	func	scope_setup_vfo_range		I	Computes scope lower/upper channel 0x3058e/f (+-23 or +-11) stepping freq down/up to band limits, clears outside buffers
-main	fff8eb30	func	scope_setup_mem_range		I	Memory/PMG scope: builds channel list 0x39880/0x39910 around current channel (+-11 or +-6) from used memories/PMG
+main	fff8e649	func	scope_recenter		C	Cursor and centre back to 60 (shifts the buffers one step first if the cursor was already at 60), marks scope moved (0x397cd.5), clears DSF_SCOPE_MEM, scope_setup
+main	fff8e67f	func	scope_setup		C	Sets AUX_REC (scope active, 0x39836.0/0x39846.0) and copies the other band's current record into the scope record 0x30278/0x38bdd (the sweep runs on the band opposite the displayed one), then scope_setup_mem_range or scope_setup_vfo_range
+main	fff8e7e2	func	scope_setup_vfo_range		C	VFO scope window: steps the freq up and down from the centre by up to 23 (narrow 11) channels until a band limit, stores first/last channel 0x3058e/f and clears the buffers outside
+main	fff8eb30	func	scope_setup_mem_range		C	Memory/PMG scope: fills the channel tables 0x39880/0x39910 around the current channel (+-11, narrow +-6) with used memories passing the MGRP/mem_band filter, or with PMG entries
 main	fff8f186	func	scope_clear_outside		C	Zeros RSSI/peak buffers (0x389e9/0x38add or 0x38a63/0x38b57) outside [lower,upper]
 main	fff8f247	func	scope_clear_buffers		C	Zeros the 121-byte RSSI and peak buffers of the current band (0x389e9/0x38add A, 0x38a63/0x38b57 B)
 main	fff8f2a8	func	scope_shift_buffers		C	Shifts RSSI/peak buffers by one entry (direction 0x3979f.3), sets/clears 0x30505.2
@@ -172,54 +172,54 @@ main	fff8f467	func	vfo_save_freq_tmp		C	Saves current freq to 0x39603..05
 main	fff8f49e	func	vfo_restore_freq_tmp		C	Restores current freq from 0x39603..05
 main	fff8f4d5	func	scope_is_narrow_span		C	Returns bit5 of 0x39847 (band A) / 0x39837 (B): narrow scope span (+-11 instead of +-23)
 main	fff8f506	func	scope_exit		C	Clears g_band_flags4_a.0 / 0x39846.0 and 0x30505.1, 0x3984d.3, dirty, fffa67ed
-main	fff8f532	func	scope_count_mem_channels		I	Counts used memories (g_mem_used_cache bit7, filters 0x39835 bits5/6) up to span; records index of current channel in 0x39791; returns 1 if fewer than span
+main	fff8f532	func	scope_count_mem_channels		C	Only when the other band is in memory mode without PMS/PMG: counts channels 0..0x44A passing used/MGRP/mem_band into 0x39790, index of the current one into 0x39791; returns 1 if the list fits (<=0x17, narrow 0xD), else 0
 main	fff8f716	func	wx_ch_is_skipped	bool wx_ch_is_skipped(byte idx)	C	Tests bit idx of WX skip bitmap (0x3981F for 0-7, 0x3981E for 8-15)
 main	fff8f74a	func	wx_all_skipped		C	Returns 1 if all 10 WX channels are skipped
-main	fff8f775	func	mem_recall_validate_cur		I	PMG mode: validates PMG index (fffa32cc) else clears PMG flag; memory mode: if current channel empty finds next used (mem_search_next_used); updates bank byte 0x39839/49; reads record/name/layout
-main	fff8f894	func	mem_find_first_used		I	Searches from 999 for first used memory of the current band group (0x393cd bits); returns found flag
+main	fff8f775	func	mem_recall_validate_cur		C	PMG mode: finds a valid PMG entry (mem_find_next_in_band(0)) or clears PMG flag on both bands. Memory mode: empty channel -> mem_search_next_used; stores channel, mem_band = cache bits 0-2, clears MGRP mode if the channel is not in the group (cache bit3). Then reads record, name, layout
+main	fff8f894	func	mem_scan_list_empty	char mem_scan_list_empty(void)	C	Returns 1 when no channel 0..998 passes the used / not scan-skip / MGRP / mem_band filters (mem_search_check_slot, search mode USED), 0 at the first hit. Scan start (fffa3b2f, fffa3a7e) shows "No Memory" and band reload (fffa1efc, fffa1fa4) stops when it returns 1
 main	fff8f90d	func	mem_search_next_used		C	0x393cd &= 0xF3; search from 0x38777 for next used channel (mem_search_loop)
 main	fff8f92d	func	mem_search_next_free		C	0x393cd bit2 set; search from 0x38777 for next empty channel
 main	fff8f94d	func	mem_search_loop		C	Iterates channel index 0x30186 up to 0x3E6/0x44A with wrap, calling mem_search_check_slot until match
-main	fff8f9ab	func	mem_search_check_slot		I	Tests one channel against search mode 0x393cd (used/free/group filters, g_mem_used_cache); 0xFF = skip, 0/1 result; full wrap with no match -> mode VFO and pwr_off_sequence(?)
+main	fff8f9ab	func	mem_search_check_slot		C	Tests one channel against search mode 0x393cd (used/free/group filters, g_mem_used_cache); 0xFF = skip, 0/1 result; full wrap with no match: 1 in free-channel mode, else fail-safe mode VFO + dirty + pwr_off_sequence
 main	fff8faef	func	mem_offset_to_bcd		C	Converts rec+0xC offset (units of 50 kHz: /20 MHz, %20*5) to BCD in vreg 0x30184 (bin_to_bcd)
 main	fff8fb37	func	mem_offset_from_bcd		C	Inverse of mem_offset_to_bcd (fff9690f BCD->bin), writes rec+0xC/0xD
-main	fff8fba0	func	audio_spk_mute_a_tx		I	Band A TX start: if 0x39843.6 -> PE3 on, else if 0x397a3.7 -> PE3 off
-main	fff8fbc1	func	audio_spk_mute_b_tx		I	Band B twin (tests 0x397a3.7 clear)
-main	fff8fbe2	func	audio_spk_mute_a		I	Same body as audio_spk_mute_a_tx (called from band0_task_rx_busy)
-main	fff8fc03	func	audio_spk_mute_b		I	Same body as audio_spk_mute_b_tx (called from band1_task_rx_busy)
-main	fff8fc24	func	audio_pe3_on		C	PORTE.3 = 1 (audio/speaker gate)
-main	fff8fc2c	func	audio_spk_unmute_a		I	PE3 on if 0x39843.6 or 0x397a3.7
-main	fff8fc4d	func	audio_spk_unmute_b		I	PE3 on if 0x39843.6 or 0x397a3.7 clear
-main	fff8fc6e	func	audio_spk_route_select		I	PORTE.4 from 0x39843.6, 0x397a3.7 and PLL mapping 0x39796.3 (speaker routing)
-main	fff8fcb2	func	audio_cfg_speaker_mode		I	Sets 0x397a3 bits7/6 from speaker setting [0x397f8] (0..3) and main band 0x3983b.6
+main	fff8fba0	func	data_busy_set_a_tx		C	At band A TX start: PORTE.3 = 0 if band A is the DATA band (0x397a3.7), =1 in 0x39843.6 mode. Same body as data_busy_set_a. Pin role: see data_busy_clear_a
+main	fff8fbc1	func	data_busy_set_b_tx		C	Band B twin of data_busy_set_a_tx (acts when 0x397a3.7 is clear)
+main	fff8fbe2	func	data_busy_set_a		C	Band A receives a valid signal (band0_task_rx_busy): PORTE.3 = 0 if band A is the DATA band, =1 in 0x39843.6 mode. Pin role: see data_busy_clear_a
+main	fff8fc03	func	data_busy_set_b		C	Band B twin of data_busy_set_a (called from band1_task_rx_busy)
+main	fff8fc24	func	data_busy_line_high		C	PORTE.3 = 1 (PK SQL of the DATA jack: idle)
+main	fff8fc2c	func	data_busy_clear_a		C	PORTE.3 = 1 if band A is the DATA band (0x397a3.7) or 0x39843.6 set; called when band A is idle, standby or paused. PE3 is PK SQL of the DATA jack (operating manual; follows DATA BAND), low = busy at the CPU pin
+main	fff8fc4d	func	data_busy_clear_b		C	PORTE.3 = 1 if band B is the DATA band (0x397a3.7 clear) or 0x39843.6 set; band B twin of data_busy_clear_a
+main	fff8fc6e	func	data_rx_select		C	PORTE.4 = 1 when the DATA BAND (g_data_band_flags.7: 1 = A, 0 = B) is on receiver 1, else 0 (from 0x39796.3); always 0 when 0x39843.6 set. Selects which receiver feeds the data output; the pin's net name is I
+main	fff8fcb2	func	data_band_cfg_flags		C	Sets 0x397a3 bits 7+6 when the data band is A: g_data_band 0x397f8 = 2 (A FIX), or 0 (MAIN) with main band A, or 1 (SUB) with main band B; clears them otherwise. Called by menu_data_band_change fffb3d4c
 main	fff8fd5e	func	sched_set_band0_substate	void sched_set_band0_substate(int st)	C	[0x404] = st (band-A task substate, cleared by sched_set_band0_task)
 main	fff8fd6c	func	sched_set_band1_substate	void sched_set_band1_substate(int st)	C	[0x408] = st (band-B task substate, cleared by sched_set_band1_task)
 # --- globals (RAM, used mostly by this range). Band state: 16-byte struct per band at 0x304f8 (A) / 0x30508 (B)
 main	304f9	global	g_bs_freq_a		C	Band A current freq, 3-byte BCD: [0] low nibble=100 MHz digit, high nibble=sub-10 kHz code; [1]=10/1 MHz; [2]=100/10 kHz (freq_bcd_cmp, pll_tune_current_band)
 main	304fc	global	g_bs_step_a		C	Band A low nibble = step code (fff8024e), high nibble = mode/deviation code (record byte 5)
-main	304fd	global	g_bs_tone_a		I	Band A tone fields from record bytes 9..11 (bits 0-5 tone index; 0x304fe.7 used by rf_tx_line_update)
+main	304fd	global	g_bs_tone_a		C	vfo_working_t +5 tone_txpwr, band A: bits 0-5 CTCSS index, bits 6-7 TX power (0 high, 1 med, 2 low; fff8dfb0)
 main	30500	global	g_bs_vfo_band_a		C	Band A VFO band index of current freq (freq_get_vfo_band: 0 air,1 144,2 174-400,3 430+,4)
 main	30501	global	g_bs_prev_vfo_band_a		C	Band A previous VFO band index (vfo_save_prev_freq)
-main	30502	global	g_bs_jump_class_a		I	Band A size of last freq jump 0..5 (vfo_classify_freq_jump); indexes PLL settle-time tables fff8074d/fff80753
+main	30502	global	g_rf_hw_state_a		C	Band A rf_hw_state: 0-3 size of the last freq jump, 4 other band or RF lines changed, 5 after TX, inhibit release or boot. Indexes periods fff80753, and fff8074d during a sweep
 main	30509	global	g_bs_freq_b		C	Band B current freq (BCD, as g_bs_freq_a)
 main	30510	global	g_bs_vfo_band_b		C	Band B VFO band index
-main	30512	global	g_bs_jump_class_b		I	Band B freq-jump class
-main	30564	global	g_band_rt_a	band_rt_t	I	Band A runtime block (band_rt_t): band limits, task state, S-meter, timers; first field was g_band_lim_lo_a
-main	30567	global	g_band_lim_hi_a		I	Band A upper band edge (BCD), from ROM fff82390 or PMS U channel
-main	30574	global	g_band_rt_b	band_rt_t	I	Band B runtime block (band_rt_t); first field was g_band_lim_lo_b
-main	30577	global	g_band_lim_hi_b		I	Band B upper band edge
-main	3056b	global	g_rx_settle_cnt_a		I	Band A RX settle/poll down-counter (band0_task_rx_poll)
-main	3057b	global	g_rx_settle_cnt_b		I	Band B RX settle/poll down-counter
-main	30570	global	g_rx_timer_a		I	Band A RX timer (0x18 after retune, tone-dependent in rx_poll)
-main	30580	global	g_rx_timer_b		I	Band B RX timer
-main	30584	global	g_band_scan_a	band_scan_t	I	Band A scan/scope block (band_scan_t): scan timers, scope window, dial steps, previous freq; first field was g_scan_resume_a
-main	30585	global	g_scan_dwell_a		I	Band A scan dwell timer (30 on hit)
-main	30587	global	g_scan_resume_tmr_a		I	Band A scan resume timer (20/60/100 by mode 0x3981b)
-main	30588	global	g_tone_dec_tmr_a		I	Band A tone decoder timer (20)
-main	30594	global	g_band_scan_b	band_scan_t	I	Band B scan/scope block (band_scan_t); first field was g_scan_resume_b
-main	30595	global	g_scan_dwell_b		I	Band B scan dwell timer
-main	30597	global	g_scan_resume_tmr_b		I	Band B scan resume timer
-main	3058a	global	g_scope_cur_ch_a		I	Band scope current channel index (centre 60)
+main	30512	global	g_rf_hw_state_b		C	Band B rf_hw_state (see 0x30502)
+main	30564	global	g_band_rt_a	band_rt_t	C	Band A runtime block (band_rt_t): band limits, task state, S-meter/PO level, timers; band B is the same layout at +0x10
+main	30567	global	g_band_lim_hi_a		C	Band A upper limit (BCD), read by vfo_freq_entry_commit_lim; loaded by vfo_load_band_limits or from the PMS U channel
+main	30574	global	g_band_rt_b	band_rt_t	C	Band B runtime block (band_rt_t), twin of 0x30564
+main	30577	global	g_band_lim_hi_b		C	Band B upper limit (BCD), see 0x30567
+main	3056b	global	g_rx_settle_cnt_a		C	Band A settle count for band0_task_rx_poll: 4 after a retune, 0x14 when rf_hw_state = 5; reloaded while the P02/PA1 ready input is low
+main	3057b	global	g_rx_settle_cnt_b		C	Band B settle count (see 0x3056b)
+main	30570	global	g_rx_timer_a		C	Band A RX timer, 12.5 ms ticks (tick_soft_timers fff918d7): 0x10 from rf_commit, 0x18 after restore; in rx_poll 20/80/28/100/60/120 by tone mode
+main	30580	global	g_rx_timer_b		C	Band B RX timer (see 0x30570)
+main	30584	global	g_band_scan_a	band_scan_t	C	Band A scan/scope block (band_scan_t): scan timers, scope window, dial steps, previous freq; band B at +0x10
+main	30585	global	g_scan_dwell_a		C	Band A scan dwell, 20 Hz: 30 on a hit (0x18, or 0x1e in tone search, from rx_poll)
+main	30587	global	g_scan_resume_tmr_a		C	Band A scan resume timer, 20 Hz: 20/60/100 = 1/3/5 s by mode 0x3981b
+main	30588	global	g_tone_dec_tmr_a		C	Band A pager/tone decoder timeout, 20 Hz (20 from tone_a_decode_reset); expiry resets tone_a_pager_check
+main	30594	global	g_band_scan_b	band_scan_t	C	Band B scan/scope block (band_scan_t), twin of 0x30584
+main	30595	global	g_scan_dwell_b		C	Band B scan dwell (see 0x30585)
+main	30597	global	g_scan_resume_tmr_b		C	Band B scan resume timer (see 0x30587)
+main	3058a	global	g_scope_cur_ch_a		C	Scope channel being measured on band A (index into 0x389e9/0x38add; centre 60), stepped by band0_task_rx_poll
 main	30590	global	g_prev_freq_a		C	Band A previous freq (vfo_save_prev_freq)
 main	3808a	global	g_rf_lines_a_cur	word	C	RF line word A as applied to ports (rf_out_lines_a)
 main	3808c	global	g_rf_lines_a_want	word	C	RF line word A requested by rf_path_* handlers
@@ -229,32 +229,32 @@ main	38082	global	g_bpf_dac_a_want	byte	C	BPF tune DAC value requested (path A)
 main	38083	global	g_bpf_dac_a_cur	byte	C	BPF tune DAC value last sent (fff95e71 ch5)
 main	38084	global	g_bpf_dac_b_want	byte	C	BPF tune DAC value requested (path B)
 main	38085	global	g_bpf_dac_b_cur	byte	C	BPF tune DAC value last sent (fff95e71 ch6)
-main	38779	global	g_dial_step_lo		I	Low BCD byte of dial step increment (0x38777 high part)
-main	38add	global	g_scope_peak_a	byte[121]	I	Band scope peak-hold per channel, band A (RSSI buffer at 0x389e9)
-main	38b57	global	g_scope_peak_b	byte[121]	I	Band scope peak-hold per channel, band B (RSSI buffer at 0x38a63)
+main	38779	global	g_dial_step_lo		C	Dial step, 100/10 kHz BCD byte (0x38777 = sub-10 kHz nibble, 0x38778 = MHz)
+main	38add	global	g_scope_peak_a	byte[121]	C	Scope peak-hold per channel, band A sweep: updated when RSSI (0x389e9) exceeds it, cleared by scope_clear_buffers
+main	38b57	global	g_scope_peak_b	byte[121]	C	Scope peak-hold per channel, band B sweep (RSSI 0x38a63)
 main	39603	global	g_freq_tmp	byte[3]	C	Temporary freq save (vfo_save_freq_tmp)
 main	3973f	global	g_pll_range_idx	byte	C	PLL freq range 0..12 (pll_classify_freq_range)
-main	39747	global	g_scope_center	byte	I	Band scope centre channel (60)
-main	39748	global	g_scope_pos	byte	I	Band scope current position / centre offset
-main	39790	global	g_scope_mem_count	byte	I	Used-memory count (scope_count_mem_channels)
-main	39791	global	g_scope_mem_cur_idx	byte	I	Position of current channel among used memories
-main	39793	global	g_tone_dec_flags	byte	I	Tone-decode phase flags (bits per band: A 7/5/3/1, B 6/4/2/0)
-main	39794	global	g_tone_dec_state	byte	I	Tone-decode match state (bit7 A, bit6 B; bits0/1 TX related)
-main	397a3	global	g_spk_route_flags	byte	I	Speaker routing bits 7/6 (audio_cfg_speaker_mode)
+main	39747	global	g_scope_center	byte	C	Scope window centre channel, 60 except while moved by scope_cursor_step (fff9d4dc)
+main	39748	global	g_scope_pos	byte	C	Scope cursor channel (0x25..0x53): 60 = middle; moved by scope_shift_one/page, or offset to centre a short memory list
+main	39790	global	g_scope_mem_count	byte	C	Channels counted by scope_count_mem_channels (list length)
+main	39791	global	g_scope_mem_cur_idx	byte	C	Index of the current channel in that list
+main	39793	global	g_tone_dec_flags	byte	C	bit7/6 retune without tone reset, A/B (set by fff8b572, cleared in rf_retune_current). Pager check A/B: bits 5/4 listening for code 2, 3/2 code 1 matched, 1/0 code 2 matched
+main	39794	global	g_tone_dec_state	byte	C	bits 7/6 tone or DCS match A/B, 5/4 CTCSS TX active A/B, 3/2 DCS RX active A/B, 1/0 DCS TX active A/B (tone_setup_band fffb4d97)
+main	397a3	global	g_data_band_flags	byte	C	bits 7+6 = DATA band is A (data_band_cfg_flags from g_data_band 0x397f8), tested for PE3/PE4 and by ptt_ext_press (ext PTT keys that band); bit2 = VOX-keyed state latch in ptt_mic_poll
 main	397c4	global	g_pll_spur_flags	byte	C	bit5/4/3 = spur code bit1/2/3 from pll_lookup_spur_flags (set in pll_tune_current_band, select the spur20/10/08 R5/R6 and ref tables; bit3 is never set because no spur table entry has code bit3), bit7/6 busy latch A/B, bits 0-2 set elsewhere
-main	397cd	global	g_rf_misc_flags	byte	I	bit5: PLL/path A selected (rf_path_select) and scope-moved flag; bit7 tested in pll_tune
-main	39aba	global	g_scope_tmr_a	word	I	Scope timer A (settings 0x59 *100+100)
-main	39abc	global	g_scope_tmr_b	word	I	Scope timer B
-main	39acc	global	g_scope_hold_vals	word[]	I	Per-channel scope hold values (scope_get_hold_value)
-main	39af0	global	g_pll_r8	word	C	PLL R8 value (pll_calc_out_div)
+main	397cd	global	g_rf_misc_flags	byte	C	bit5: this band is on receiver 1 (rf_path_select), reused as "scope moved" by the scope code; bit7 adjust mode TX (adj_key_dispatch, tested in pll_tune); bit3 memory write/edit (fff9f7e4, fff9f64f)
+main	39aba	global	g_pmg_refresh_timer	word	C	PMG refresh, shared by both bands: loaded (g_settings_blk[0x59]+1)*100, counted by the idle tick of the sweeping band -> PEV_REFRESH_A/B, then reload 5
+main	39abc	global	g_pmg_select_timer	word	C	PMG select, shared by both bands: counted by the opposite band's idle tick; at 0 copies g_scope_next_ch to g_scope_sel_ch and raises PEV_SELECT_A/B, reload 5
+main	39acc	global	g_pmg_hold_timers	word[5]	C	Per PMG entry (index = channel - scope_first_ch, loop 0..4 in fff9216f): loaded by pmg_get_hold_time on signal, counted down at 20 Hz while PMG is active, after which the peak bar decays
+main	39af0	global	g_pll_r8	word	C	LMX2571 R8: output power (pll_calc_tx_pwr); pll_tune_current_band adds FSK_EN 0x400 in TX
 main	39af2	global	g_pll_r6	word	C	PLL R6 value
 main	39af4	global	g_pll_r5	word	C	PLL R5 value
 main	39af6	global	g_pll_r4_int	word	C	PLL R4 = integer N | 0x3000
 main	39af8	global	g_pll_r3	word	C	PLL R3 (0)
 main	39afa	global	g_pll_r2_frac_lo	word	C	PLL R2 = fraction low 16 bits
 main	39afc	global	g_pll_r1_frac_hi	word	C	PLL R1 = fraction high 8 bits
-main	3981b	global	g_scan_resume_mode_a		I	EE 0xC9 band A scan resume mode (3 -> 60, 4 -> 100, else 20 ticks)
-main	3982b	global	g_scan_resume_mode_b		I	EE 0xD9 band B scan resume mode
-main	3982d	global	g_scan_resume_sel_b		I	EE 0xDB band B index into ROM fff807f1 (A at 0x3981d)
+main	3981b	global	g_scan_resume_mode_a		C	EE 0xC9 band A SCAN RESUME: 0 BUSY, 1 HOLD, 2/3/4 = 1/3/5 s (labels fff84c5a, menu fffb3cd5)
+main	3982b	global	g_scan_resume_mode_b		C	EE 0xD9 band B SCAN RESUME mode (see 0x3981b)
+main	3982d	global	g_dual_rx_interval_b		C	EE 0xDB band B DUAL RX INTERVAL, index into fff807f1 (scan_load_resume_b); twin of g_dual_rx_interval_a 0x3981d
 main	fff82390	global	g_band_upper_freq_lut	bcd_freq_t[37]	C	ROM bcd_freq_t[37] upper band edges: [0..15] VHF TX window by region nibble, [16..31] UHF TX window, [32..36] RX band edges by VFO band (+0x60). See docs/notes/main_rA.md
 main	fff823ff	global	g_band_lower_freq_lut	bcd_freq_t[37]	C	ROM bcd_freq_t[37] lower band edges, same layout as g_band_upper_freq_lut (fff82390). See docs/notes/main_rA.md

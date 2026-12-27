@@ -5,7 +5,7 @@ program	address	kind	name	type	confidence	comment
 # ---- SD backup / restore ----
 main	fffb3dae	func	bk_menu_backup	void bk_menu_backup(void)	C	SET item 46 "BACKUP" handler (table 0xFFF85DDC[46]); [0x39400]=3 WRITE/READ choice, 4 = type ALL/MEM/SYS -> [0x395D4], fffac3bb+fffadc4d; 5 = restore list -> fffac50c+fffae7a3; waits on [0x397AE], msg 0x5C ok / 0x1B error
 main	fffb40ca	func	sd_menu_format	void sd_menu_format(void)	C	SET item 48 "FORMAT" handler (0xFFF85DDC[48]); after confirm sets [0x38164]=0x10 (link op 0x50) then 0x08 (op 0x73), then link state 0 (re-read $Index), msg 4 when state 5
-main	fffb41c4	func	bk_show_link_error	void bk_show_link_error(void)	C	Shows message 0x1B and waits 60 ticks ([0x39513]); called from backup/format menus when link state becomes 7 (abort)
+main	fffb41c4	func	bk_show_link_error	void bk_show_link_error(void)	C	Shows popup 0x1B "Error", beeps and waits 60 ticks of 50 ms ([0x39513]); called from the backup, restore and format menus when the link state is 7 (abort), so also for a full SD card
 main	fffac3bb	func	bk_pick_slot_name	void bk_pick_slot_name(uchar mode)	C	Shifts index section mode (0x3722C+mode*0xF0, 10x24 B) down one entry, picks first of 10 names (0xFFF83A9E+mode*0xA0+n*16) not in use, copies it to 0x38152 and entry 0; [0x3978D+mode]++ (max 10)
 main	fffac50c	func	bk_select_index_name	void bk_select_index_name(uchar mode, uchar entry)	C	Copies the 16-byte name of index entry (mode,entry) (0x37232+mode*0xF0+entry*0x18) to file-name buffer 0x38152 for restore
 main	fffac54b	func	bk_name_cmp	uchar bk_name_cmp(char *a, char *b)	C	Compares two NUL-terminated names of up to 16 chars; returns 0 when equal, 1 when different (used by bk_pick_slot_name)
@@ -14,7 +14,7 @@ main	fffac791	func	bk_index_rx_part1	void bk_index_rx_part1(void)	C	Receives 0x2
 main	fffac8fd	func	bk_index_rx_part2	void bk_index_rx_part2(void)	C	Receives the last 0xD0 bytes into 0x3742C (index total 0x2D0), then sends op 0x11 close for "$Index" -> fffaca61
 main	fffaca61	func	bk_index_close_wait	void bk_index_close_wait(void)	C	On close ack recounts non-empty entries per section into [0x3978D..0x3978F], clears [0x38167], link state 5 (idle)
 main	fffad86f	func	bk_poll	void bk_poll(void)	C	Called every pass of link_sm_poll: abort check, then [0x397AE] bit7 -> bk_stream_next_group (backup), bit6 -> bk_restore_group (restore)
-main	fffad896	func	bk_check_link_abort	void bk_check_link_abort(void)	C	If link state is 6/7 while backup/restore active: clears [0x397AE] bit7/bit6 and sets error flag [0x397A5] bit2
+main	fffad896	func	bk_check_link_abort	void bk_check_link_abort(void)	C	If link state is 6/7 while backup/restore active: clears [0x397AE] bit7/bit6 and sets error flag [0x397A5] bit2. Not effective for the close (op 0x11): bit7 is already clear then (fffada3d), so a failed close is shown as Completed
 main	fffadc4d	func	bk_build_header_group	void bk_build_header_group(void)	C	Flushes live state (fff981e3, fff973af x2), zeroes 0x33800[0x200], writes header AH086$\0,+8=[0x393D4],+9=[0x3942D],+0xA=ROM FFF807F8,+0x7F=sum8; reads 3 mode-dependent EEPROM blocks; [0x39AC2]=next addr, [0x38164]=0x42, [0x397AE]|=0x80
 main	fffad8d2	func	bk_stream_next_group	void bk_stream_next_group(void)	C	When [0x38164]==0: loads next 4x0x80 EEPROM blocks (mode 0: EE0 0x200..0xFFFF then EE1 0..0x7FFF; 1: EE0 0x800..0x61FF, EE1 0..0x45FF; 2: 0x280/0x500/0x6800/0x6880) into 0x33800, [0x38164]=2; at end 0x80 and clears [0x397AE] bit7
 main	fffadf1d	func	bk_restore_group	void bk_restore_group(void)	C	Restore: when [0x38164]==0 validates header of group 0 (magic 7/6 bytes, +8/+9 vs 0x393D4/0x3942D, sum8) else 0x80+error; writes the 0x200 group per mode (ALL skips EE0 0x400-0x47F); [0x38164]=1 next, 0x80 end
@@ -27,9 +27,9 @@ main	fffabf78	func	link_clear_job_result	void link_clear_job_result(void)	C	Clea
 #dup-resolved main	fffabfc4	func	link_sm_set_handler	void link_sm_set_handler(void *handler)	C	Sets the link job handler pointer [0x300E4] without changing the state number
 main	fffabfd2	func	link_st_nop	void link_st_nop(void)	C	Empty handler for link states 8 and 9 (table 0xFFF85CC8)
 main	fffabfd3	func	link_st_reset	void link_st_reset(void)	C	Link states 0-2: clears [0x38164..0x38168], SUB status copies, timeout 40 ticks, handler -> link_wait_sub_ready
-main	fffac014	func	link_wait_sub_ready	void link_wait_sub_ready(void)	C	After timeout: SUB SD state 4 -> link state 4; state 5 -> read $Index (link_start_index_read)
+main	fffac014	func	link_wait_sub_ready	void link_wait_sub_ready(void)	C	After timeout: SUB SD state 5 -> read $Index (link_start_index_read); state 4 -> link state 4 (never reported by SUB V01.02)
 main	fffac037	func	link_st3_follow_sub	void link_st3_follow_sub(void)	C	Link state 3: when SUB SD state [0x37198] <=2, follows it (state = SUB state)
-main	fffac051	func	link_st4_wait_card	void link_st4_wait_card(void)	C	Link state 4: when SUB SD state becomes 5 -> link_start_index_read
+main	fffac051	func	link_st4_wait_card	void link_st4_wait_card(void)	C	Link state 4 table handler: when SUB SD state becomes 5 -> link_start_index_read. Unreached with SUB V01.02: SUB never reports 4, and link_start_index_read sets state 4 but installs its own handler
 main	fffac061	func	link_start_index_read	void link_start_index_read(void)	C	[0x395C1]=4 then bk_index_read_start ($Index read)
 main	fffac06e	func	link_st5_idle	void link_st5_idle(void)	C	Link state 5 (idle): dispatch on request [0x38164]: 0x42 op5 write, 0x21 op 0x0D read, 0x10 op 0x50, 0x08 op 0x73
 main	fffac0a6	func	link_st6_7_nop	void link_st6_7_nop(void)	C	Empty handler for link states 6 and 7 (7 = aborted, set by link_abort)
@@ -53,7 +53,7 @@ main	fffac679	func	link_hex_encode_chunk1	void link_hex_encode_chunk1(void)	C	He
 main	fffacaf4	func	link_abort	void link_abort(void)	C	Clears [0x38164..0x38168], [0x395C3], id; link state 7 (aborted); link_clear_job_result
 #
 # ---- MAIN<->SUB link: frames on SCI6 ----
-main	fffa6878	func	link_frames_init_flag2	void link_frames_init_flag2(void)	I	Sets byte0=0xF0 of the 4 status frame sources and byte1=2 (0x36AA0/0x36C44); used right before reset paths fff991c3/fff991e3
+main	fffa6878	func	link_frames_init_all_on	void link_frames_init_all_on(void)	C	As link_frames_init, but byte 1 of frames A and A2 is 2 instead of 0: byte 0 = 0xF0 in all four status frame sources, byte 1 = 0x60 in B and B2. SUB ui_screen_dispatch ffe720a4 draws F0/02 with disp_scrf0_allon ffe847f3, all LCD pixels on. Callers boot_soft_reset fff991cb and boot_factory_reset fff991eb, which then send frame A. Was link_frames_init_flag2, but the 2 is a screen id, not a flag
 main	fffa68a1	func	link_frames_init	void link_frames_init(void)	C	Sets byte0=0xF0 of status frame sources 0x36AA0/0x36B68/0x36C44/0x36D0C, byte1 0 (AA0/C44) or 0x60 (B68/D0C)
 main	fffa68ca	func	link_tick	void link_tick(void)	C	Main-loop link step: [0x39642]++, rebuilds display frame content when [0x393CC] bit4, then link_schedule_tx
 main	fffa693d	func	link_schedule_tx	void link_schedule_tx(void)	C	When SCI6 idle (SSR.TEND, SCR.TIE=0): data frame (0x36DE8, fffa7025) if [0x3979E] bit0, else a status frame (0x36AA0/C44 via fffa7170 or 0x36B68/D0C via fffa79fc) if [0x3979C] bit5; then link_send_frame
@@ -66,52 +66,52 @@ main	fffa7025	func	link_build_data_frame	void link_build_data_frame(void)	C	Buil
 main	fffb0706	func	link_parse_sub_frame	void link_parse_sub_frame(void)	C	Parses SUB->MAIN frame 0x37158: +0x41 SD flags ->[0x395C2], +0x42 result ->[0x395C3], +0x4E ack id ->[0x395C5], +0x4F/50/51 count/chunk/total, +0x52 hex -> 0x38092 binary
 main	fffb086f	func	link_set_job_result	void link_set_job_result(uchar flags)	C	[0x395C3]=flags (SUB job result; 0x40 = error checked by link_sm_poll)
 main	fffba468	func	isr_groupbl0_sci_err	void isr_groupbl0_sci_err(void)	C	Vector 110 (GROUPBL0): GRPBL0 bit3 -> sci1_eri_handler, bit13 -> sci6_eri_handler || also: isr_icu_groupbl0 (main_core.tsv): vec 110 = GROUPBL0: tests ICU.GRPBL0 (0x87630) bit3 (SCI1 ERI1 -> fffacbef) and bit13 (SCI6 ERI6 -> isr_sci6_eri)
-main	fff90c31	func	sci_init_sci1_sci6	void sci_init_sci1_sci6(void)	C	Boot init: SCI6 SMR=0 BRR=2 SCMR=F2 SEMR=0 (500 kbit/s @48 MHz I); SCI1 SMR=1 BRR=0x4D SCMR=F2 SEMR=0x40 (4800 bit/s I); IPR/IER for vectors 60/61/86/87/110
+main	fff90c31	func	sci_init_sci1_sci6	void sci_init_sci1_sci6(void)	C	Boot init: SCI6 SMR=0 BRR=2 SCMR=F2 SEMR=0 (500 kbit/s @48 MHz I); SCI1 SMR=1 BRR=0x4D SCMR=F2 SEMR=0x40 (9600 bit/s I: BGDM=1); IPR/IER for vectors 60/61/86/87/110
 #
 # ---- SCI1 port: PC command protocol ----
 main	fff90555	func	pccmd_probe_at_boot	void pccmd_probe_at_boot(void)	C	Boot: sends 0x20 on SCI1, waits 16 timer ticks; reply '0' (0x30) -> PC command mode [0x397CC] bit4 (TX from 0x37B9E) || also: boot_sub_handshake (main_settings.tsv): Boot handshake over SCI1 with SUB CPU (fffacc20/fffacb2c); on a reply 0x309F0='0' sets 0x397CC.4, forces region byte [0x397F2]=0x30 and saves state block
-main	fff902c7	func	pccmd_mode_loop	void pccmd_mode_loop(void)	I	Endless main loop used in PC command mode: fff92b96, fff91a59, pccmd_rx_poll, link_tick || also: main_loop_clone_mode (main_core.tsv): Alternate super-loop entered when [0x397cc].4 (set by fff90555 link handshake): same as main_loop but calls fffaccd5 instead of the main/sub/link state machines
+main	fff902c7	func	pccmd_mode_loop	void pccmd_mode_loop(void)	C	Endless main loop used in PC command mode: fff92b96, fff91a59, pccmd_rx_poll, link_tick || also: main_loop_clone_mode (main_core.tsv): Alternate super-loop entered when [0x397cc].4 (set by fff90555 link handshake): same as main_loop but calls fffaccd5 instead of the main/sub/link state machines
 main	fffacb2c	func	sci1_rx_reset	void sci1_rx_reset(void)	C	Resets SCI1 ring/packet indices 0x39A62/64/66, clears SSR errors, SCR=0x70 (RE TE RIE), enables RXI1 and GENBL0 bit3
 main	fffacb7f	func	sci1_rxi_isr	void sci1_rxi_isr(void)	C	Vector 60 (RXI1): RDR -> ring 0x309F0[head [0x39A64]], head=(head+1)&0x3F; on error clears SSR
 main	fffacbef	func	sci1_eri_handler	void sci1_eri_handler(void)	C	SCI1 receive error (GROUPBL0 bit3): clears SSR error flags if RIE
 main	fffacc20	func	sci1_tx_start	void sci1_tx_start(void)	C	Starts SCI1 TX of [0x39A6A] bytes from 0x37C2E (or 0x37B9E in PC mode [0x397CC] bit4): SCR=0xF0, enables TXI1, TDR=byte0
 main	fffacc65	func	sci1_txi_isr	void sci1_txi_isr(void)	C	Vector 61 (TXI1): sends next byte (index [0x39A68]) until [0x39A6A]; then clears TIE and sets [0x3979D] bit2 (TX done)
-main	fffaccd5	func	pccmd_rx_poll	void pccmd_rx_poll(void)	C	Assembles [cmd][len][len-1 bytes][sum8] at 0x37B9E from ring 0x309F0; bad sum/cmd -> NAK; cmd 0x30-0x3F / 0xF0-0xFE dispatched via table 0xFFF85D0C
+main	fffaccd5	func	pccmd_rx_poll	void pccmd_rx_poll(void)	C	Assembles [cmd][len][len-1 bytes][sum8] at 0x37B9E from ring 0x309F0; bad sum/cmd -> NAK; cmd 0x30-0x3F / 0xF0-0xFE dispatched via table 0xFFF85D0C; no inter-byte timeout, handlers never check len
 main	fffacde8	func	pccmd_send_nak	void pccmd_send_nak(void)	C	Sends single byte 0x15 (NAK) on SCI1
 main	fffacdfe	func	pccmd_send_ack	void pccmd_send_ack(void)	C	Sends single byte 0x06 (ACK) on SCI1
 main	ffface14	func	pccmd_send_reply	void pccmd_send_reply(void)	C	Marks SCI1 TX busy and sends the reply already built at 0x37B9E ([0x39A6A] bytes)
-main	fffad7fb	func	sci1_poll_text_tx	void sci1_poll_text_tx(void)	I	Ends a finished SCI1 TX; when [0x397A6] bit2 sends the NUL-terminated text at 0x37DAE (purpose unknown)
-main	ffface20	func	pccmd_30_handler	void pccmd_30_handler(void)	C	PC cmd 0x30 (table 0xFFF85D0C[0]); u16 param -> fffa583e, band select from param byte 2; meaning not analysed
-main	fffad37b	func	pccmd_31_handler	void pccmd_31_handler(void)	C	PC cmd 0x31: replies 7 values from fff96290/fff961db (len 8); meaning not analysed
-main	fffacf85	func	pccmd_32_handler	void pccmd_32_handler(void)	C	PC cmd 0x32: band select, fff95e71(5/6,param); meaning not analysed
-main	fffacf34	func	pccmd_33_handler	void pccmd_33_handler(void)	C	PC cmd 0x33: fff95d98(param); meaning not analysed
-main	fffad1be	func	pccmd_34_handler	void pccmd_34_handler(void)	C	PC cmd 0x34: replies band A/B byte [0x3056C]/[0x3057C] (0xFF when inactive); meaning not analysed
-main	fffacfd3	func	pccmd_35_handler	void pccmd_35_handler(void)	C	PC cmd 0x35; meaning not analysed
-main	fffad003	func	pccmd_36_handler	void pccmd_36_handler(void)	C	PC cmd 0x36: clears [0x397B8] bit3, fff8d80d; meaning not analysed
-main	fffad017	func	pccmd_37_handler	void pccmd_37_handler(void)	C	PC cmd 0x37: [0x393DF]=param*0xD1>>8; meaning not analysed
-main	fffad061	func	pccmd_38_handler	void pccmd_38_handler(void)	C	PC cmd 0x38: fff95ddc(param); meaning not analysed
-main	fffad088	func	pccmd_39_handler	void pccmd_39_handler(void)	C	PC cmd 0x39; meaning not analysed
+main	fffad7fb	func	sci1_poll_text_tx	void sci1_poll_text_tx(void)	C	Main-loop poll (fff902b3, fff90319, fff90358): when an SCI1 TX is busy (0x397A0.4), done (0x3979D.2) and SSR.TEND is set, clears busy, SCR.TIE and 0x39565. Otherwise, if 0x397A6.2 is set, copies the NUL-terminated text at 0x37DAE to g_sci1_tx_buf and starts it. No code was found that sets 0x397A6.2 or writes the text, so that half looks unused; its purpose is unknown
+main	ffface20	func	pccmd_30_recall_mem	void pccmd_30_recall_mem(void)	C	PC cmd 0x30 [ch u16 BE][band 0=A else B]: recall memory channel (mem_recall_channel); NAK if band A transmits or channel unused; channel not checked against 1099
+main	fffad37b	func	pccmd_31_read_adc	void pccmd_31_read_adc(void)	C	PC cmd 0x31: reply len 8 = low bytes of ADC1 AN003 (supply), ADC0 AN004, AN002 (S-meter), AN003, AN001 (noise), 0, 0
+main	fffacf85	func	pccmd_32_set_bpf_dac	void pccmd_32_set_bpf_dac(void)	C	PC cmd 0x32 [val][band 0=A else B]: serial DAC ch 5 (A) / 6 (B), the RX BPF tuning voltage; NAK if band A transmits; rf_set_bpf_tune_dac cache not updated
+main	fffacf34	func	pccmd_33_set_tx_power_dac	void pccmd_33_set_tx_power_dac(void)	C	PC cmd 0x33 [val]: serial DAC ch 7 = TX power drive, raw and unclamped; NAK unless band A transmits. HAZARD: PA drive
+main	fffad1be	func	pccmd_34_get_smeter	void pccmd_34_get_smeter(void)	C	PC cmd 0x34 [band 0=A else B]: reply [level 0-10, or 0xFF when sql_scope_flags bit5 is set][band]; NAK for band A while it transmits
+main	fffacfd3	func	pccmd_35_tx_on	void pccmd_35_tx_on(void)	C	PC cmd 0x35: KEYS THE TRANSMITTER on the main band (MODE_TX_ACTIVE, txrx_post_ptt_event, ui_evt_poll -> tx_start); ACK even if already on or refused
+main	fffad003	func	pccmd_36_tx_off	void pccmd_36_tx_off(void)	C	PC cmd 0x36: tx_end (back to receive), always ACK; also clears g_pccmd_flags bit3, which nothing reads
+main	fffad017	func	pccmd_37_set_tone_level	void pccmd_37_set_tone_level(void)	C	PC cmd 0x37 [val]: g_tone_lvl_cur = val*0xD1>>8 (CTCSS/DCS TX level); NAK unless band A transmits with sql_mode_word low byte bit5 or bit6 set
+main	fffad061	func	pccmd_38_set_deviation_dac	void pccmd_38_set_deviation_dac(void)	C	PC cmd 0x38 [val]: serial DAC ch 1 = TX deviation (see tx_set_deviation note), raw; NAK unless band A transmits
+main	fffad088	func	pccmd_39_set_ref_dac	void pccmd_39_set_ref_dac(void)	C	PC cmd 0x39 [val][flags]: flags bit0 0 -> audio IC reg 0x34=0x0C + DAC ch 3, 1 -> 0x0D + DAC ch 8 (REFERENCE adjust values block2[0x2C]/[0x2D]); bit1 = skip the DAC write; always ACK
 main	fffad0d7	func	pccmd_3a_reset	void pccmd_3a_reset(void)	C	PC cmd 0x3A: software reset (PRCR=0xA502, SWRR=0xA501), no reply
 main	fffad22f	func	pccmd_3b_get_version	void pccmd_3b_get_version(void)	C	PC cmd 0x3B: replies ROM 0xFFF807F8..FB (01 00 00 03 = V01.03)
-main	fffad13b	func	pccmd_3c_handler	void pccmd_3c_handler(void)	C	PC cmd 0x3C: stores 2 bytes into [0x39566/68] or [0x39567/69]; meaning not analysed
-main	fffad176	func	pccmd_3d_handler	void pccmd_3d_handler(void)	C	PC cmd 0x3D; meaning not analysed
-main	ffface83	func	pccmd_3e_handler	void pccmd_3e_handler(void)	C	PC cmd 0x3E: 6 BCD nibbles -> 0x386ED.. then fff894f7 (likely frequency entry, I)
+main	fffad13b	func	pccmd_3c_set_sql_vol	void pccmd_3c_set_sql_vol(void)	C	PC cmd 0x3C [sql][vol][band 0=A else B]: PC-mode squelch level and volume bytes, no range check, always ACK
+main	fffad176	func	pccmd_3d_send_tone	void pccmd_3d_send_tone(void)	C	PC cmd 0x3D [n]: 0-0x0F DTMF digit, 0x11 1750 Hz T-CALL, any other value stops the tone; NAK unless band A transmits
+main	ffface83	func	pccmd_3e_set_vfo	void pccmd_3e_set_vfo(void)	C	PC cmd 0x3E [3 BCD freq][power][sql][tone][mode][band]: set VFO (vfo_freq_entry_commit); NAK if band A transmits or frequency invalid; writes the VFO record to EE on a band change
 main	fffad318	func	pccmd_3f_get_destination	void pccmd_3f_get_destination(void)	C	PC cmd 0x3F: replies ROM market 0xFFF807FD, strap ([0x397B6] bit5), variant [0x3942D]
-main	fffad415	func	pccmd_f0_ee_read_byte	void pccmd_f0_ee_read_byte(void)	I	PC cmd 0xF0: bit-banged I2C read at EEPROM0 addr from frame, 1 byte reply (I2C detail: main_eeprom)
-main	fffad4e8	func	pccmd_f1_ee_write_bytes	void pccmd_f1_ee_write_bytes(void)	I	PC cmd 0xF1: bit-banged I2C write of 2 bytes at EEPROM0 addr from frame, then ACK
-main	fffad58c	func	pccmd_f2_handler	void pccmd_f2_handler(void)	C	PC cmd 0xF2: fff99340, ACK, delay, fff9072f; meaning not analysed
+main	fffad415	func	pccmd_f0_ee_read2	void pccmd_f0_ee_read2(void)	C	PC cmd 0xF0 [addr u16 BE]: raw read of 2 bytes at A0 addr; reply [byte addr+1][byte addr]; length byte echoed; leaves SYS_EE_BUSY set
+main	fffad4e8	func	pccmd_f1_ee_write2	void pccmd_f1_ee_write2(void)	C	PC cmd 0xF1 [addr u16 BE][byte for addr+1][byte for addr]: raw 2-byte A0 write, NO address check. HAZARD: can write EE 0x400-0x47F; leaves SYS_EE_BUSY set
+main	fffad58c	func	pccmd_f2_factory_reset_off	void pccmd_f2_factory_reset_off(void)	C	PC cmd 0xF2: settings_soft_reset (erases memories, loads defaults, keeps EE 0x400 block), ACK, delay, deep standby. HAZARD: data loss
 main	fffad5c0	func	pccmd_f3_ee_read64	void pccmd_f3_ee_read64(void)	C	PC cmd 0xF3: reads 64 bytes of EEPROM0 at u16 addr (fff97de1) and replies them (len 0x41)
 main	fffad635	func	pccmd_f4_ee_write64	void pccmd_f4_ee_write64(void)	C	PC cmd 0xF4: writes 64 bytes to EEPROM0 at u16 addr (fff97ded); NAK when 0x400<=addr<0x480 (identity block protected)
 main	fffad693	func	pccmd_f5_nak	void pccmd_f5_nak(void)	C	PC cmd 0xF5: always NAK
-main	fffad697	func	pccmd_f6_handler	void pccmd_f6_handler(void)	C	PC cmd 0xF6; meaning not analysed
-main	fffacf67	func	pccmd_f7_handler	void pccmd_f7_handler(void)	C	PC cmd 0xF7: sets/clears [0x397C2] bit7; meaning not analysed
+main	fffad697	func	pccmd_f6_disable_band_b	void pccmd_f6_disable_band_b(void)	C	PC cmd 0xF6 [non-zero]: band B to memory mode with ui_mode_flags bit6 set (receive inhibited, PTT refused) until 0x30/0x3E for band B; NAK for 0
+main	fffacf67	func	pccmd_f7_set_auto_spur	void pccmd_f7_set_auto_spur(void)	C	PC cmd 0xF7 [on]: g_disp_misc_flags bit7; non-zero re-enables the per-frequency spur tables in PC mode (pll_tune_current_band, tx_set_deviation)
 main	fffad6c6	func	pccmd_f8_nak	void pccmd_f8_nak(void)	C	PC cmd 0xF8: always NAK
 main	fffad6ca	func	pccmd_f9_nak	void pccmd_f9_nak(void)	C	PC cmd 0xF9: always NAK
-main	fffad2a5	func	pccmd_fa_get_sub_version	void pccmd_fa_get_sub_version(void)	I	PC cmd 0xFA: replies 3 bytes from SUB frame bytes 0x37196/0x37197 (SUB firmware version, I)
-main	fffad6ce	func	pccmd_fb_handler	void pccmd_fb_handler(void)	C	PC cmd 0xFB: sets/clears [0x397BE] bit3; meaning not analysed
-main	fffad6fd	func	pccmd_fc_handler	void pccmd_fc_handler(void)	C	PC cmd 0xFC: [0x30357]=param (<0xF), fff8b03b; meaning not analysed
-main	fffad732	func	pccmd_fd_handler	void pccmd_fd_handler(void)	C	PC cmd 0xFD: port 0x8C02A bit2 + [0x3984A] by param 0/1/2; meaning not analysed
-main	fffad7af	func	pccmd_fe_set_variant	void pccmd_fe_set_variant(void)	C	PC cmd 0xFE: EXP firmware only, variant <=15 (odd-only without strap, table 0xFFF83C85) -> [0x3942D], saved via fff97881
+main	fffad2a5	func	pccmd_fa_get_sub_version	void pccmd_fa_get_sub_version(void)	C	PC cmd 0xFA: reply 3 bytes, SUB firmware version from SUB frame +0x3E (BCD to binary) and the two nibbles of +0x3F (SUB link_build_reply ffe41051 fills them from its version string)
+main	fffad6ce	func	pccmd_fb_set_pll_r8_inhibit	void pccmd_fb_set_pll_r8_inhibit(void)	C	PC cmd 0xFB [on]: g_rf_cal_flags bit3; non-zero leaves PLL R8 bit10 (FSK_EN, FM modulation) clear at the next TX tune in PC mode, for a plain carrier; NAK while band A transmits
+main	fffad6fd	func	pccmd_fc_set_aic_reg1a	void pccmd_fc_set_aic_reg1a(void)	C	PC cmd 0xFC [0-0x0E]: RAM block2[0x2F] and audio IC reg 0x1A from g_aic_reg1a_cal_tbl; NAK unless band A transmits; not saved to EE
+main	fffad732	func	pccmd_fd_set_rx_att	void pccmd_fd_set_rx_att(void)	C	PC cmd 0xFD [0 S/1 S-DX/2+ ASP]: PA.2 + memlist MEML_ATT_B (1, 2+), MEML_KEY_80 (2+ only, NAK if PB.7 high); rebuilds SQL and S-meter tables; DAC ch 4 not updated
+main	fffad7af	func	pccmd_fe_set_variant	void pccmd_fe_set_variant(void)	C	PC cmd 0xFE [code 0-15]: EXP firmware only; without the strap only odd codes 1-13 (table 0xFFF83C85); writes g_dest_code to EE 0x47D (fff97881), inside the identity block. HAZARD: takes effect at the next region evaluation
 #
 # ---- SCI1 port: cable clone (CLONETX/CLONERX) ----
 main	fffb4790	func	clone_menu_tx	void clone_menu_tx(void)	C	SET item 57 "CLONETX" handler: SCI1 SMR=0 SEMR=0 BRR=0x26 (38400 @48 MHz I), clone_tx_start, loops clone_poll; msg 0x29 after first ACK; result 4 ok / 0x1B error; restores SCI1 (fffb49d0)
@@ -150,21 +150,21 @@ main	300e4	global	g_link_handler	dword	C	Current link job handler (code pointer)
 main	300e8	global	g_link_req_offset	dword	C	32-bit offset field of the job trailer (frame +0x8A as 8 hex chars); always 0
 main	309f0	global	g_sci1_rx_ring	byte[64]	C	SCI1 receive ring (RXI1), head [0x39A64], tail [0x39A62]
 main	33800	global	g_bk_group_buf	byte[512]	C	512-byte transfer group: backup source / restore destination; header block at +0
-main	36aa0	global	g_link_status_src_a	byte[200]	I	Status frame source A (F0 xx...), trailer appended by link_send_frame; alt copy 0x36C44
-main	36b68	global	g_link_status_src_b	byte[220]	I	Status frame source B (F0 60...), sent whole (0xDC); alt copy 0x36D0C
-main	36c44	global	g_link_status_src_a2	byte[200]	I	Alternate status frame source A (chosen when [0x36CDF]==0)
-main	36d0c	global	g_link_status_src_b2	byte[220]	I	Alternate status frame source B
+main	36aa0	global	g_link_status_src_a	byte[200]	C	Status frame A, steady copy (0xC8 bytes, B follows; layout in open_OI.md): sent by link_schedule_tx fffa69d1 when 0x3979C.4 is set, or fffa6a19 when a popup is shown. link_send_frame copies 0xBE bytes and appends the job trailer from +0xBD, so source bytes +0xBD..+0xC7 are never sent
+main	36b68	global	g_link_status_src_b	byte[220]	C	Status frame B, steady copy (0xDC bytes): sent whole by link_schedule_tx fffa69dc (0x3979C.4 set) or fffa6a34 (popup shown); link_send_frame recognises it by the end pointer 0x36C26
+main	36c44	global	g_link_status_src_a2	byte[200]	C	Status frame A, blink copy (g_link_status_src_a + 0x1A4): sent at fffa6a08 when 0x3979C.4 (toggles every 500 ms) is clear and its own +0x9B (0x36CDF, popup type) is 0
+main	36d0c	global	g_link_status_src_b2	byte[220]	C	Status frame B, blink copy (g_link_status_src_b + 0x1A4): sent whole at fffa6a24 when 0x3979C.4 is clear and 0x36CDF (popup type) is 0; end pointer 0x36DCA
 main	36de8	global	g_link_data_frame	byte[220]	C	Data frame source (FF 01 id len chunk last hex[0x80]), built by link_build_data_frame
 main	3707c	global	g_link_tx_frame	byte[220]	C	SCI6 TX frame (0xDC bytes) sent by sci6_txi_isr
 main	37158	global	g_link_rx_frame	byte[210]	C	SCI6 RX frame from SUB (0xD2 bytes), parsed by link_parse_sub_frame
-main	37198	global	g_sub_sd_state		C	SUB frame +0x40: SUB SD/job state (<4 not ready, 4, 5 = card ready; meanings I)
+main	37198	global	g_sub_sd_state		C	SUB frame +0x40: SUB SD state (0/1 no usable card, 5 ready, 6 writing, 7 reading; 4 is handled by MAIN but never sent by SUB V01.02)
 main	3722c	global	g_bk_index	byte[720]	C	RAM copy of $index.dat: 3 sections (CLN/MEM/SYS) x 10 entries x 24 B (6 B time, 16 B name, 2 B)
 main	37232	global	g_bk_index_name0		C	Name field of index entry 0 of section 0 (entry stride 0x18, section stride 0xF0)
 main	374fc	global	g_link_tx_pos	byte	C	SCI6 TX byte index into 0x3707C
 main	374fd	global	g_link_rx_pos	byte	C	SCI6 RX byte index into 0x37158 (0xD2 = complete/idle)
 main	37b9e	global	g_sci1_rx_pkt	byte[144]	C	SCI1 receive packet: clone [u16 addr][128][sum8] or PC cmd frame [cmd][len]...; also PC-mode TX buffer
 main	37c2e	global	g_sci1_tx_buf	byte[131]	C	SCI1 transmit buffer: clone packets / ACK byte / text
-main	37dae	global	g_sci1_text_buf	char[128]	I	NUL-terminated text sent by sci1_poll_text_tx (size I)
+main	37dae	global	g_sci1_text_buf	char[128]	C	NUL-terminated text sent by sci1_poll_text_tx (only reader, fffad853; no writer found). Size I: the next referenced RAM is 0x37F2E, so at most 0x180 bytes; the copy loop has no bound
 main	38092	global	g_link_rx_chunk	byte[64]	C	Decoded 64-byte data chunk from the last SUB frame
 main	380d2	global	g_link_tx_hex	char[128]	C	Hex-ASCII encoding of the current 64-byte TX chunk
 main	38152	global	g_bk_file_name	char[16]	C	File name for the link job (e.g. CLNFTM150nn, $Index), frame +0xCA
@@ -175,7 +175,7 @@ main	393e3	global	g_link_rx_sync	byte	C	Sync byte (bit7 set) of the last SUB fra
 main	39525	global	g_clone_timeout	byte	C	Clone timeout ticks (0xFF RX start, 100 TX start, 0x14 per block); 0 -> clone_abort
 main	39565	global	g_pccmd_rx_sum	byte	C	Running sum8 of the PC command frame being received
 main	395c1	global	g_link_state	byte	C	Link job state number (index into 0xFFF85CC8) || also: g_task_link_state (main_core.tsv): index into fff85cc8 set by sched_set_link_state
-main	395c2	global	g_sub_sd_flags	byte	C	SUB frame +0x41 SD flags
+main	395c2	global	g_sub_sd_flags	byte	C	SUB frame +0x41 SD flags; bit1 = card full, read only by link_sm_poll (with job result 0x40 -> popup "SD Card Full")
 main	395c3	global	g_sub_job_result	byte	C	SUB frame +0x42 job result (0x40 error -> abort)
 main	395c5	global	g_link_ack_id	byte	C	SUB frame +0x4E: id of the job SUB acknowledges
 main	395c6	global	g_link_rx_count	byte	C	SUB frame +0x4F: bytes in this read chunk (<=0x40)

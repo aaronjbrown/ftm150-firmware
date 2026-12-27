@@ -60,7 +60,7 @@ The label order matches the table order for items 0–10 (the labels follow one 
 ## 2. Relevance to settings storage / SD backup
 
 - **EE 0x0400–0x045F (block2)** is written in this range only by the adjust items above (`ee_write_block2`), which run only in service/adjust mode (`[0x397CC].2`). This confirms §5.1 of CLNFTM150nn_dat_format.md, and the table above gives byte meanings for that block. An ALL restore never writes it back. **C**
-- **Settings block 1 (EE 0x280–0x2FF, RAM 0x30000)**: `mem_save_last_ch_slot` (fffa3235) stores the current memory channel as a u16 at offsets 0x00/0x10 (normal), 0x0A/0x1A (scan-limit flags3.5) or 0x02+2·bank/0x12+2·bank (flags3.6), for band A/B. These words are part of the ALL/SYS backup. Byte **0x59** (EE 0x2D9) selects a 10/20/40-tick timer for PMG/dual-watch sweeping (`pmg_monitor_start`, `fffa22bc`, `pmg_mode_enter`). **C** (field meaning I)
+- **Settings block 1 (EE 0x280–0x2FF, RAM 0x30000)**: `mem_save_last_ch_slot` (fffa3235) stores the current memory channel as a u16 at offsets 0x00/0x10 (normal), 0x0A/0x1A (M-GRP mode, flags3.5) or 0x02+2·bank/0x12+2·bank (band select, flags3.6), for band A/B. These words are part of the ALL/SYS backup. Byte **0x59** (EE 0x2D9) selects a 10/20/40-tick timer for PMG/dual-watch sweeping (`pmg_monitor_start`, `fffa22bc`, `pmg_mode_enter`). **C** (field meaning I)
 - Operating-state bytes (EE 0xA0–0xFF mirror 0x397F2): this range changes g_mode_a/b (0xC0/0xD0), g_mem_ch_a/b, prev-mode 0x3981C/0x3982C (EE 0xCA/0xDA), WX index 0x39817 (EE 0xC5), flags 0xE1–0xE4 / 0xF1–0xF4, and sets `g_sys_flags.7` (state dirty) on mode changes. So they reach EE 0xA0 through the normal state save. **C**
 - The SCI6 frame builders here produce **display content only**: frame A/B bytes 0x00–0xBC, popup texts and key-guide maps. They are not backup data. The job trailer (+0x86/+0xBD..) stays with `link_send_frame`. The SUB-side LCD text uses the font 0–9 = 0x00–0x09, A–Z = 0x0A–0x23, a–z = 0x24–0x3D, space 0x64. **C**
 - Popup messages that relate to SD: `disp_popup_sd_full` (msg 0x1F "SD Card Full", from `link_sm_poll`). The message table fff80e45 also has "Can't FORMAT" (0x4B), "MEMORY Resetting..." (0x2E) and "Completed"/"Not Completed". **C**
@@ -72,5 +72,5 @@ The label order matches the table order for items 0–10 (the labels follow one 
 
 ## 4. Open points
 
-- `txrx_ptt_event` / `txrx_ptt_change_sequence` (fffa20b3/fffa22bc): the TX-prohibit popup suggests a PTT/TX request event. I did not trace the setter `fff943e0` far enough to tell press from release. **I**
+- `txrx_ptt_event` / `txrx_ptt_release_sequence` (fffa20b3/fffa22bc): the TX-prohibit popup suggests a PTT/TX request event. I did not trace the setter `fff943e0` far enough to tell press from release. **I**
 - The `disp_*` names for frame-B screens (`disp_build_frame_b_scope`, the key-guide layouts) are role guesses from the data copied. **I**

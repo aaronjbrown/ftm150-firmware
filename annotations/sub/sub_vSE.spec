@@ -12,7 +12,7 @@ struct se_serial_cfg_t 6  argument of sci1/sci2/sci6/scifa10_set_format
   0x02 byte data_bits C  7 -> SMR.CHR (0x40), else 8
   0x03 byte stop_bits C  2 -> SMR.STOP (0x08)
   0x04 byte parity C  0 none, 1 odd (PE|PM 0x30), 2 even (PE 0x20)
-  0x05 byte pad I  0
+  0x05 byte flow C  flow control as parsed by the uncalled serial_set_format_str: 1 H, 2 X, else 0; no set_format function reads it, 0 in the ROM table
 
 # ---------------------------------------------------------------- bar-graph step (meter / SQL bars, 33 entries)
 struct se_bar_step_t 2  one step of a level->bar-width table; readers use only .width
