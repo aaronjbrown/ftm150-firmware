@@ -140,3 +140,16 @@ All 16 reference differences are references Ghidra infers by tracking register v
 The disassembly differs only in display: upstream prints `ADD #imm,Rd` as `ADD #imm,Rd,Rd` (332 MAIN and 1,706 SUB addresses). The decompiler output differs in about 425 MAIN and 762 SUB places, mostly in how 8- and 16-bit register pieces and the flags are shown (for example `5 < g_scratch_r1.word.lo16` instead of `5 < (g_scratch_r1.u32 & 0xffff)`); the bundle metrics (`in_*`/`unaff_*` artefacts, unreachable blocks, `switch` statements) are unchanged apart from one fewer `in_*` in SUB. Neither image contains `JMP Rn`, and upstream's *RX Vector Tables* analyzer adds nothing here. `--compare` also lists the 29 known `*_gui_*` plate lines.
 
 MAIN under `RX:BE:32:RXv2` gives exactly the same references, disassembly and decompiler output as under `RX:BE:32:RXv3`, so it uses no RXv3-only instruction. `firmware.lock` uses RXv3, which the loader prefers and chapter 2 infers for MAIN.
+
+## Working projects checked on 2026-12-28
+
+The projects used for the open-questions work (commit `ccbe107`) had been re-applied many times, so before they became the only copy in `work/ghidra/` they were compared with a clean rebuild from `main` (`3cfd3bd`), using fresh read-only `FTM150ExportState` exports. `state.py harvest` and `harvest-types` found nothing to harvest in either program.
+
+| | MAIN | SUB |
+|---|---|---|
+| Functions, labels, data, types, EOL/pre/post comments | identical | identical |
+| Plate comments | 1 differs (`fff97982`) | identical |
+
+The difference is a leftover, not a GUI edit: the working project still has the plate line of a `main_eeprom.tsv` row that `ccbe107` replaced with one in `main_gG7.tsv`. `FTM150ApplyNames` does not remove the line of a row that has since moved to another table; a clean rebuild does not have it. `--compare` also lists the 29 `*_gui_*` plate lines it ignores on one side; the raw exports agree on them.
+
+The older project copies (2026-11-18, 2026-12-27 and the snapshots made during that work) held no unharvested edits and were deleted.
