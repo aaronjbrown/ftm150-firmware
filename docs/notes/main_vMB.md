@@ -41,7 +41,7 @@ Source: `FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin` (BE) and `work/bundle/m
 | 82060–820df | `g_settings_defaults` | settings block defaults |
 | 820e0–8213f | `g_adj_defaults` | EE block2 defaults |
 | 82140–823ff+ | (already named) | VFO default records, band LUTs |
-| 82476–8247b | `g_beep_dur_table2` (I) | |
+| 82476–8247b | `g_dtmf_start_delay_tbl` (I) | |
 | 8247c–825ae | `g_beep_seq_01`…`g_beep_seq_35` | the 53 beep sequences that g_beep_seq_ptrs fff85bf4 points to |
 | 825af–826ae | `g_popcount8_tbl` | checked against popcount |
 | 827af / 828af | `g_ascii_to_glyph_tbl` / `g_glyph_to_ascii_tbl` | 256 B each |
@@ -75,7 +75,7 @@ Source: `FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin` (BE) and `work/bundle/m
   +0xDC (22 + n). Bytes +1..+9 hold the column for the 9 SUB key bits. The column then indexes 16-byte row k+1 of the
   key-code map (rows start at fff81dd1; row 0 is unused).
 - **Beep sequences.** These are ids 1..0x35 (53). `snd_beep_play` reads `fff85bf4 + 4*id − 4`. The 0x35th pointer
-  (fff85cc4 → fff825ac "00 CF FF") is used too. This is one more than the "1..0x34" in main_core; `snd_beep_00`
+  (fff85cc4 → fff825ac "00 CF FF") is a valid entry, but its only user, `snd_beep_35` fff91420, is uncalled. This is one more than the "1..0x34" in main_core; `snd_beep_00`
   (id 0) would read fff85bf0, which is the VFO default pointer table.
 
 ## Settings / backup / link relevance

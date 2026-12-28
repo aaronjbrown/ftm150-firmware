@@ -2,7 +2,7 @@ program	address	kind	name	type	confidence	comment
 sub	ffe00100	global	g_hex_digits_ver_str	char[22]	C	"0123456789ABCDEF01.02": hex digit table (link_byte_to_hex indexes [b>>4],[b&15]) followed at +0x10 by the SUB firmware version "01.02"; link_build_reply parses [0x10..0x11] and [0x13..0x14] with link_hex_byte into 0x6F/0x70 (version 01/02 reported to MAIN)
 sub	ffe00118	global	g_sci_baud_tbl	se_sci_baud_t[11]	C	SCI1/SCI2/SCI6 {SMR.CKS,BRR} per baud code (cfg word, x100 baud): [0]=48 4800 01/9B, [1]=default 9600 01/4D, [2]=0x90 14400 01/33, [3]=0xC0 19200 01/26, [4]=0x180 38400 00/4D, [5]=0x1E0 01/0E (~50000), [6]=0x9C4 250000 01/02, [7]=0x480 115200 00/19, [8]=5000 500000 00/05, [9]=0x3C0 96000 00/1E, [10]=sci2 default 00/1E; consistent with PCLKB 48 MHz, 16x clock; read by sci1/sci2/sci6_set_format
 sub	ffe0012e	global	g_scifa10_baud_tbl	se_sci_baud_t[10]	C	SCIFA10 {SCSMR.CKS,SCBRR} per baud code, same order: 4800 01/4D, 9600 00/9B (default), 14400 00/67, 19200 00/4D, 38400 00/26, 0x1E0 00/1E, 250000 00/05, 115200 00/0C, 500000 00/02, 96000 00/0F; read by scifa10_set_format
-sub	ffe00144	global	g_sd_func_support_mask	byte	I	0x01 (followed by 02 04 08 10, unreferenced): tested against card function-support byte card+0x272 after CMD6 in sd_switch_driver_strength
+sub	ffe00144	global	g_sd_func_bit_tbl	byte[5]	C	Bit masks 01 02 04 08 10 for CMD6 function 0..4. sd_switch_driver_strength uses only [0], against status byte 9 (card+0x272, group-3 support) and byte 25 (card+0x282, group-3 busy); CMD6 status starts at card+0x269
 sub	ffe001f4	global	g_bcd_from_byte_tbl	byte[100]	C	binary 0..99 -> packed BCD 0x00..0x99; bcd_from_byte returns [v] for v<100 else 0
 sub	ffe1c9fe	global	g_disp_font_char_remap_tbl	byte[256]	C	ASCII -> glyph index for disp_draw_text when remap=1 (glyph ptr = font_tbl[remap[c]]); 0x64 = blank/unmapped, " "->0x3E, "0".."9"->0..9, "A".."Z"->0x0A..0x23, "a".."z"->0x24..0x3D
 sub	ffe1cb08	global	g_meter_sql_bar_width_tbl	se_bar_step_t[33]	C	33 x {level,width} pairs, level=0..32, width=0,1,2,3,4,5,5,6..15,15,16..24,24..29 (max 29 px); reader clamps level to 0x20 and draws disp_fill_rect of width [2*level+1]; meter_draw_sql_bar_a/_b (levels 0xAFCF/0xAFD0)
@@ -10,15 +10,15 @@ sub	ffe1d466	global	g_meter_mono_sql_bar_width_tbl	se_bar_step_t[33]	C	33 x {lev
 sub	ffe1d4a8	global	g_scope_sql_bar_width_tbl	se_bar_step_t[33]	C	33 x {level,width} pairs, level=0..32, width=0,1,2,3,4,5,5,6..15,15,16..24,24..29 (max 29 px); reader clamps level to 0x20 and draws disp_fill_rect of width [2*level+1]; scope_draw_sql_bar
 sub	ffe1d4ea	global	g_disp_s25_sql_bar_width_tbl	se_bar_step_t[33]	C	33 x {level,width} pairs, level=0..32, width=0,1,2,3,4,5,5,6..15,15,16..24,24..29 (max 29 px); reader clamps level to 0x20 and draws disp_fill_rect of width [2*level+1]; disp_s25_draw_sql_bar
 sub	ffe1d52c	global	g_disp_s24_sql_bar_width_tbl	se_bar_step_t[33]	C	33 x {level,width} pairs, level=0..32, width=0,1,2,3,4,5,5,6..15,15,16..24,24..29 (max 29 px); reader clamps level to 0x20 and draws disp_fill_rect of width [2*level+1]; disp_s24_draw_sql_bar
-sub	ffe2d184	global	g_disp_opscr_meter_bar_width_tbl	se_bar_step_t[33]	C	33 x {level,width} pairs, level=0..32, width=0,1,2,3,4,5,5,6..15,15,16..24,24..29 (max 29 px); reader clamps level to 0x20 and draws disp_fill_rect of width [2*level+1]; disp_opscr_upper/lower_meter_bar
+sub	ffe2d184	global	g_disp_opscr_sql_bar_width_tbl	se_bar_step_t[33]	C	33 x {level,width} pairs, level=0..32, width=0,1,2,3,4,5,5,6..15,15,16..24,24..29 (max 29 px); reader clamps level to 0x20 and draws disp_fill_rect of width [2*level+1]; disp_opscr_upper/lower_sql_bar
 sub	ffe2d1c6	global	g_disp_s27_sql_bar_width_tbl	se_bar_step_t[33]	C	33 x {level,width} pairs, level=0..32, width=0,1,2,3,4,5,5,6..15,15,16..24,24..29 (max 29 px); reader clamps level to 0x20 and draws disp_fill_rect of width [2*level+1]; disp_s27_top/bot_sql_bar
 sub	ffe2d208	global	g_disp_s2a_sql_bar_width_tbl	se_bar_step_t[33]	C	33 x {level,width} pairs, level=0..32, width=0,1,2,3,4,5,5,6..15,15,16..24,24..29 (max 29 px); reader clamps level to 0x20 and draws disp_fill_rect of width [2*level+1]; disp_s2a_draw_sql_bar_a/_b
 sub	ffe2f1ec	global	g_rt_printf_flag_chars	char[10]	C	" +-#0,;:_": printf flag characters searched with strchr in rt_printf_core (Dinkumware, incl. vector-separator flags)
 sub	ffe2f1f6	global	g_rt_pad_spaces_str	char[33]	C	"                                ": 32-char space pad source for rt_puttxt (field width padding)
 sub	ffe2f217	global	g_rt_pad_zeros_str	char[33]	C	"00000000000000000000000000000000": 32-char "0" pad source for rt_puttxt
-sub	ffe2f238	global	g_rt_pad_stars_str	char[33]	I	"********************************": 32-char "*" pad source in rt_puttxt
-sub	ffe2f259	global	g_rt_pad_plus_str	char[33]	I	"++++++++++++++++++++++++++++++++": 32-char "+" pad source in rt_puttxt
-sub	ffe2f27a	global	g_rt_pad_minus_str	char[33]	I	"--------------------------------": 32-char "-" pad source in rt_puttxt
+sub	ffe2f238	global	g_rt_pad_stars_str	char[33]	C	"********************************": rt_puttxt writes the whole field width from it when state flag 0x100 is set (ffe8df63)
+sub	ffe2f259	global	g_rt_pad_plus_str	char[33]	C	"++++++++++++++++++++++++++++++++": rt_puttxt writes the whole field width from it when state flag 0x200 is set (ffe8df19)
+sub	ffe2f27a	global	g_rt_pad_minus_str	char[33]	C	"--------------------------------": rt_puttxt writes the whole field width from it when state flag 0x400 is set (ffe8ded1)
 sub	ffe2f29b	global	g_rt_litob_digits_lc	char[17]	C	"0123456789abcdef": lower-case digit table for integer conversion (rt_litob, %x)
 sub	ffe2f2ac	global	g_rt_litob_digits_uc	char[17]	C	"0123456789ABCDEF": upper-case digit table for integer conversion (rt_litob, %X)
 sub	ffe2f2bd	global	g_rt_locale_empty_str	char[1]	C	"": empty string; 13 pointers to it in the C-locale info block at FFE3F8BC (with "." FFE8FF24, "false"/"true")
@@ -32,8 +32,8 @@ sub	ffe2f5a8	global	g_sjis_to_ucs2_8140_tbl	word[7869]	C	UCS-2 for SJIS 0x8140..
 sub	ffe8fb34	global	g_rt_env1_str	char[12]	C	"ENV1=temp01": environment entry; environ[] at FFE3DF40 and FFE36FB8
 sub	ffe8fb40	global	g_rt_env2_str	char[12]	C	"ENV2=temp02": environment entry; environ[] at FFE3DF40
 sub	ffe8fb4c	global	g_rt_env9_str	char[9]	C	"ENV9=end": environment terminator entry; environ[] at FFE3DF40
-sub	ffe8fb82	global	g_fs_num_tail_init	char[8]	C	"1" + 7 NULs: initial numeric-tail buffer copied by fs_dir_create_entry, then fs_utoa_dec/fs_make_short_name build "~N" 8.3 aliases
-sub	ffe8fb8a	global	g_fs_num_tail_default_str	char[2]	C	"1": default numeric tail passed to fs_make_short_name by fs_dir_find
+sub	ffe8fb82	global	g_fs_num_tail_init	char[8]	C	"1" + 7 NULs: initial numeric-tail buffer copied by fs_dir_access_root, then fs_utoa_dec/fs_make_short_name build "~N" 8.3 aliases
+sub	ffe8fb8a	global	g_fs_num_tail_default_str	char[2]	C	"1": default numeric tail passed to fs_make_short_name by fs_dir_access
 sub	ffe8fb8c	global	g_fs_lfn_only_chars	char[7]	C	"+,;=[]": characters legal in long names only (fs_is_lfn_only_char)
 sub	ffe8fbb0	global	g_fs_type_exfat_str	char[6]	C	"EXFAT": file-system type name; fs_detect_type_bpb / fs_parse_bpb
 sub	ffe8fbb6	global	g_fs_type_fat32_str	char[6]	C	"FAT32": file-system type name; fs_detect_type_bpb / fs_parse_bpb
@@ -77,7 +77,7 @@ sub	ffe8fd2c	global	g_sd_mode_rplus_str	char[3]	C	"r+": fopen mode; sd_write_fil
 sub	ffe8fd2f	global	g_sd_mode_r_str	char[2]	C	"r": fopen mode; sd_read_file, sd_stream_read, sd_file_size, sd_compact_start, wav_read_header_sizes
 sub	ffe8fd3d	global	g_sd_backup_bin_name_str	char[12]	C	"\Backup.bin": backup image file name appended to the folder path in sd_backup_bin_paths
 sub	ffe8fd4c	global	g_play_mode_r_str	char[2]	C	"r": fopen mode; play_open, play_open_at
-sub	ffe8fd4e	global	g_play_empty_str	char[1]	I	empty string used by play_stop
+sub	ffe8fd4e	global	g_play_empty_str	char[1]	C	Empty string (byte 0x00) that play_stop copies into g_audio_path with strcpy (ffe6d54b); its only reference
 sub	ffe8fd4f	global	g_rec_mode_w_str	char[2]	C	"w": fopen mode; rec_open_new
 sub	ffe8fd51	global	g_rec_mode_rplus_str	char[3]	C	"r+": fopen mode; rec_open_append
 sub	ffe8fd54	global	g_sd_stream_mode_a_str	char[2]	C	"a": fopen mode; sd_stream_open_append
@@ -94,7 +94,7 @@ sub	ffe8fda2	global	g_bt_rsp_hfvgs_str	char[7]	C	"+HFVGS": BT unsolicited token 
 sub	ffe8fda9	global	g_bt_rsp_hfpaudio_str	char[10]	C	"+HFPAUDIO": BT unsolicited token; bt_parse_response
 sub	ffe8fdb3	global	g_bt_rsp_hfphung_str	char[9]	C	"+HFPHUNG": BT unsolicited token; bt_parse_response
 sub	ffe8fdbc	global	g_bt_rsp_plist_str	char[7]	C	"+PLIST": BT paired-list token; bt_parse_response
-sub	ffe8fdc3	global	g_bt_fmt_d_str	char[3]	C	"%d": sprintf format in bt_fmt_fallback
+sub	ffe8fdc3	global	g_bt_fmt_d_str	char[3]	C	"%d": sprintf format in bt_fmt_decimal
 sub	ffe8fdc6	global	g_bt_at_scan1_str	char[12]	C	"AT+SCAN=1\r\n": BT AT command; bt_on_devstat, bt_send_scan_seq
 sub	ffe8fdd2	global	g_bt_at_autolink1_str	char[16]	C	"AT+AUTOLINK=1\r\n": BT AT command; bt_send_init_seq, bt_send_scan_seq
 sub	ffe8fde2	global	g_bt_at_micgain_str	char[15]	C	"AT+MICGAIN=8\r\n": BT init AT command; bt_send_init_seq

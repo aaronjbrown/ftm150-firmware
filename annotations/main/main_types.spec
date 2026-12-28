@@ -104,14 +104,16 @@ struct vfo_record_t 16  16-byte channel record: memory (A0:0x800+16n), VFO/Home/
   0x0E ushort            reserved_e       I  0 in all defaults and captures; only ever copied
 
 enum work_ui_flags_t 1  vfo_working_t +0xB
+  WK_STEP_10CH      0x01 C  memory step of 10 channels (dial_fast_step_toggle)
   WK_RX_INHIBIT     0x02 I  band_eval_rx_inhibit
-  WK_SCAN_HOLD_2    0x04 ?  cleared with bit 4 when a dual-watch scan stops (& 0xEB)
-  WK_SCAN_HOLD_4    0x10 ?  see bit 2
+  WK_STEP_5MHZ      0x04 C  5 MHz dial step (vfo_calc_dial_step: multiplier x 5; disp_freq_digits blanks the kHz digits); set only by the uncalled dial_step_5mhz_toggle fffa2bc8, so never set in V01.03
+  WK_STEP_1MHZ      0x10 C  1 MHz dial step (dial_fast_step_toggle, vfo_calc_dial_step)
+  WK_NO_MEMORY      0x40 C  no usable memory (set in mem_band_step, shown by disp_put_mem_empty)
   WK_HOME_REC       0x80 C  current record is the Home record (band_get_cur_rec_ptr; set on PTT in dual watch)
   WORK_UI_FLAGS_NONE      0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum work_hold_flags_t 1  vfo_working_t +0xC
-  WK_HOLD           0x01 I  dual-watch/scan hold (scan_evt_end_*, txrx_ptt_home_transition)
+  WK_HOLD           0x01 C  dual receive held on the Home channel (evt_dual_rx_home_busy_*, txrx_ptt_home_transition); not set by a scan
   WORK_HOLD_FLAGS_NONE    0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 struct vfo_working_t 16  Per-band working state (A 0x304f8, B 0x30508), built from the current record by band_load_cur_record
@@ -126,7 +128,7 @@ struct vfo_working_t 16  Per-band working state (A 0x304f8, B 0x30508), built fr
   0x0A byte                rf_hw_state      I  jump/RF class
   0x0B work_ui_flags_t     ui_mode_flags    I
   0x0C work_hold_flags_t   sql_scope_flags  I
-  0x0D byte                status_flags_d   I  runtime flags (bit 6 tested by audio_spk_unmute_a)
+  0x0D byte                status_flags_d   I  runtime flags (bit 6 rx_a_on_busy sets it, rx_a_idle_tick clears it)
   0x0E sql_mode_word_t     sql_mode_word    C  g_sql_mode_word_tbl[type]; 0x2040/0x4020 swapped by reverse
 
 # ---------------------------------------------------------------- operating-state block flags (EE A0:0xE0-0xFF, RAM 0x39832-0x39851)
@@ -135,18 +137,18 @@ struct vfo_working_t 16  Per-band working state (A 0x304f8, B 0x30508), built fr
 
 enum band_flags1_t 1  EE 0xE1/0xF1 (g_band_flags1_a/_b)
   BAND_FLAG1_WX_MODE      0x08 C  WX channel mode (wx_mode_toggle, wx_load_channel): current record = g_wx_rec; VFO limits forced to band 1
-  BAND_FLAG1_SINGLE_BAND  0x40 I  band B byte only (0x39843): single-band display mode, power-on key combo boot_key_toggle_band_mode; gates 28 audio/task functions
+  BAND_FLAG1_XBAND_RPT    0x40 C  band B byte only (0x39843): cross-band repeat; a signal on one band keys the other (rx_a/b_on_busy -> tx_start). Toggled by F+PMG at power-on (boot_key_toggle_xband_rpt)
   BAND_FLAGS1_NONE        0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum band_flags2_t 1  EE 0xE2/0xF2 (g_band_flags2_a/_b)
   BAND_FLAG2_PRIO_REVERT  0x01 C  PRIORITY REVERT menu (fffb3c99)
-  BAND_FLAG2_DW_HOME      0x02 I  dual watch with the Home channel: PTT jumps to Home (txrx_ptt_home_transition)
+  BAND_FLAG2_DW_HOME      0x02 I  tested by evt_dual_rx_home_busy_* (set: end dual receive and stay on Home) and txrx_ptt_home_transition; no setter found, ROM default 0
   BAND_FLAG2_SCAN         0x04 C  scan running (scan_vfo/wx_begin, key_*_scan_hold set; scan end / stop clear)
   BAND_FLAG2_DIR_DOWN     0x08 C  scan/step direction: set when the dial step is negative (vfo_step_band_*, dial_*_step, tone_search)
-  BAND_FLAG2_SAVED_RECALL 0x10 I  copy of band_flags4 MEM_RECALL saved while the band scope runs
-  BAND_FLAG2_SCAN_MEM     0x20 I  memory scan (set by memory-scan start, cleared by VFO/WX scan start)
+  BAND_FLAG2_SAVED_RECALL 0x10 C  copy of band_flags4 MEM_RECALL saved while the band scope runs
+  BAND_FLAG2_SCAN_WX_CHK  0x20 C  the running scan also checks the WX channels every 5 s (set at scan start when WX ALERT is on and not all WX channels are skipped)
   BAND_FLAG2_WX_ALERT     0x40 C  WX ALERT menu, both bands (fffb3bae)
-  BAND_FLAG2_DUAL_RX      0x80 C  DUAL RECEIVE (dual watch) on: band_flag7_set/clear from menu_dual_rx_mode_change
+  BAND_FLAG2_DUAL_RX      0x80 C  DUAL RECEIVE (dual watch) on: dual_rx_start/stop from menu_dual_rx_mode_change
   BAND_FLAGS2_NONE        0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum band_flags3_t 1  EE 0xE3/0xF3 (g_band_flags3_a/_b)
@@ -162,7 +164,7 @@ enum band_flags4_t 1  EE 0xE4/0xF4 (g_band_flags4_a/_b)
   BAND_FLAG4_AUX_REC      0x01 C  current record = g_aux_rec (scratch): set by scope_setup and pmg_mode_enter, cleared by scope_exit/pmg_mode_exit. Was BAND_FLAG4_WX_REC
   BAND_FLAG4_RPT_ARS      0x04 C  RPT ARS (fffb2a07)
   BAND_FLAG4_PMS_LIMITS   0x08 I  band limits come from a PMS L/U pair (pms_load_limits_from_mem sets 0x18; vfo_load_band_limits clears)
-  BAND_FLAG4_MEM_RECALL   0x10 C  current record is a memory recall saved to EE 0x80
+  BAND_FLAG4_MEM_RECALL   0x10 C  memory channel tuned like a VFO between PMS limits; set together with PMS_LIMITS by pms_load_limits_from_mem fff888bc
   BAND_FLAG4_SCAN_KEY_20  0x20 ?  tested only by scan_key_start
   BAND_FLAG4_SCOPE_MEM    0x40 I  band scope spans memory channels (scope_setup_mem_range sets, _vfo_range clears)
   BAND_FLAGS4_NONE        0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
@@ -170,30 +172,30 @@ enum band_flags4_t 1  EE 0xE4/0xF4 (g_band_flags4_a/_b)
 enum scope_flags_t 1  EE 0xE5/0xF5 (g_scope_flags_a/_b)
   SCOPE_SAVED_PMG         0x04 I  pmg_mode_enter saves state here, pmg_mode_exit restores
   SCOPE_BAND_SCOPE        0x20 C  BAND SCOPE menu, per band (fffb1e58); polarity I
-  SCOPE_SAVED_DUAL_RX     0x40 I  band_flags2 DUAL_RX saved while the scope runs (scope_save/restore_band_state)
+  SCOPE_SAVED_DUAL_RX     0x40 C  band_flags2 DUAL_RX saved while the scope runs (scope_save/restore_band_state)
   SCOPE_FLAGS_NONE        0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum audio_cfg_flags_t 1  EE 0xE8 (g_audio_cfg_flags)
   AUDIO_DATA_9600         0x08 C  DATA SPEED 9600 bps (fffb3d8d)
   AUDIO_CFG_BIT5          0x20 ?  cleared by settings_factory_init
   AUDIO_FRONT_SP_MUTE     0x40 C  FRONT SP MUTE (fffb2f41)
-  AUDIO_ATT_A             0x80 I  long-press toggle with PORTA.2 and gain cal g_ee_block2[0x30]; tested by sql_poll / sql_read_noise_a (RF attenuator?)
+  AUDIO_ATT_A             0x80 C  receive setting AUTO, both bands (long press of the S-DX key); not an attenuator
   AUDIO_CFG_FLAGS_NONE    0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum main_band_flags_t 1  EE 0xE9 (g_main_band_flags)
   MAINB_SUBBAND_MUTE_MASK 0x03 C  SUBBAND MUTE, both bits together (fffb24d2)
-  MAINB_BT_CONNECTED      0x08 I  set by bt_connected / pairing, cleared by bt_clear_list_wait / menu
-  MAINB_SAVED_MAIN        0x20 I  main-band bit saved while single-band mode is on
+  MAINB_BT_CONNECTED      0x08 I  set by bt_connected / bt_st4_search, cleared by bt_clear_list_wait / menu
+  MAINB_SAVED_MAIN        0x20 I  main-band bit saved while cross-band repeat is on
   MAINB_MAIN_BAND         0x40 C  which band is the main band
   MAINB_POWERED           0x80 C  set at boot (main), cleared on normal power-off (pwr_off_sequence)
   MAIN_BAND_FLAGS_NONE    0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum key_state_flags_t 1  EE 0xEA (g_key_state_flags)
   KEYST_AUDIO_HOLD        0x01 I  audio_activity_hold, snd_init_step_timer
-  KEYST_ISR_2             0x02 ?  isr_tpu3_tgi3a
-  KEYST_TONE_4            0x04 ?  tone_setup_band, isr_tpu3_tgi3a
-  KEYST_PTT_SWAPPED       0x10 I  PTT moved to the other band (key_fn_swap_ptt, ptt_ext_press; cleared by ui_dualwatch_cancel, link_tick)
-  KEYST_PWRKEY            0x80 I  power key latched (pwrkey_poll); cleared by key_check_reset_code
+  KEYST_DCS_RX_INV        0x02 C  invert DCS receive polarity (isr_tpu3_tgi3a fffb5cd7); no writer except EE load
+  KEYST_DCS_TX_INV        0x04 C  invert DCS transmit polarity (tone_setup_band fffb535d, isr_tpu3_tgi3a fffb5943); no writer except EE load
+  KEYST_PTT_SWAPPED       0x10 C  PTT moved to the other band (key_fn_swap_ptt, ptt_ext_press; cleared by txrx_ptt_swap_cancel, link_tick)
+  KEYST_LOCK              0x80 C  LOCK on: a short power-key press toggles it (pwrkey_poll); cleared by key_check_reset_code
   KEY_STATE_FLAGS_NONE    0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum vm_beep_flags_t 1  EE 0xEB (g_vm_beep_flags)
@@ -205,27 +207,27 @@ enum vm_beep_flags_t 1  EE 0xEB (g_vm_beep_flags)
   VM_BEEP_FLAGS_NONE      0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum memlist_flags_t 1  EE 0xF8 (g_memlist_flags)
-  MEML_ATT_B              0x01 I  band-B partner of AUDIO_ATT_A (same long-press handler; adj/audio readers)
+  MEML_ATT_B              0x01 C  S-DX on, both bands: PORTA.2 high, second RF bias and calibration set
   MEML_AUDIO_2            0x02 ?  audio_path_rx/tx
   MEML_LIST_MODE          0x40 C  MEMORY LIST MODE (fffb2629)
-  MEML_KEY_80             0x80 ?  set with ATT_B by key_long_dispatch / pccmd_fd_handler
+  MEML_KEY_80             0x80 C  receive setting ASP, needs PORTB.7 low
   MEMLIST_FLAGS_NONE      0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum bt_dial_flags_t 1  EE 0xF9 (g_bt_dial_flags)
   BTD_BT_SUB2             0x01 C  Bluetooth menu sub-item 2 toggle (menu_chg_bluetooth)
   BTD_BT_ON               0x02 C  Bluetooth on (menu_chg_bluetooth)
   BTD_AUTO_DIALER         0x04 C  AUTO DIALER (fffb22be)
-  BTD_SUB_BAND            0x08 C  SUB BAND on/off (ui_menu13_mode_on/off); polarity I
+  BTD_SUB_BAND            0x08 C  SUB BAND, 1 = OFF, 0 = ON (sub_band_set_off/on; menu_scr_sub_band fffb90fd)
   BTD_PC_PROBED           0x80 I  set by pccmd_probe_at_boot
   BT_DIAL_FLAGS_NONE      0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum misc_flags_fb_t 1  EE 0xFB (g_misc_flags_fb)
   MISC_VM_LAST30          0x01 C  VOICE MEMORY > PLAY/REC: 1 = LAST 30 s, 0 = FREE 5 min
-  MISC_PMG_ACTIVE         0x02 I  PMG mode on either band (pmg_mode_enter/exit; evt_pmg_*)
-  MISC_SCOPE_KEY_4        0x04 ?  scope_key_long
-  MISC_SCOPE_ACTIVE       0x08 I  band scope running (scope_setup sets, scope_exit clears); blocks boot_key_toggle_band_mode
+  MISC_PMG_ACTIVE         0x02 C  PMG mode on either band (pmg_mode_enter/exit; evt_pmg_*)
+  MISC_PMG_AUTO           0x04 C  PMG: 1 = AUTO MODE, 0 = MANUAL MODE (popups 0x53/0x54, scope_key_long fff9d3a6; tested by evt_pmg_select_a/b)
+  MISC_SCOPE_ACTIVE       0x08 I  band scope running (scope_setup sets, scope_exit clears); blocks boot_key_toggle_xband_rpt
   MISC_BEEP_LEVEL2        0x10 C  BEEP level 2 (with vm_beep_flags BEEP_ON)
-  MISC_BOOT_KEY_40        0x40 I  toggled by power-on key combo boot_key_toggle_fb_bit6
+  MISC_MENU_CAT_SCREEN    0x40 C  SETUP opens at and returns to the category screen (menu_enter_setmode, menu_key_back); toggled by F+BAND at power-on (boot_key_toggle_menu_cat_screen)
   MISC_FLAGS_FB_NONE      0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 # ---------------------------------------------------------------- other flag bytes the first draft started
@@ -257,9 +259,9 @@ retype  0003983b main_band_flags_t 1
 # Not saved to EEPROM. Most bytes collect unrelated bits; the byte name follows the main user. See docs/notes/main_types.md section 5.
 enum ui_misc_flags_t 1  0x393cd g_ui_misc_flags
   UIM_DIGIT_HOLD          0x01 I  digit key held during VFO/memory direct entry (key_*_digit_hold set, key_*_digit clear)
-  UIM_ADJ_ALT             0x02 I  adjust/voltage screen shows the alternate value (adj_change_value, adj_item6/7, pwr_supply_voltage_poll)
+  UIM_ADJ_ALT             0x02 I  adjust/voltage screen shows the alternate value (adj_store_measurement, adj_item6/7, pwr_supply_voltage_poll)
   UIM_SEARCH_FREE         0x04 I  memory search looks for a free slot (mem_search_next_free; mem_clear_all copies SYS_TASK_DUE_8)
-  UIM_SEARCH_USED         0x08 ?  memory search for used slots (mem_find_first_used); also toggled by snd_beep_play
+  UIM_SEARCH_USED         0x08 ?  memory search for used slots (mem_scan_list_empty); also toggled by snd_beep_play
   UI_MISC_FLAGS_NONE      0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum edit_mode_flags_t 1  0x397a1 g_edit_mode_flags
@@ -289,16 +291,16 @@ enum ui_flags_a5_t 1  0x397a5 g_ui_flags_a5
   UI_FLAGS_A5_NONE        0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum activity_flags_t 1  0x397a9 g_activity_flags
-  ACT_RX_BUSY_2           0x02 I  RX busy / PMG monitor hold (band*_task_rx_busy, pmg_monitor_*)
-  ACT_UI_A                0x10 I  band A UI activity (ui_activity_a; cleared by timers_countdown_40hz)
+  ACT_MUTE                0x02 C  MUTE on: key 0x29 toggles it (key_short_dispatch fff9b0f2); audio_eval_rx_gates mutes
+  ACT_UI_A                0x10 I  band A UI activity (ui_activity_a; cleared by timers_countdown_20hz)
   ACT_UI_B                0x20 I  band B UI activity
-  ACT_POWERON_KEY         0x40 C  power-on key combo held (boot_scan_poweron_keys; boot_key_toggle_band_mode)
+  ACT_POWERON_KEY         0x40 C  F+PMG held at power-on (boot_scan_poweron_keys; boot_key_toggle_xband_rpt)
   ACT_LINK_TX_DUE         0x80 I  link frame to SUB due (link_tick sets, link_schedule_tx clears)
   ACTIVITY_FLAGS_NONE     0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum ui_flags_ad_t 1  0x397ad g_menu_disp_flags
-  MDF_BT_DISCONNECT       0x02 I  Bluetooth disconnect event (bt_on_disconnect_evt sets, bt_msg_wait clears)
-  MDF_BT_PAIR_TIMEOUT     0x04 I  Bluetooth pairing timed out (bt_pairing_timeout)
+  MDF_BT_DISCONNECT       0x02 C  "Not Connected" line (bt_on_connect_fail sets, bt_msg_wait clears)
+  MDF_BT_PAIR_TIMEOUT     0x04 C  "No Device" line: Bluetooth search timed out (bt_search_timeout)
   MDF_SHUTDOWN            0x08 I  power-off / reset in progress (pwr_off_sequence, sys_software_reset, key_check_reset_code)
   MDF_VALUE_LINE          0x40 I  menu value line needs drawing (menu_disp_* set, menu_build_screen clears)
   MDF_ENTER               0x80 I  ENTER pressed in a menu item (menu_key_enter sets, menu_on_dial clears)
@@ -311,23 +313,23 @@ enum bk_mic_flags_t 1  0x397b3 g_bk_mic_flags
   BK_MIC_FLAGS_NONE       0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum tone_search_flags_t 1  0x397b5 g_tone_search_flags
-  TSR_PENDING             0x40 I  tone search started / result pending commit (tone_search_start sets, ptt_commit_pending_channel clears)
-  TSR_ACTIVE              0x80 I  tone search running (tone_search_start sets; tested by rx poll, menu exit)
+  TSR_RUN_B               0x40 C  tone search running on band B (tone_search_start sets, ptt_commit_pending_channel clears)
+  TSR_RUN_A               0x80 C  tone search running on band A (tone_search_start sets, ptt_commit_pending_channel clears)
   TONE_SEARCH_FLAGS_NONE  0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum tx_misc_flags_t 1  0x397bb g_tx_misc_flags
   TXM_KNOB_B_SHOWN        0x01 I  band B VOL/SQL bar shown (enc_knob_b_vol_sql sets, timers clear)
   TXM_KNOB_A_SHOWN        0x02 I  band A VOL/SQL bar shown
-  TXM_TX_ACTIVE           0x08 I  transmitting (tx_start sets; tx_inhibit_reject / ptt change clear; band TX tasks)
-  TXM_BT_40               0x40 ?  Bluetooth state (bt_st0_wait), sent to SUB
-  TXM_BT_80               0x80 ?  Bluetooth state (bt_st0_wait)
+  TXM_VOX_TX              0x08 C  TX was started by VOX (tx_start fff899f7; audio_path_tx then selects the VOX mic)
+  TXM_BT_40               0x40 C  link_send_frame asks SUB for the paired list (bt_st0_wait sets, bt_st0_wait2 clears)
+  TXM_BT_80               0x80 I  Bluetooth module present; menu_chg_bluetooth and menu_disp_bluetooth refuse or grey the item when clear
   TX_MISC_FLAGS_NONE      0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum rf_cal_flags_t 1  0x397be g_rf_cal_flags
-  RFC_ADJ_OVERRIDE        0x02 I  adjust/PC command overrides PLL/TX power (adj_key_dispatch, pccmd_39, pll_tune_current_band)
+  RFC_ADJ_OVERRIDE        0x02 I  PLL 0 runs on the 45.9 MHz reference (ADC GPIO1 high); set by spur lookup, adjust mode, PC command 0x39
   RFC_SPK_4               0x04 ?  audio_speaker_mute
-  RFC_PCCMD_FB            0x08 ?  pccmd_fb_handler; tested by pll_tune_current_band
-  RFC_RX_TUNE_SCHED       0x10 I  RX retune scheduled (rf_commit_tune_sched_rx)
+  RFC_PCCMD_FB            0x08 C  PC command 0xFB: no FM modulation at TX tuning; tested by pll_tune_current_band
+  RFC_RX_TUNE_SCHED       0x10 I  TX audio ADC clock and PLL are running (rf_commit_tune_sched_rx)
   RFC_DIAL_EVT            0x20 I  dial/step event pending (dial_evt_*, key_home_*, key_vfo_step clear)
   RF_CAL_FLAGS_NONE       0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
@@ -335,9 +337,9 @@ enum dial_scope_flags_t 1  0x397c3 g_dial_scope_flags
   DSF_PTT_SWAP_KEY        0x01 I  PTT-swap key held (key_fn_swap_ptt sets, _release clears); audio_path_tx
   DSF_MIC_PKEY            0x02 I  mic P-key: front sets, rear clears (mic_*_pkey_function)
   DSF_SCOPE_MEM           0x04 I  scope sweep over memories (scope_start_mem sets; scope_* clear)
-  DSF_SCOPE_10            0x10 ?  scope_start_mem; dial_on_rotate
-  DSF_DIAL_TURNED         0x20 I  dial turned during step (dial_on_rotate sets; key/mem step clear)
-  DSF_SWEEP_RESTART       0x40 I  scope sweep restart pending (scope_restart_sweep, timers_countdown_40hz)
+  DSF_SCOPE_ALL_FIT       0x10 C  all memory channels fit the scope (scope_start_mem); dial A is then ignored
+  DSF_DIAL_A              0x20 C  the last step came from dial A (dial_on_rotate); key and memory steps clear it
+  DSF_SCOPE_BLINK_ON      0x40 C  scope marker visible: 1 s on, 0.5 s off (timers_countdown_20hz, disp_build_frame_b_scope)
   DSF_BAND_INIT           0x80 I  set by band_validate_and_init
   DIAL_SCOPE_FLAGS_NONE   0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
@@ -347,24 +349,24 @@ relabel fff858fc ptr_table_FFF858FC g_task_band0_tbl
 # ---------------------------------------------------------------- RAM flag bytes 0x39796-0x3979F and 0x397CC (2026-11-14, docs/notes/main_types.md section 6)
 enum rf_audio_flags_t 1  0x39796 g_rf_audio_flags
   RFA_AUDIO_MUTED         0x01 I  audio muted (audio_mute_set/clear); set by rf_path_tx_common on TX, cleared by rf_retune_current
-  RFA_RX_SWAP             0x08 C  receiver mapping: band A uses RX1 when set, RX2 when clear (meter_build_tables, audio_spk_route_select); set by rx_b_on_busy
+  RFA_RX_SWAP             0x08 C  receiver mapping: band A uses RX1 when set, RX2 when clear (meter_build_tables, data_rx_select); set by rx_b_on_busy
   RFA_TONE_40             0x40 ?  tone generator phase (isr_tpu3_tgi3a, tone_setup_band)
   RFA_TONE_80             0x80 ?  tone generator phase (isr_tpu3_tgi3a, tone_setup_band)
   RF_AUDIO_FLAGS_NONE     0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum snd_key_flags_t 1  0x39798 g_snd_key_flags
-  SKF_TX_MOD_ON           0x02 I  TX modulation on (tx_mod_state sets, tx_mod_off clears)
+  SKF_TX_MOD_ON           0x02 I  TX modulation on (tx_mod_state sets, tx_power_drive_off clears)
   SKF_ENTRY_FREQ          0x04 I  frequency set from direct entry, pending record reload (vfo_set_freq_from_entry / band_load_cur_record)
   SKF_KEY_BAND_B          0x08 I  last panel key came from the band-B side (key_evt_*_b set, key_evt_*_a clear)
   SKF_BEEP_PLAYING        0x10 C  beep or tone playing (snd_beep_play sets; snd_beep_stop, dtmf_send_digit clear)
-  SKF_SCI6_RX             0x20 I  SCI6 byte received (isr_sci6_rxi sets, timers_countdown_40hz clears)
+  SKF_SCI6_RX             0x20 I  SCI6 byte received (isr_sci6_rxi sets, timers_countdown_20hz clears)
   SKF_MIC_KEY_HELD        0x80 I  front mic key held (mic_front_key_91 sets; mic key scan/repeat clear)
   SND_KEY_FLAGS_NONE      0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum tx_key_flags_t 1  0x3979b g_tx_key_flags
-  TKF_MONI_TONE           0x08 I  MONI/DTMF key tone active (key_fn_moni_or_dtmf sets, snd_beep_stop clears)
-  TKF_MONITOR_10          0x10 I  monitor toggle state (key_fn_toggle_monitor; mic key scan clears)
-  TKF_MONITOR_20          0x20 I  monitor toggle state (key_fn_toggle_monitor)
+  TKF_MONI_TONE           0x08 C  DTMF memory playing from the menu (key_fn_moni_or_dtmf sets, snd_beep_stop clears)
+  TKF_MONITOR_10          0x10 C  SQL OFF key held (key_fn_toggle_monitor; mic key scan clears on release)
+  TKF_MONITOR_20          0x20 C  SQL OFF latched (key_fn_toggle_monitor toggles)
   TKF_SOFT_RESET          0x40 I  set by boot_soft_reset
   TKF_TOT_EXPIRED         0x80 C  TX time-out expired (txrx_tot_expire sets; tx_load_tot_timer and rx tasks clear)
   TX_KEY_FLAGS_NONE       0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
@@ -391,14 +393,14 @@ enum tick_flags_t 1  0x3979d g_tick_flags
 enum dial_flags_t 1  0x3979f g_dial_flags
   DLF_TONE_FREQ_EDIT      0x01 I  tone/SQL frequency menu edit (menu_tone_sql_freq_on_enter sets; menu exit/back clear)
   DLF_DIR_DOWN            0x08 C  last dial/key step was down (*_down set, *_up clear); read by 77 functions
-  DLF_RX_BUSY_EVT         0x20 I  RX busy event pending (rx_a/b_on_busy set, band*_task_rx_busy clear)
+  DLF_RX_BUSY_EVT         0x20 I  cross-band repeat: a signal is being relayed (rx_a/b_on_busy set, band*_task_rx_busy clear); opens the TX audio gain (mic_gain_apply_setting)
   DIAL_FLAGS_NONE         0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum sys_state_flags_t 1  0x397cc g_sys_state_flags
   SSF_CLONE_RX            0x01 C  cable clone receive running (clone_rx_start sets, clone_stop clears)
   SSF_CLONE_TX            0x02 C  cable clone send running (clone_tx_start)
   SSF_SPECIAL_MODE        0x04 I  set by key_check_reset_code; read by 19 functions (display, rx inhibit, TX end)
-  SSF_POWERON_KEY         0x08 I  power-on key state (boot_scan_poweron_keys)
+  SSF_POWERON_KEY         0x08 I  F+V/M held at power-on (boot_scan_poweron_keys): arms the number codes in key_check_reset_code
   SSF_PC_PROBE            0x10 I  set by pccmd_probe_at_boot; read by TX/RX tasks, ARS, audio (29 functions)
   SSF_INIT_20             0x20 ?  set by sys_init_and_run
   SSF_DEST_INVALID        0x40 C  destination code does not match the ROM (dest_code_to_region)
@@ -420,12 +422,12 @@ enum key_evt_flags_t 1  0x393fb g_key_evt_flags (consumer ui_evt_poll)
 enum band_evt_flags_t 1  0x393fc g_band_evt_flags (consumer evt_band_dispatch; 0 -> evt_pmg_dispatch)
   BEV_DIAL_B              0x01 C  dial event band B (evt_dial_dispatch)
   BEV_DIAL_A              0x02 C  dial event band A
-  BEV_SIGNAL_B            0x04 C  signal event band B (evt_signal_b)
-  BEV_SIGNAL_A            0x08 C  signal event band A (evt_signal_a)
-  BEV_SCAN_END_B          0x10 C  scan stop band B (scan_evt_end_b)
-  BEV_SCAN_END_A          0x20 C  scan stop band A (scan_evt_end_a)
-  BEV_SCAN_RESUME_B       0x40 C  scan resume band B (scan_resume_b)
-  BEV_SCAN_RESUME_A       0x80 C  scan resume band A (scan_resume_a)
+  BEV_DUAL_RX_CHECK_B     0x04 C  dual receive: look at Home, band B (evt_dual_rx_check_b)
+  BEV_DUAL_RX_CHECK_A     0x08 C  dual receive: look at Home, band A (evt_dual_rx_check_a)
+  BEV_HOME_BUSY_B         0x10 C  dual receive: Home busy, band B (evt_dual_rx_home_busy_b)
+  BEV_HOME_BUSY_A         0x20 C  dual receive: Home busy, band A (evt_dual_rx_home_busy_a)
+  BEV_DUAL_RX_RESUME_B    0x40 C  dual receive: back to the working channel, band B (dual_rx_resume_b)
+  BEV_DUAL_RX_RESUME_A    0x80 C  dual receive: back to the working channel, band A (dual_rx_resume_a)
   BAND_EVT_FLAGS_NONE     0x00 C  no bit set (named so that Ghidra prints == 0 as this, not as ~(all members))
 
 enum pmg_evt_flags_t 1  0x393fd g_pmg_evt_flags (consumer evt_pmg_dispatch)
@@ -445,8 +447,8 @@ struct band_rt_t 16  Per-band runtime block: A 0x30564, B 0x30574 (B = A + 0x10)
   0x06 byte       task_state     C  band task state, index into g_task_band0/1_tbl
   0x07 byte       rx_settle_cnt  I  RX settle/poll down-counter
   0x08 byte       smeter         C  S-meter level 0-10 (meter_smeter_poll)
-  0x09 byte       smeter_hold    I  value from txrx_set_level
-  0x0A byte       smeter_disp    I  value shown (disp_build_frame_a_meters)
+  0x09 byte       smeter_shown   C  displayed level, moves toward smeter_target
+  0x0A byte       smeter_target  C  target level, 0 when squelched
   0x0B byte       ui_act_tmr     I  UI activity timer 0x3c
   0x0C byte       rx_timer       I  0x18 after retune
   0x0D byte       tick_cnt       I  down-counter in isr_tpu2_tgi2a
@@ -456,25 +458,25 @@ struct band_rt_t 16  Per-band runtime block: A 0x30564, B 0x30574 (B = A + 0x10)
 struct band_scan_t 16  Per-band scan / scope block: A 0x30584, B 0x30594
   0x00 byte       scan_resume     I  scan resume value (ROM fff807f1[dual_rx_interval])
   0x01 byte       scan_dwell      I  scan dwell timer (30 on hit)
-  0x02 byte       rx_poll_tmr     I  RX poll timer 100
+  0x02 byte       home_hold_tmr   C  Home hold in dual receive, 100 x 50 ms
   0x03 byte       scan_resume_tmr I  20/60/100 by scan resume mode
   0x04 byte       tone_dec_tmr    I  tone decoder timer
   0x05 byte       bell_tmr        I  bell / tone-hit timer 0x3c
   0x06 byte       scope_cur_ch    I  scope current channel (centre 60)
   0x07 byte       tone_hold_tmr   I  tone-detect hold timer
   0x08 char       dial_steps      C  signed dial step count (+1/-1)
-  0x09 byte       scan_step_tmr   I  scan step timer 100
+  0x09 byte       wx_alert_tmr    C  WX-alert check interval while scanning, 100 x 50 ms
   0x0A byte       scope_first_ch  C  scope window first channel
   0x0B byte       scope_last_ch   C  scope window last channel
   0x0C bcd_freq_t prev_freq       C  previous frequency (vfo_save_prev_freq, vfo_classify_freq_jump)
   0x0F byte       hold16_tmr      I  hold timer 0x10
 
 struct tone_dec_t 16  Per-band CTCSS decoder: A 0x39860, B 0x39870 (tone_dec_set_ctcss_window)
-  0x00 ushort win_hi       C  full-period upper limit P + P/100
-  0x02 ushort win_wide_hi  C  half-period upper limit P + P/8
-  0x04 ushort win_lo       C  full-period lower limit P - P/100
-  0x06 ushort win_wide_lo  C  half-period lower limit P - P/8
-  0x08 ushort period       I  nominal period
+  0x00 ushort win_hi       C  upper limit P + P/100 for the mean of two periods
+  0x02 ushort win_wide_hi  C  single-period upper limit P + P/8
+  0x04 ushort win_lo       C  lower limit P - P/100 for the mean of two periods
+  0x06 ushort win_wide_lo  C  single-period lower limit P - P/8
+  0x08 ushort min_period   C  3/4 of the nominal period; the compare that should use it does not
   0x0A ushort match_cnt    C  consecutive-match counter
   0x0C ushort bit_hist     C  in-window bit history (popcount gate)
   0x0E byte   edge_idx     C  edge history index 0-15
@@ -503,7 +505,7 @@ struct band_ee_t 16  State block per-band mode block: band A EE 0xC0 (RAM 0x3981
   0x02 ushort     mem_ch           C  memory channel 0-1098
   0x04 vfo_band_t vfo_band         C
   0x05 byte       wx_ch            I  WX channel index
-  0x06 byte       scan_start_ch    I  channel saved at scan step
+  0x06 byte       wx_scan_start_ch C  WX channel at the start of a WX-alert check
   0x07 byte       dtmf_slot        C  selected DTMF memory 0-8
   0x08 byte       sql_level        C  squelch 0-16
   0x09 byte       scan_resume_mode I  3 -> 60, 4 -> 100, else 20 ticks
@@ -540,8 +542,8 @@ struct ee_state_block_t 96  Operating-state block, EE A0:0xA0-0xFF mirrored at R
   0x0D byte              ee_ad           ?
   0x0E byte              vm_announce     C  VOICE MEMORY ANNOUNCE (EE 0xAE)
   0x0F byte              ee_af           ?
-  0x10 byte              vol_a_alt       I  EE 0xB0
-  0x11 byte              vol_b_alt       I  EE 0xB1
+  0x10 byte              vol_a_bt        C  EE 0xB0
+  0x11 byte              vol_b_bt        C  EE 0xB1
   0x12 byte              smeter_symbol   C  EE 0xB2
   0x13 byte              vox_mic         C  EE 0xB3 bit7
   0x14 byte              ee_b4           ?
@@ -549,8 +551,8 @@ struct ee_state_block_t 96  Operating-state block, EE A0:0xA0-0xFF mirrored at R
   0x16 byte              vox_level       C  EE 0xB6
   0x17 byte              vox_delay       C  EE 0xB7
   0x18 byte              ee_b8           ?
-  0x19 byte              vol_a           I  EE 0xB9
-  0x1A byte              vol_b           I  EE 0xBA
+  0x19 byte              vol_a           C  EE 0xB9
+  0x1A byte              vol_b           C  EE 0xBA
   0x1B byte              lcd_contrast    C  EE 0xBB
   0x1C byte              backlight_color C  EE 0xBC
   0x1D byte              ee_bd           ?

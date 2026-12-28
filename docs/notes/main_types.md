@@ -57,7 +57,7 @@ dozens of these.
 - `work_ui_flags_t` (+0xB): `WK_RX_INHIBIT` 0x02 (I) and `WK_HOME_REC` 0x80 (C). With `WK_HOME_REC` set,
   `band_get_cur_rec_ptr` returns the Home record; `txrx_ptt_home_transition` sets it on PTT during dual watch.
   Bits 2 and 4 are cleared together when a dual-watch scan stops (?).
-- `work_hold_flags_t` (+0xC): `WK_HOLD` 0x01, the scan / dual-watch hold (I).
+- `work_hold_flags_t` (+0xC): `WK_HOLD` 0x01, dual receive held on the Home channel (C).
 
 `band_get_cur_rec_ptr` picks the record in this order: `BAND_FLAG4_AUX_REC` → `g_aux_rec`; else `WK_HOME_REC` →
 `g_home_rec`; else `BAND_FLAG1_WX_MODE` → `g_wx_rec`; else mode 0 = VFO slot, 2 = Home, other = `g_mem_rec`. **C**
@@ -71,7 +71,7 @@ indexes them with `g_band_ofs` (0 or 0x10). 0xEC/0xFC (band skip) and 0xEE/0xFE 
 | EE | RAM | Name | Type | Bits |
 |---|---|---|---|---|
 | E0/F0 | 39832/42 | `g_pmg_prev_mode_a/_b` | byte | mode before PMG mode |
-| E1/F1 | 39833/43 | `g_band_flags1_a/_b` | `band_flags1_t` | 3 WX mode (C). 6 single-band mode, band-B byte only (I: power-on key combo `boot_key_toggle_band_mode`; gates 28 audio/task functions) |
+| E1/F1 | 39833/43 | `g_band_flags1_a/_b` | `band_flags1_t` | 3 WX mode (C). 6 cross-band repeat, band-B byte only (C: `rx_a_on_busy`/`rx_b_on_busy` key the other band; toggled by `boot_key_toggle_xband_rpt`; see open_OF.md) |
 | E2/F2 | 39834/44 | `g_band_flags2_a/_b` | `band_flags2_t` | 0 PRIORITY REVERT (C), 1 dual watch with Home (I), 2 scan running (C), 3 direction down (C: set when the dial step is negative), 4 saved MEM_RECALL during the scope (I), 5 memory scan (I), 6 WX ALERT (C), 7 DUAL RECEIVE on (C) |
 | E3/F3 | 39835/45 | `g_band_flags3_a/_b` | `band_flags3_t` | 0 SQL EXPANSION, 3 AUTO step, 4 AUTO RX mode, 5 M-GRP mode, 7 PMG mode (all C). 6 memory band-select mode (I) |
 | E4/F4 | 39836/46 | `g_band_flags4_a/_b` | `band_flags4_t` | 0 aux record active (C), 2 RPT ARS (C), 3 PMS limits (I), 4 memory recall saved to EE 0x80 (C), 5 ? (`scan_key_start`), 6 scope over memories (I) |
@@ -85,9 +85,9 @@ indexes them with `g_band_ofs` (0 or 0x10). 0xEC/0xFC (band skip) and 0xEE/0xFE 
 | EC/FC | 3983E/4E | `g_band_skip_a/_b` | byte | BAND SKIP mask |
 | EE/FE | 39840/50 | `g_rear_sp_out_a/_b` | byte | REAR SP OUT 0–10, the same value written to both |
 | F8 | 3984A | `g_memlist_flags` | `memlist_flags_t` | 6 MEMORY LIST MODE (C), 0 band-B ATT (I), 1/7 ? |
-| F9 | 3984B | `g_bt_dial_flags` | `bt_dial_flags_t` | 0/1 Bluetooth (C), 2 AUTO DIALER (C), 3 SUB BAND (C; polarity I), 7 PC probe seen (I) |
+| F9 | 3984B | `g_bt_dial_flags` | `bt_dial_flags_t` | 0/1 Bluetooth (C), 2 AUTO DIALER (C), 3 SUB BAND (C; 1 = OFF), 7 PC probe seen (C; cleared only by a reset to defaults or an EEPROM image) |
 | FA | 3984C | `g_sub_band_saved` | `bt_dial_flags_t` | bit 3 = SUB BAND saved during the scope (I) |
-| FB | 3984D | `g_misc_flags_fb` | `misc_flags_fb_t` | 0 VM LAST 30 s (C), 1 PMG active (I), 3 scope active (I), 4 BEEP level 2 (C), 6 boot-key toggle (I), 2 ? |
+| FB | 3984D | `g_misc_flags_fb` | `misc_flags_fb_t` | 0 VM LAST 30 s (C), 1 PMG active (I), 3 scope active (I), 4 BEEP level 2 (C), 6 SETUP opens at the category screen (C), 2 PMG AUTO MODE (C) |
 | FF | 39851 | `g_state_magic` | byte | 0xAA / 0x55 |
 
 EE 0xED, 0xEF and 0xFD (0x3983F, 0x39841, 0x3984F) have no MAIN references.
@@ -99,7 +99,7 @@ EE 0xED, 0xEF and 0xFD (0x3983F, 0x39841, 0x3984F) have no MAIN references.
 
 - The `?` bits above, and the polarity of SUB BAND and BAND SCOPE.
 - The ATT reading of 0x3983A.7 / 0x3984A.0: check the key that `key_long_dispatch` maps to it.
-- `band_stop_special_a` saves the VFO record only when flags2 bits 6 (WX ALERT) and 5 and flags1 bit 3 (WX) are all set.
+- `scan_flag_stop_a` saves the VFO record only when flags2 bits 6 (WX ALERT) and 5 and flags1 bit 3 (WX) are all set.
   So bit 5 may mean "scan of WX/alert channels" rather than memory scan.
 - The `?` bits in §5.
 
@@ -108,7 +108,7 @@ EE 0xED, 0xEF and 0xFD (0x3983F, 0x39841, 0x3984F) have no MAIN references.
 Added 2026-11-14 (`annotations/main/main_ui_flags.tsv`, enums at the end of `annotations/main/main_types.spec`). These bytes are not in
 the EEPROM mirror, which starts at 0x397D2. Most are a collection of unrelated bits, so each byte is named after its
 main user and confidence is given per bit. Bytes in the range that already had names (`g_ptt_flags` 397A2,
-`g_spk_route_flags` 397A3, `g_vu_flags` 397A7, `g_bk_flags` 397AE, `g_name_edit_flags` 397BC) are unchanged.
+`g_data_band_flags` 397A3, `g_vu_flags` 397A7, `g_bk_flags` 397AE, `g_name_edit_flags` 397BC) are unchanged.
 
 | RAM | Name | Confirmed bits | Inferred / unclear |
 |---|---|---|---|
@@ -116,23 +116,23 @@ main user and confidence is given per bit. Bytes in the range that already had n
 | 397A1 | `g_edit_mode_flags` | 1 direct entry running, 6 memory/Home edit running | 2 delayed tone, 4 all DTMF empty, 7 DTMF menu, 3 ? |
 | 397A4 | `g_ui_flags_a4` | 3 voice unit speaking, 5 **band B MONITOR** latch, 6 confirm/progress dialog | 2 SQL read, 4 speaker muted, 0/1 reset code |
 | 397A5 | `g_ui_flags_a5` | 1 LOCK/UNLOCK/MUTE popup, 2 backup/clone aborted, 5 **band A MONITOR** latch | 3 ? |
-| 397A6 | `g_link_tx_flags` | – | 7 TX state for SUB, 2 SCI1 text TX pending |
-| 397A8 | `g_tx_band_flags` | – | 5 TX on the other (swapped) band |
-| 397A9 | `g_activity_flags` | 6 power-on key combo | 1 RX busy, 4/5 UI activity A/B, 7 link frame due |
+| 397A6 | `g_link_tx_flags` | 7 TX not started by VOX (SUB VOX off), 2 SCI1 text TX pending (no setter) | |
+| 397A8 | `g_tx_band_flags` | 5 TX keyed by the external PTT line PORT7.5 | |
+| 397A9 | `g_activity_flags` | 1 MUTE (key 0x29), 4/5 UI activity A/B (never set), 6 power-on key combo, 7 link frame due | |
 | 397AA | `g_io_line_flags` | – | 5 voice-unit ready line, 4 P87 debounce |
-| 397AC | `g_ptt_ext_flags` | – | 0 TX-end restore, 2–3 ext PTT (?) |
-| 397AD | `g_menu_disp_flags` | – | 1/2 BT disconnect / pairing timeout, 3 shutdown in progress, 6 value line, 7 ENTER |
+| 397AC | `g_ptt_ext_flags` | write-only: 0 set during the TX-end retune, 2–3 only cleared | |
+| 397AD | `g_menu_disp_flags` | – | 1/2 BT "Not Connected" / "No Device" line, 3 shutdown in progress, 6 value line, 7 ENTER |
 | 397AF | `g_io_event_flags` | – | 0 SCI6 byte received, 2 power-on key, 5 ? |
 | 397B1 | `g_memw_flags` | – | 0 write to next free channel |
 | 397B2 | `g_popup_flags` | 6 short popup active (message 0x39560, timer 0x39552) | |
 | 397B3 | `g_bk_mic_flags` | 5 backup/clone group running | 2 mic key hold, 3 input poll due |
 | 397B4 | `g_confirm_flags` | – | 4 confirm choice (dial toggles), 7 ? |
-| 397B5 | `g_tone_search_flags` | – | 7 tone search running, 6 result pending |
+| 397B5 | `g_tone_search_flags` | tone search running: 7 band A, 6 band B | |
 | 397B6 | `g_dest_strap_flags` | 5 hardware destination strap, 4 copy of `g_dest_code` bit 7 | |
 | 397B7 / 397B8 | `g_dial_evt_flags` / `g_pccmd_flags` | – | one bit each, single user |
-| 397BB | `g_tx_misc_flags` | – | 0/1 VOL/SQL bar shown B/A, 3 transmitting, 6/7 BT state |
+| 397BB | `g_tx_misc_flags` | 0/1 VOL/SQL bar shown B/A, 3 TX started by VOX, 6 BT 200 ms settle, 7 BT unit answered | |
 | 397BE | `g_rf_cal_flags` | – | 1 adjust/PC override of PLL/TX power, 4 RX retune scheduled, 5 dial event |
-| 397BF | `g_list_bt_flags` | – | 3 BT pairing device, 4 sweep restart, 5 opened from memory list |
+| 397BF | `g_list_bt_flags` | – | 3 BT record came from a search, 4 sweep restart, 5 opened from memory list |
 | 397C0 | `g_power_req_flags` | – | 3 power-off/reset requested, 5 PMG register key |
 | 397C2 | `g_disp_misc_flags` | – | 7 PC mode, 1 beep hold, 3 scope cursor, 5 step direction copy, 6 frame toggle |
 | 397C3 | `g_dial_scope_flags` | – | 0 PTT-swap key, 1 mic P-key, 2 scope over memories, 5 dial turned, 6 sweep restart, 7 band init |
@@ -158,7 +158,7 @@ tested as part of a whole-byte mask.
 
 | RAM | Name | Confirmed | Inferred |
 |---|---|---|---|
-| 39796 | `g_rf_audio_flags` | 3 RX-chain mapping: band A uses RX1 when set (`meter_build_tables`, `audio_spk_route_select`) | 0 audio muted, 6/7 tone generator phase |
+| 39796 | `g_rf_audio_flags` | 3 RX-chain mapping: band A uses RX1 when set (`meter_build_tables`, `data_rx_select`) | 0 audio muted, 6/7 tone generator phase |
 | 39798 | `g_snd_key_flags` | 4 beep playing | 1 TX modulation, 2 entry freq pending, 3 key from band-B side, 5 SCI6 RX, 7 mic key held |
 | 39799 | `g_adj_tx_flags` | – | 3 adjust item needs TX, 7 PTT aborted |
 | 3979A | `g_tick_adj_flags` | – | 5 audio tick due, 6 adjust redraw |
@@ -170,7 +170,7 @@ tested as part of a whole-byte mask.
 | 397CC | `g_sys_state_flags` | 0/1 clone RX/TX, 6 destination invalid (`dest_code_to_region`) | 2 special mode (reset code), 3 power-on key, 4 PC probe, 5 ? |
 
 **0x39400–0x3947B.**
-- Menu list state: `g_menu_open_item` 3940B, `g_menu_open_category` 39411, `g_menu_list_top` 39412,
+- Menu list state: `g_menu_item_top` 3940B, `g_menu_open_category` 39411, `g_menu_list_top` 39412,
   `g_menu_list_row` 39418, and `g_menu_item_attr` 39426, which is byte 0 of the ROM table `g_menu_item_desc_tbl`
   (fff82aef, 5 bytes per item).
 - Supply-voltage poll: `g_volt_poll_div` 3943A (mod 8) and `g_supply_level_prev` 3943C (hysteresis).
@@ -184,14 +184,14 @@ tested as part of a whole-byte mask.
 - S-meter threshold tables, `byte[10]` each: `g_meter_thr_a_lo` 39454, `g_meter_thr_a` 3945E, `g_meter_thr_b_lo` 39468 and
   `g_meter_thr_b` 39472. `meter_build_tables` builds them in 9 even steps between the calibration points. **C**
 
-**0x39504–0x395C4.** Mostly 40 Hz / soft-timer countdowns (`g_*_timer`, `g_*_div`), named after the code that loads
+**0x39504–0x395C4.** Mostly 50 ms (`timers_countdown_20hz`) or 12.5 ms (`tick_soft_timers`) countdowns (`g_*_timer`, `g_*_div`), named after the code that loads
 them. They're mostly **I**. The popup and dialog group is **C**:
 - `g_popup_msg` 39560: the message id, for example 0x5E LOCK, 0x57/0x58 dual watch, 0x5D memory write.
 - `g_popup_arg` 39561.
 - `g_popup_msg_timer` 39552 (0x1E), used with `g_popup_flags` bit 6.
 - `g_popup_key_timer` 3954F (0x28), used with `g_ui_flags_a5` bit 1.
 - `g_dialog_msg` / `g_dialog_msg2` 3955E/F: full-screen dialog text ids (backup, delete, FVS clear, SD format).
-- `g_pc_sql_noise_a/_b` 39566/7 and `g_pc_vol_a/_b` 39568/9: values set by PC command 0x3C.
+- `g_pc_sql_level_a/_b` 39566/7 and `g_pc_vol_a/_b` 39568/9: values set by PC command 0x3C.
 
 ## 7. Per-band blocks 0x30558–0x305A3, event bitmaps and state-block settings
 
@@ -202,21 +202,20 @@ Added 2026-11-14 (`annotations/main/main_band_evt.tsv`, 3 enums). This is 76 lab
 | RAM | Name | Consumer | Bits 7 → 0 |
 |---|---|---|---|
 | 393FB | `g_key_evt_flags` | `ui_evt_poll` | bands reload, PTT, press A, press B, hold A, hold B, dial A, dial B |
-| 393FC | `g_band_evt_flags` | `evt_band_dispatch` (when 0 → `evt_pmg_dispatch`) | scan resume A, B; scan end A, B; signal A, B; dial A, B (`evt_dial_dispatch`) |
+| 393FC | `g_band_evt_flags` | `evt_band_dispatch` (when 0 → `evt_pmg_dispatch`) | dual receive resume A, B; Home busy A, B; look at Home A, B; dial A, B (`evt_dial_dispatch`) |
 | 393FD | `g_pmg_evt_flags` | `evt_pmg_dispatch` | 393FD dial handler, sweep A, sweep B, –, refresh A, refresh B, select B, select A |
 
 **Per-band blocks.** 0x30564–0x30573 / 0x30574–0x30583 and 0x30584–0x30593 / 0x30594–0x305A3 are A/B pairs
 (B = A + 0x10). The earlier names already followed this layout (`g_band_lim_*`, `g_rx_timer_*`, `g_scan_resume_*`, …).
 New entries:
-- S-meter latest / shown values `g_smeter_hold_*`, `g_smeter_disp_*`.
+- S-meter shown / target values `g_smeter_shown_*`, `g_smeter_target_*`.
 - UI activity timer, and the VFO-band "record saved" mask `g_vfo_saved_mask_*` (bit n = VFO band n).
-- RX poll, bell, scan-step and hold timers.
+- Home hold, bell, WX-alert check and redraw timers.
 - Scope window **`g_scope_first_ch_*` / `g_scope_last_ch_*`** (C), and `g_scope_cur_ch_b`.
 - **`g_prev_freq_b`** (`bcd_freq_t`, C).
-- Tone generator state `g_tone_gen_a/_b` (`byte[6]` at 0x30558 / 0x3055E).
+- DCS transmit and receive state `g_dcs_state_a/_b` (`byte[6]` at 0x30558 / 0x3055E).
 
-**0x393xx.** Adjust value 2 (C). Entry key and key function codes per side, TX tone level now/next (the 40 Hz tick
-shifts the next value in), tone generator config and the screen layout id (all I).
+**0x393xx.** Adjust value 2 (C). Entry key and key function codes per side, TX tone level now/next (swapped every 500 ms in two-tone TX), next D/A samples `g_tone_dac0_sample` / `g_tone_dac1_sample` and the key layout index (C).
 
 **Scope / PMG cursor 0x39744–0x39749 (I).**
 - `g_scope_next_ch` comes from `g_scope_ch_tbl`.
@@ -241,11 +240,10 @@ shifts the next value in), tone generator config and the screen layout id (all I
 | CB | `g_dual_rx_interval_a` | DUAL RX INTERVAL |
 | CC / CD | `g_wx_skip_hi/_lo` | WX skip bitmap |
 
-Inferred: `g_wx_ch_a/_b` (C5/D5) and `g_scan_start_ch_a` (C6). EE 0xAB `g_key_lock_flags` bit 0 is tested by every key
-handler together with `g_key_state_flags` bit 7, so it may be the key lock (I).
+`g_wx_ch_a/_b` (C5/D5) and `g_wx_scan_start_ch_a` (C6) are C. EE 0xAB `g_key_lock_flags` selects what LOCK (`g_key_state_flags` bit 7) disables: bit 0 keys, bit 1 dial (C).
 
 **Tone decoder.** The band-B CTCSS window words at 0x39870–0x39876 mirror band A's at 0x39860–0x39866, and
-`g_tone_period_a/_b` (0x39868 / 0x39878) are the nominal periods (I).
+`g_tone_min_period_a/_b` (0x39868 / 0x39878) hold 3/4 of the nominal period, but the compare that should use them reads another stack byte (C).
 
 **Resolved: WX skip bitmap and a firmware off-by-one (C).** The bitmap is two bytes: **0x3981F = channels 0–7** and
 0x3981E = channels 8–15. Only 10 WX channels exist; ROM `fff85b90` holds 10 × {mode byte, `bcd_freq_t`}, from 162.550

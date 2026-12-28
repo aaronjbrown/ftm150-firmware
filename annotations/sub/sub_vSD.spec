@@ -34,13 +34,16 @@ struct sd_serial_ring_init_t 12  copied by serial_init_all into g_serial_rings[p
 
 # ---------------------------------------------------------------- SD job slot (init tables FFE372F4, FFE37384)
 struct sd_job_slot_t 36  layout of g_sd_job_slots entries (0x22E8C / 0x22F1C), field names from sub_sd.tsv
-  0x00 dword op I
-  0x04 dword type I
+  0x00 ushort op C
+  0x02 ushort type C
+  0x04 ushort folder I
+  0x06 ushort pad06 I
   0x08 dword dir C  char* directory buffer (0x9643..)
   0x0C dword name C  char* file name buffer (0x9843..)
   0x10 dword len I
   0x14 dword off I
-  0x18 dword len2 I
+  0x18 ushort result I  result or count
+  0x1A ushort pad1A I
   0x1C dword rsv I
   0x20 dword data C  byte* data buffer (0x98C3 + 0x400*n)
 
@@ -53,3 +56,17 @@ struct sd_sect_copy_t 12  _INITSCT D-table entry
 struct sd_sect_clear_t 8  _INITSCT B-table entry
   0x00 dword start C  RAM
   0x04 dword end C  RAM (exclusive)
+
+struct sc_rec_queue_msg_t 20  message passed by value to rec_queue_post, play_read_chunk, rec_write_chunk
+  0x00 ushort kind C  0 = play, 1 = record
+  0x02 ushort pad I
+  0x04 uint arg I  record: path pointer 0x25E2A
+  0x08 uint len C  record: byte count
+  0x0C pointer buf C
+  0x10 uint file_off C  play: file offset
+
+struct sb_bt_vox_t 6  BT VOX parameters passed by value to bt_vox_set_params
+  0x00 byte cmd C
+  0x01 byte enable C
+  0x02 ushort delay C  ms
+  0x04 ushort level C  threshold

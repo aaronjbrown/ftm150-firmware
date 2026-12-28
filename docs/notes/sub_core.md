@@ -57,7 +57,7 @@ CMT3 at PCLK/8/60000 = 100 Hz, and MTU6 at PCLKA/3000 = 16 kHz (the audio sample
 | 62/63 | SCI2 RXI2/TXI2 (MAIN link) | sci2_rxi_isr / sci2_txi_isr |
 | 68, 72, 78, 79 | IRQ4, IRQ8, IRQ14, IRQ15 | isr_irqN_encoder (S7): quadrature decode, counters 0xE3B6/0xE3B4/0xE3B2/0xE3B8 |
 | 86/87 | SCI6 RXI6/TXI6 | sci6_rxi_isr / sci6_txi_isr (S1) |
-| 90 | USB0 USBR0 | isr_usb0_resume (S2) |
+| 90 | USB0 USBR0 | isr_usb0_usbr (S2) |
 | 104/105 | SCIFA10 RXIF10/TXIF10 (regs at 0xD0040) | scifa10_rxi_isr / scifa10_txi_isr (S1) |
 | 110/111 | GROUPBL0/BL1 | isr_groupbl0 / isr_groupbl1 |
 | 112 | GROUPAL0 (bit8 SCIFA10 TEIF, bit9 ERIF) | isr_groupal0 |

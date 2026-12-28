@@ -1,0 +1,49 @@
+program	address	kind	name	type	confidence	comment
+# G7: MAIN functions that nothing calls or points to (docs/notes/open_G7.md)
+main	fff8e66c	func	scope_refresh_cursor_mid	void scope_refresh_cursor_mid(void)	C	Uncalled. As scope_refresh (fff8e63a: 0x397cd.5 = 1, DSF_SCOPE_MEM 0x397c3.2 = 0, then scope_setup fff8e67f) and also sets the cursor g_scope_pos 0x39748 = 60 (middle). Unlike scope_recenter (fff8e649) it leaves the centre 0x39747 and the sample buffers alone
+main	fff912e7	func	snd_beep_08	void snd_beep_08(void)	C	Uncalled. snd_beep_play(0x08), sequence g_beep_seq_08 at fff82492: 1404 Hz 100, gap 50, 1404 Hz 500 (ms)
+main	fff912ed	func	snd_beep_09	void snd_beep_09(void)	C	Uncalled. snd_beep_play(0x09), sequence g_beep_seq_09 at fff82496: 587 Hz 100, gap 50, 587 Hz 100 (ms)
+main	fff912f3	func	snd_beep_0a	void snd_beep_0a(void)	C	Uncalled. snd_beep_play(0x0a), sequence g_beep_seq_0a at fff8249a: 659 Hz 100, gap 50, 659 Hz 100 (ms)
+main	fff912f9	func	snd_beep_0b	void snd_beep_0b(void)	C	Uncalled. snd_beep_play(0x0b), sequence g_beep_seq_0b at fff8249e: 689 Hz 100, gap 50, 689 Hz 100 (ms). Same pattern as id 0x05 (snd_beep_05)
+main	fff9134e	func	snd_beep_12	void snd_beep_12(void)	C	Uncalled. snd_beep_play(0x12), sequence g_beep_seq_12 at fff824c2: 523 Hz 100, gap 50, 587 Hz 100, gap 50, 659 Hz 100, gap 50, 689 Hz 100 (ms)
+main	fff91355	func	snd_beep_13	void snd_beep_13(void)	C	Uncalled. snd_beep_play(0x13), sequence g_beep_seq_13 at fff824ca: 784 Hz 100, gap 50, 880 Hz 100, gap 50, 987 Hz 100, gap 50, 1056 Hz 100 (ms)
+main	fff9135c	func	snd_beep_14	void snd_beep_14(void)	C	Uncalled. snd_beep_play(0x14), sequence g_beep_seq_14 at fff824d2: 587 Hz 100, gap 50, 587 Hz 100, gap 50, 587 Hz 100, gap 50, 587 Hz 100 (ms)
+main	fff91363	func	snd_beep_15	void snd_beep_15(void)	C	Uncalled. snd_beep_play(0x15), sequence g_beep_seq_15 at fff824da: 587 Hz 200, gap 50, 587 Hz 200, gap 50, 587 Hz 200, gap 50, 587 Hz 200, gap 50, 587 Hz 200 (ms)
+main	fff9136a	func	snd_beep_16	void snd_beep_16(void)	C	Uncalled. snd_beep_play(0x16), sequence g_beep_seq_16 at fff824e4: 440 Hz 200, gap 900, 440 Hz 200, gap 900, 440 Hz 200, gap 900, 880 Hz 1500 (ms)
+main	fff91371	func	snd_beep_17	void snd_beep_17(void)	C	Uncalled. snd_beep_play(0x17), sequence g_beep_seq_17 at fff824ec: gap 200, 1404 Hz 400, 1056 Hz 400, gap 200 (ms)
+main	fff91378	func	snd_beep_18	void snd_beep_18(void)	C	Uncalled. snd_beep_play(0x18), sequence g_beep_seq_18 at fff824f1: 1056 Hz 1500 (ms)
+main	fff9137f	func	snd_beep_19	void snd_beep_19(void)	C	Uncalled. snd_beep_play(0x19), sequence g_beep_seq_19 at fff824f3: 587 Hz 50, gap 50, 587 Hz 50 (ms)
+main	fff91386	func	snd_beep_1a	void snd_beep_1a(void)	C	Uncalled. snd_beep_play(0x1a), sequence g_beep_seq_1a at fff824f7: 523 Hz 100, 659 Hz 100, 784 Hz 100, 1056 Hz 100 (ms)
+main	fff9138d	func	snd_beep_1b	void snd_beep_1b(void)	C	Uncalled. snd_beep_play(0x1b), sequence g_beep_seq_1b at fff824fc: 1056 Hz 100, 880 Hz 100, 659 Hz 100, 523 Hz 100 (ms)
+main	fff91394	func	snd_beep_1c	void snd_beep_1c(void)	C	Uncalled. snd_beep_play(0x1c), sequence g_beep_seq_1c at fff82501: 880 Hz 50, gap 50, 880 Hz 200, gap 50, 880 Hz 50 (ms)
+main	fff9139b	func	snd_beep_1d	void snd_beep_1d(void)	C	Uncalled. snd_beep_play(0x1d), sequence g_beep_seq_1d at fff82507: 880 Hz 200, gap 50, 880 Hz 50, gap 200, 880 Hz 200, gap 50, 880 Hz 200, gap 50, 880 Hz 50 (ms)
+main	fff913a2	func	snd_beep_1e	void snd_beep_1e(void)	C	Uncalled. snd_beep_play(0x1e), sequence g_beep_seq_1e at fff82511: 1324 Hz 200, 1056 Hz 400 (ms)
+main	fff913a9	func	snd_beep_20	void snd_beep_20(void)	C	Uncalled. snd_beep_play(0x20), sequence g_beep_seq_20 at fff82518: 1404 Hz 200, 1324 Hz 200, 1056 Hz 400 (ms)
+main	fff913b0	func	snd_beep_21	void snd_beep_21(void)	C	Uncalled. snd_beep_play(0x21), sequence g_beep_seq_21 at fff8251c: 1324 Hz 400 (ms)
+main	fff913b7	func	snd_beep_23	void snd_beep_23(void)	C	Uncalled. snd_beep_play(0x23), sequence g_beep_seq_23 at fff82520: 1324 Hz 200, 1188 Hz 200, 1056 Hz 400 (ms)
+main	fff913be	func	snd_beep_34	void snd_beep_34(void)	C	Uncalled. snd_beep_play(0x34), sequence g_beep_seq_34 at fff82594: 880 Hz 700, gap 700, twelve tones (ms). Longer form of id 0x24 (three tones)
+main	fff913c5	func	snd_beep_24	void snd_beep_24(void)	C	Uncalled. snd_beep_play(0x24), sequence g_beep_seq_24 at fff82524: 880 Hz 700, gap 700, 880 Hz 700, gap 700, 880 Hz 700, gap 700 (ms)
+main	fff913cc	func	snd_beep_25	void snd_beep_25(void)	C	Uncalled. snd_beep_play(0x25), sequence g_beep_seq_25 at fff8252b: 1324 Hz 100, 1056 Hz 100, 1324 Hz 100, 1056 Hz 500 (ms)
+main	fff913d3	func	snd_beep_26	void snd_beep_26(void)	C	Uncalled. snd_beep_play(0x26), sequence g_beep_seq_26 at fff82530: 1324 Hz 100, 1056 Hz 100, 1324 Hz 100, 1056 Hz 100, 1324 Hz 100, 1056 Hz 500 (ms)
+main	fff913da	func	snd_beep_27	void snd_beep_27(void)	C	Uncalled. snd_beep_play(0x27), sequence g_beep_seq_27 at fff82537: 1324 Hz 200 (ms)
+main	fff913e1	func	snd_beep_28	void snd_beep_28(void)	C	Uncalled. snd_beep_play(0x28), sequence g_beep_seq_28 at fff82539: 1578 Hz 200 (ms)
+main	fff913e8	func	snd_beep_1f	void snd_beep_1f(void)	C	Uncalled. snd_beep_play(0x1f), sequence g_beep_seq_1f at fff82514: 1056 Hz 200, 1188 Hz 200, 1324 Hz 400 (ms)
+main	fff913ef	func	snd_beep_22	void snd_beep_22(void)	C	Uncalled. snd_beep_play(0x22), sequence g_beep_seq_22 at fff8251e: 1324 Hz 100 (ms)
+main	fff913f6	func	snd_beep_29	void snd_beep_29(void)	C	Uncalled. snd_beep_play(0x29), sequence g_beep_seq_29 at fff8253b: 1324 Hz 100, gap 50, 1324 Hz 100 (ms)
+main	fff913fd	func	snd_beep_2a	void snd_beep_2a(void)	C	Uncalled. snd_beep_play(0x2a), sequence g_beep_seq_2a at fff8253f: 1578 Hz 200, gap 100, 1578 Hz 200, gap 100, 1578 Hz 200 (ms). Ids 0x2a-0x2f are the only ones snd_beep_play accepts during TX (fff91485-fff914b9)
+main	fff91404	func	snd_beep_2b	void snd_beep_2b(void)	C	Uncalled. snd_beep_play(0x2b), sequence g_beep_seq_2b at fff82545: 659 Hz 200 (ms). Ids 0x2a-0x2f are the only ones snd_beep_play accepts during TX (fff91485-fff914b9)
+main	fff9140b	func	snd_beep_2c	void snd_beep_2c(void)	C	Uncalled. snd_beep_play(0x2c), sequence g_beep_seq_2c at fff82547: 523 Hz 200 (ms). Ids 0x2a-0x2f are the only ones snd_beep_play accepts during TX (fff91485-fff914b9)
+main	fff91419	func	snd_beep_2f	void snd_beep_2f(void)	C	Uncalled. snd_beep_play(0x2f), sequence g_beep_seq_2f at fff82558: gap 50, 1404 Hz 100 (ms). Ids 0x2a-0x2f are the only ones snd_beep_play accepts during TX (fff91485-fff914b9)
+main	fff91420	func	snd_beep_35	void snd_beep_35(void)	C	Uncalled. snd_beep_play(0x35), sequence g_beep_seq_35 at fff825ac: gap 50, 1404 Hz 500 (ms). Same pattern as id 0x0e (snd_beep_0e), but ids above 0x15 skip the BEEP on/off test (fff9153b) and ids from 0x32 also set SKF_BEEP_PLAYING (fff914d1)
+main	fff91447	func	snd_beep_03	void snd_beep_03(void)	C	Uncalled. snd_beep_play(0x03), sequence g_beep_seq_03 at fff82480: 689 Hz 50 (ms)
+main	fff9668a	func	delay_nops_40	void delay_nops_40(void)	C	Uncalled. 40 NOPs + RTS (fff966b2), about 1 us at 48 MHz; third size beside delay_nops (232), stub_nop2 fff966b3 (16) and io_delay_4nop fff966c4 (4)
+main	fff969e4	func	hex_ascii_to_nibble_vreg	void hex_ascii_to_nibble_vreg(void)	C	Uncalled. Compiler register byte 0x3017F, in place: hex character to value, above 0x40 minus 0x37, else & 0x0F (upper case only). Inverse of nibble_to_hex_ascii_vreg fff96a7e
+main	fff96a00	func	hex_ascii_to_nibble	uchar hex_ascii_to_nibble(uchar c)	C	Uncalled. Hex character in R1 to its value in R1: above 0x40 minus 0x37, else & 0x0F (upper case only). Inverse of nibble_to_hex_ascii fff96a61; the live decoder link_parse_sub_frame does this inline (fffb0777, fffb078e)
+main	fff96a1d	func	hex_ascii_pair_to_byte_vreg	void hex_ascii_pair_to_byte_vreg(void)	C	Uncalled. Two hex characters in 0x3017E (high) and 0x3017F (low) to one byte in 0x3017F; 0x3017E is left holding the high nibble << 4. Upper case only
+main	fff96a9a	func	nibbles_to_byte	uchar nibbles_to_byte(uchar hi, uchar lo)	C	Uncalled. Returns (hi << 4) | (lo & 0x0F); R1 = hi, R2 = lo
+main	fff97982	func	ee_write_id5	void ee_write_id5(void)	C	Uncalled. Write twin of ee_read_id5 fff97976: sets EE_FLAG_WRITE 0x39797.2, then ee_access_id5 fff9798e writes 5 bytes from 0x393CE to A0:0x0478
+main	fff97ab2	func	ee_read_edit_name	void ee_read_edit_name(void)	C	Uncalled. Read twin of ee_write_edit_name fff97abe: clears EE_FLAG_WRITE 0x39797.2, then ee_access_edit_name fff97aca reads A2:16*[0x39A8E] to 0x302F8. The live memory list reads names through memlist_load_page instead
+main	fff97b2d	func	ee_read_edit_layout	void ee_read_edit_layout(void)	C	Uncalled. Read twin of ee_write_edit_layout fff97b39: clears EE_FLAG_WRITE 0x39797.2, then ee_access_edit_layout fff97b45 reads A0:0x4CB0+2*[0x39A8E] to 0x3985A. The live memory list reads layout words through memlist_load_page instead
+main	fffa2bc8	func	dial_step_5mhz_toggle	void dial_step_5mhz_toggle(void)	C	Uncalled. Toggles WK_STEP_5MHZ (0x30503/13 bit 2) of the current band: on = timeout 0x3056F/7F = 60 (3 s) and beep 01, off = beep 02, then redraw. The only code that sets this bit (fffa2c4c), so the 5 MHz dial step cannot be reached in V01.03. Does nothing in a menu or edit, scan, WX or while the 1 MHz step is on. The test at fffa2bfb reads 0x3017F.7, not the 0x30503 byte just loaded, where the live dial_fast_step_toggle fffa2a77 tests WK_HOME_REC
+main	fffb2f7b	func	menu_dtmf_up	void menu_dtmf_up(void)	C	Uncalled. Beep 01, clears DLF_DIR_DOWN (0x3979F.3), then menu_dtmf_change fffb2f9b: next stored DTMF memory of the band. The live paths are the dial, menu_dtmf_dial_entry fffb2f69, and the menu table fff85ddc[30]
+main	fffb2f8b	func	menu_dtmf_down	void menu_dtmf_down(void)	C	Uncalled. Beep 02, sets DLF_DIR_DOWN (0x3979F.3), then menu_dtmf_change fffb2f9b: previous stored DTMF memory of the band. Mirror of menu_dtmf_up

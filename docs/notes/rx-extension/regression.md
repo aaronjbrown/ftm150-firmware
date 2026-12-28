@@ -9,7 +9,7 @@ green on its own under `test/run_tests.sh`).
 - MAIN: `FTM-150_MAIN_EXP_V0103.SFL.FFF80000.ghidra.bin` as `rx62t:BE:32:default`
 - SUB: `FTM-150_SUB_V0102.SFL.FFE00000.flash.bin` as `rx62t:LE:32:default`
 
-Since 2026-11-23 `regress.sh` stages the fork revision's `-local` zip and runs `rebuild.py`'s import and analysis. MAIN is imported from `flash.bin` with the RX62T Raw Binary loader, which loads the same bytes as the `ghidra.bin` used here (01-firmware-files §1.2), so these numbers stay comparable.
+Since 2026-11-23 `regress.sh` stages the fork revision's `-local` zip and runs `rebuild.py`'s import and analysis. MAIN is imported from `flash.bin`. Up to extension 0.4.0 the loader un-swapped the code and so loaded the same bytes as the `ghidra.bin` used here (01-firmware-files §1.2). Since 0.5.0 it loads `flash.bin` as stored, and the `RX:BE:32:RXv3` language fetches the code words byte-reversed. The bundle metrics hardly change between the two ([`../equivalence.md`](../equivalence.md#rebuild-with-extension-050)), so these numbers stay comparable.
 
 Metrics come from `tools/regress/bundle_metrics.py`.
 
@@ -53,8 +53,7 @@ address. It was also the source of the one `halt_baddata`.
   - Calls no longer carry a phantom 5th argument `in_R15`.
   - The stack-depth artifacts (`unaff_retaddr`, `in_stack_*`) mostly disappear. This comes from `extrapop=4` and the
     `RTSD #imm,Rd-Rd2` fix (SP had been computed from register values).
-  - The 33 SUB functions still showing `in_stack_*`, and the 5 remaining `in_R15`, include tables decoded as code
-    (for example `FUN_ffe3c760`). That is a seeding issue.
+  - The 33 SUB functions still showing `in_stack_*` were later traced to missing stack arguments in their prototypes, not to tables decoded as code ([open_OD.md](../open_OD.md)). With those added, none is left.
 - **MAIN under `rx62t:BE:32:default` — CONFIRMED.**
   - Decoding is identical, and data now reads big-endian. Example: a byte read of `0x3018B` was
     `DAT_00030188._3_1_` (the top byte, which is wrong) under LE. It is now `(byte)DAT_00030188`, the low byte, in
@@ -62,7 +61,7 @@ address. It was also the source of the one `halt_baddata`.
   - `FTM150SeedEntries` reads INTB/EXTB from the reset code (`FFF86318` / `FFFF9F78`) and seeds 220 interrupt and
     31 exception handlers.
   - It also creates 4 code-pointer tables (413 pointers) as ordinary pointers.
-- **Remaining MAIN warnings — not investigated.** The 142 unreachable-block warnings left in MAIN sit in 9
+- **Remaining MAIN warnings — explained in [open_OD.md](../open_OD.md) and since fixed.** 135 of the 142 came from waits on `g_wait_timer`, which an interrupt changes. The 142 unreachable-block warnings left in MAIN sit in 9
   dispatcher functions (the `fffb3dae` family), on ordinary `CMP`/`BNE` over RAM bytes. No instruction-internal
   branches are involved.
 

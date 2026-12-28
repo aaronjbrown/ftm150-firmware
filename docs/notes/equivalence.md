@@ -4,7 +4,7 @@ Final result on 2026-11-15: MAIN has **2 differences** and SUB has **none**. Bot
 
 Functions, names, prototypes, labels, data types, program types and every other plate comment match.
 
-This result was measured with the RX extension from before 0.3.0. The rebuild now uses the extension's loader and platform analyzer (0.4.0); see [Rebuild with extension 0.4.0](#rebuild-with-extension-040) for the check that this loses nothing.
+This result was measured with the RX extension from before 0.3.0. The rebuild now uses the extension's loader and platform analyzer, from the 0.5.0 release. [Rebuild with extension 0.4.0](#rebuild-with-extension-040) checks that moving to them loses nothing, and [Rebuild with extension 0.5.0](#rebuild-with-extension-050) compares 0.5.0 with 0.4.0.
 
 ## How it was measured
 

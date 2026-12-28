@@ -1,11 +1,11 @@
 program	address	kind	name	type	confidence	comment
 sub	ffe8101d	func	disp_scr22_draw_keypad		C	Screen F1/0x22 (FREQUENCY/MEMORY CH direct entry): clears key area and dispatches the 40-key grid page by [b0a0] 1..4 and [b14c]&7
-sub	ffe8107e	func	disp_scr22_keypad_page1		I	Draws 40-key grid from ROM table ffe3952c (12-byte entries x,y,icon,alt icon); per-key flags [b13e+i] 0x10=blank 0x20=alt icon
-sub	ffe81132	func	disp_scr22_keypad_page1_v1		I	Same as page1 with table ffe3970c, used when [b14c]&7==1
-sub	ffe811e6	func	disp_scr22_keypad_page1_v2		I	Same as page1 with table ffe398ec, used when [b14c]&7==2
-sub	ffe8129a	func	disp_scr22_keypad_page2		I	Key grid page [b0a0]==2, table ffe39acc
-sub	ffe8134e	func	disp_scr22_keypad_page3		I	Key grid page [b0a0]==3, tables ffe39cac/ffe39e8c chosen by [b158]
-sub	ffe8140f	func	disp_scr22_keypad_page4		I	Key grid page [b0a0]==4, tables ffe3a06c/ffe3a24c chosen by [b158]
+sub	ffe8107e	func	disp_scr22_keypad_page1		C	Keypad page 1 (digits, bottom row A B C D * #) for direct entry F1/0x22: 40-key ROM table ffe3952c {x,y,cap,pressed cap}, x=0xFF unused; called by ffe8101d when [b0a0]==1 and [b14c]&7 is not 1 or 2; per key flag b13e[i]: bit4 clears the cell, bit5 draws the second (pressed) cap
+sub	ffe81132	func	disp_scr22_keypad_page1_v1		C	Keypad page 1 with FREQUENCY and MEM LIST keys in the bottom row, table ffe3970c (caps rendered); ffe8101d: [b0a0]==1 and [b14c]&7==1 (MAIN fffa9a12 sets it in memory-channel entry)
+sub	ffe811e6	func	disp_scr22_keypad_page1_v2		C	Keypad page 1 with MEM CH and MEM LIST keys in the bottom row, table ffe398ec (caps rendered); ffe8101d: [b0a0]==1 and [b14c]&7==2 (MAIN fffa9a12 sets it in frequency entry)
+sub	ffe8129a	func	disp_scr22_keypad_page2		C	Keypad page 2 (digits and punctuation, caps rendered) for direct entry F1/0x22: table ffe39acc; ffe8101d: [b0a0]==2; per key flag b13e[i]: bit4 clears the cell, bit5 draws the second (pressed) cap
+sub	ffe8134e	func	disp_scr22_keypad_page3		C	Keypad page 3 (symbols, caps rendered) for direct entry F1/0x22: table ffe39cac if [b158]&3==0, else ffe39e8c, which differ only in the ABC/abc key cap; ffe8101d: [b0a0]==3
+sub	ffe8140f	func	disp_scr22_keypad_page4		C	Keypad page 4 (letters) for direct entry F1/0x22: lower-case table ffe3a06c if [b158]&3==0, else upper-case ffe3a24c (caps rendered; MAIN fffa99f0 sets the bit); ffe8101d: [b0a0]==4
 sub	ffe814d0	func	disp_scr22_field_dirty		C	Redraw test for the scr22 input field: full redraw [ad2c], change mask bytes b258/b284[10]/b304
 sub	ffe8153f	func	disp_scr22_keypad_dirty		C	Redraw test for the scr22 key grid: [ad2c], [b258], change mask b2f6[40] (per-key flags)
 sub	ffe8158f	func	disp_memlist_draw		C	Screen F1/0x23 memory-channel list: mode [b0a4] 0=list,1=list+popup menu,2=tag-edit keyboard
@@ -26,16 +26,16 @@ sub	ffe81f89	func	disp_memlist_popup_dirty		C	Change test for the popup: b25b/b2
 sub	ffe820a7	func	disp_memtag_kbd_draw		C	Memory-list mode 2: tag/name text entry (field + key grid)
 sub	ffe820ae	func	disp_memtag_kbd_draw_field		C	Draws 11-char text field [b118] with block cursor at [b0a2]; 'K' rendered as small dot
 sub	ffe82202	func	disp_memtag_kbd_draw_keys		C	Key grid dispatch by [b0a0]/[b14c] for the tag-entry keyboard
-sub	ffe82263	func	disp_memtag_kbd_page1		I	Key grid page 1, table ffe3a60c
-sub	ffe82317	func	disp_memtag_kbd_page1_v1		I	Key grid page 1 variant, table ffe3a7ec
-sub	ffe823cb	func	disp_memtag_kbd_page1_v2		I	Key grid page 1 variant, table ffe3a42c
-sub	ffe8247f	func	disp_memtag_kbd_page2		I	Key grid page 2, table ffe3a9cc
-sub	ffe82533	func	disp_memtag_kbd_page3		I	Key grid page 3, tables ffe3abac/ffe3ad8c by [b158]
-sub	ffe825f4	func	disp_memtag_kbd_page4		I	Key grid page 4, tables ffe3af6c/ffe3b14c by [b158]
+sub	ffe82263	func	disp_memtag_kbd_page1_freq_key		C	Keypad page 1 with FREQUENCY and MEM LIST keys in the bottom row, table ffe3a60c (caps rendered); ffe82202: [b0a0]==1 and [b14c]&7==1; MAIN asks for this variant only in direct entry (fffa9a12), so it is not used here. Old name read as the default page; the dispatcher calls it for [b14c]&7==1
+sub	ffe82317	func	disp_memtag_kbd_page1_memch_key		C	Keypad page 1 with MEM CH and MEM LIST keys in the bottom row, table ffe3a7ec (caps rendered); ffe82202: [b0a0]==1 and [b14c]&7==2; MAIN asks for this variant only in direct entry (fffa9a12), so it is not used here. Old name said v1; the dispatcher calls it for [b14c]&7==2
+sub	ffe823cb	func	disp_memtag_kbd_page1_default		C	Keypad page 1 (digits, bottom row A B C D * #) for memory-tag edit (F1/0x23): 40-key ROM table ffe3a42c {x,y,cap,pressed cap}, x=0xFF unused; called by ffe82202 when [b0a0]==1 and [b14c]&7 is not 1 or 2; per key flag b13e[i]: bit4 clears the cell, bit5 draws the second (pressed) cap. Old name said v2; it is the fall-through case
+sub	ffe8247f	func	disp_memtag_kbd_page2		C	Keypad page 2 (digits and punctuation, caps rendered) for memory-tag edit (F1/0x23): table ffe3a9cc; ffe82202: [b0a0]==2; per key flag b13e[i]: bit4 clears the cell, bit5 draws the second (pressed) cap
+sub	ffe82533	func	disp_memtag_kbd_page3		C	Keypad page 3 (symbols, caps rendered) for memory-tag edit (F1/0x23): table ffe3abac if [b158]&3==0, else ffe3ad8c, which differ only in the ABC/abc key cap; ffe82202: [b0a0]==3
+sub	ffe825f4	func	disp_memtag_kbd_page4		C	Keypad page 4 (letters) for memory-tag edit (F1/0x23): lower-case table ffe3af6c if [b158]&3==0, else upper-case ffe3b14c (caps rendered; MAIN fffa99f0 sets the bit); ffe82202: [b0a0]==4
 sub	ffe826b5	func	disp_memtag_field_dirty		C	Change test for tag text field: b25a/b258/b304/b2d0[11]
 sub	ffe82733	func	disp_memtag_keys_dirty		C	Change test for tag keyboard keys: b258, b2f6[40]
-sub	ffe82783	func	io_set_p6_sel	void io_set_p6_sel(int sel)	I	From link_handle_frame with frame[0xBE]: 1 -> P6.PODR bit3=1 bit2=0, else bit2=1 bit3=0 (0x8C026); exact signal unknown
-sub	ffe827ab	func	io_set_pc5	void io_set_pc5(int on)	I	From link_handle_frame with frame[0xC6]: sets/clears PC.PODR bit5 (0x8C02C); signal unknown
+sub	ffe82783	func	io_set_backlight_color	void io_set_backlight_color(int sel)	C	Drives the backlight colour pins: 1 -> P6.PODR (0x8C026) bit3=1 bit2=0, else bit2=1 bit3=0. Only caller link_handle_frame ffe40a37 passes frame byte 0xBE, which MAIN fffa6a53 sets to backlight_color 0x3980E != 0 (menu BACKLIGHT COLOR, 0 WHITE, 1 AMBER). Old name only gave the port. P62 = white, P63 = amber (setting BACKLIGHT COLOR)
+sub	ffe827ab	func	io_set_pc5	void io_set_pc5(int on)	C	Drives PC.PODR (0x8C02C) bit5: 1 when the argument is 1, else 0. Only caller link_handle_frame ffe40a5e passes frame byte 0xC6 = MAIN PMG mode running (fffa6a53: 0x3984D bit1 and flags4 bit0 of either band, both set by pmg_mode_enter). Turns the PMG key light amber (operating manual)
 sub	ffe827c4	func	disp_lay02_draw		C	Screen F3/02: 3-row list (rows b0da/b0fd/b120, stride 0x23) + bottom message bar
 sub	ffe827f2	func	disp_lay02_row0		C	Row 0: if idx chars=='dd' draws centered text row else numbered row
 sub	ffe82845	func	disp_lay02_row1		C	Row 1 (record b0fd)
@@ -67,7 +67,7 @@ sub	ffe83803	func	disp_lay08_item_label	void disp_lay08_item_label(byte row)	C	9
 sub	ffe838d5	func	disp_lay08_item_value	void disp_lay08_item_value(byte row)	C	12-char value cell x=0x50, highlighted when editing (flag bit1)
 sub	ffe839e6	func	disp_lay08_header_dirty		C	Change mask b26f[0x15]
 sub	ffe83a26	func	disp_lay08_row_dirty	bool disp_lay08_row_dirty(byte row)	C	Change mask b292+row*0x16
-sub	ffe83a7d	func	disp_btlist_draw		I	Screen F3/0x11: header + 3 rows + softkeys CONNECT / DEL ALL|DEL / NEW|STOP (strings ffe8fece..fee6) - Bluetooth device list
+sub	ffe83a7d	func	disp_btlist_draw		C	Screen F3/0x11 (called at ffe7218d): header, rows 0 and 1, then row 2 if [b0a1]>3, else the soft keys CONNECT / DEL ALL|DEL / NEW|STOP (ffe8fece..fee6). MAIN uses it for the Bluetooth device list (fffb9bde) and, with the soft keys off (0x80), for the backup file list (fffb987b)
 sub	ffe83abc	func	disp_btlist_header		C	Header text [b0ba] len [b0b8]
 sub	ffe83b65	func	disp_btlist_row0		C	Row 0 text [b0db]
 sub	ffe83c22	func	disp_btlist_row1		C	Row 1 text [b0ee]
@@ -79,12 +79,12 @@ sub	ffe8406f	func	disp_btlist_softkeys_dirty		C	Change mask b259..b25c
 sub	ffe840c6	func	disp_lay10_kbd_draw		C	Screen F3/0x10: 20-char text entry field [b0b2] + key grid
 sub	ffe840ee	func	disp_lay10_kbd_field		C	20-char text field [b0b2] with block cursor [b0b1]
 sub	ffe84235	func	disp_lay10_kbd_keys		C	Key grid dispatch by [b0a0]/[b14c]
-sub	ffe84296	func	disp_lay10_kbd_page1		I	Key grid page 1, table ffe3b32c
-sub	ffe8434a	func	disp_lay10_kbd_page1_v1		I	Page 1 variant, table ffe3b50c
-sub	ffe843fe	func	disp_lay10_kbd_page1_v2		I	Page 1 variant, table ffe3b6ec
-sub	ffe844b2	func	disp_lay10_kbd_page2		I	Page 2, table ffe3b8cc
-sub	ffe84566	func	disp_lay10_kbd_page3		I	Page 3, tables ffe3baac/ffe3bc8c
-sub	ffe84627	func	disp_lay10_kbd_page4		I	Page 4, tables ffe3be6c/ffe3c04c
+sub	ffe84296	func	disp_lay10_kbd_page1		C	Keypad page 1 (digits, bottom row A B C D * #) for text entry F3/0x10: 40-key ROM table ffe3b32c {x,y,cap,pressed cap}, x=0xFF unused; called by ffe84235 when [b0a0]==1 and [b14c]&7 is not 1 or 2; per key flag b13e[i]: bit4 clears the cell, bit5 draws the second (pressed) cap
+sub	ffe8434a	func	disp_lay10_kbd_page1_v1		C	Keypad page 1 with FREQUENCY and MEM LIST keys in the bottom row, table ffe3b50c (caps rendered); ffe84235: [b0a0]==1 and [b14c]&7==1; MAIN asks for this variant only in direct entry (fffa9a12), so it is not used here
+sub	ffe843fe	func	disp_lay10_kbd_page1_v2		C	Keypad page 1 with MEM CH and MEM LIST keys in the bottom row, table ffe3b6ec (caps rendered); ffe84235: [b0a0]==1 and [b14c]&7==2; MAIN asks for this variant only in direct entry (fffa9a12), so it is not used here
+sub	ffe844b2	func	disp_lay10_kbd_page2		C	Keypad page 2 (digits and punctuation, caps rendered) for text entry F3/0x10: table ffe3b8cc; ffe84235: [b0a0]==2; per key flag b13e[i]: bit4 clears the cell, bit5 draws the second (pressed) cap
+sub	ffe84566	func	disp_lay10_kbd_page3		C	Keypad page 3 (symbols, caps rendered) for text entry F3/0x10: table ffe3baac if [b158]&3==0, else ffe3bc8c, which differ only in the ABC/abc key cap; ffe84235: [b0a0]==3
+sub	ffe84627	func	disp_lay10_kbd_page4		C	Keypad page 4 (letters) for text entry F3/0x10: lower-case table ffe3be6c if [b158]&3==0, else upper-case ffe3c04c (caps rendered; MAIN fffa99f0 sets the bit); ffe84235: [b0a0]==4
 sub	ffe846e8	func	disp_lay10_field_dirty		C	Change test b258/b269/b26a/b304
 sub	ffe84766	func	disp_lay10_keys_dirty		C	Change test b258, b2f6[40]
 sub	ffe847b6	func	disp_scrf0_blank		C	Screen F0/00: blank screen
@@ -132,46 +132,46 @@ sub	ffe8569a	func	disp_opscr_upper_freq_digits		C	Upper band panel: Large 6-digi
 sub	ffe8589d	func	disp_opscr_lower_freq_digits		C	Lower band panel: Large 6-digit frequency (glyphs 0x5b9bc/0x5b994 by flag bit1) from b022/b02e at x=0x61, plus sub-kHz step icon (25/33/50/66/75, ffe3d2a0..) at x=0xB7; hidden when flags bit2
 sub	ffe86c72	func	disp_opscr_upper_freq_digits_dirty		C	Change test for upper freq_digits element (change mask b17a.. + [ad2c])
 sub	ffe86d45	func	disp_opscr_lower_freq_digits_dirty		C	Change test for lower freq_digits element
-sub	ffe85aac	func	disp_opscr_upper_mode_icon		I	Upper band panel: Icon chosen by flags afc8/afc9 bits3-6 and code afce/afe1 (icon table ffe3d480..ffe3d4f8); likely mode/tone indicator
-sub	ffe85c5d	func	disp_opscr_lower_mode_icon		I	Lower band panel: Icon chosen by flags afc8/afc9 bits3-6 and code afce/afe1 (icon table ffe3d480..ffe3d4f8); likely mode/tone indicator
+sub	ffe85aac	func	disp_opscr_upper_mode_icon		C	Screen F1/0x26 upper panel: channel mode tag at (0x3e,2) from afc8/afc9 & 0x78: 0x40 memory (group afce/afe1: M-ALL, M-AIR, M-VHF, M-UHF, OTHER, PMG, PMS, M-GRP), 0x20 HOME, 0x10 WX CH, 0x08 VFO (bitmaps ffe3d480..ffe3d4f8); band A/B data picked by [e339]; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe85c5d	func	disp_opscr_lower_mode_icon		C	Screen F1/0x26 lower panel: channel mode tag at (0x3e,0x1c) from afc8/afc9 & 0x78: 0x40 memory (group afce/afe1: M-ALL, M-AIR, M-VHF, M-UHF, OTHER, PMG, PMS, M-GRP), 0x20 HOME, 0x10 WX CH, 0x08 VFO (bitmaps ffe3d480..ffe3d4f8); band A/B data picked by [e339]; screen 0x26 is never sent by this MAIN (fffa93d0)
 sub	ffe86e18	func	disp_opscr_upper_mode_icon_dirty		C	Change test for upper mode_icon element (change mask b17a.. + [ad2c])
 sub	ffe86e95	func	disp_opscr_lower_mode_icon_dirty		C	Change test for lower mode_icon element
-sub	ffe85e0e	func	disp_opscr_upper_freq_text		I	Upper band panel: Frequency area as 8-char text in fonts 4/3 (b022/b02e) when flags bit2 clear - alternate text form of the frequency field
-sub	ffe85eb6	func	disp_opscr_lower_freq_text		I	Lower band panel: Frequency area as 8-char text in fonts 4/3 (b022/b02e) when flags bit2 clear - alternate text form of the frequency field
+sub	ffe85e0e	func	disp_opscr_upper_freq_text		C	Screen F1/0x26 upper panel: frequency b022/b02e as an 8-char string at x=0x61, y=2 in font 4, or y=8 in font 3 if afc8/afc9 bit1, when bit2 (name) is clear; runs only if bit0 is set (dirty test), which MAIN always clears (fffab4ea); band A/B data picked by [e339]; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe85eb6	func	disp_opscr_lower_freq_text		C	Screen F1/0x26 lower panel: frequency b022/b02e as an 8-char string at x=0x61, y=0x1d in font 4, or y=0x23 in font 3 if afc8/afc9 bit1, when bit2 (name) is clear; runs only if bit0 is set (dirty test), which MAIN always clears (fffab4ea); band A/B data picked by [e339]; screen 0x26 is never sent by this MAIN (fffa93d0)
 sub	ffe86f12	func	disp_opscr_upper_freq_text_dirty		C	Change test for upper freq_text element (change mask b17a.. + [ad2c])
 sub	ffe86fcb	func	disp_opscr_lower_freq_text_dirty		C	Change test for lower freq_text element
-sub	ffe85f61	func	disp_opscr_upper_status_icon		I	Upper band panel: Icon ffe3d1ec/ffe3d1f8 by afca/afcb &7 (1/2); likely busy/TX indicator
-sub	ffe85feb	func	disp_opscr_lower_status_icon		I	Lower band panel: Icon ffe3d1ec/ffe3d1f8 by afca/afcb &7 (1/2); likely busy/TX indicator
-sub	ffe87084	func	disp_opscr_upper_status_icon_dirty		C	Change test for upper status_icon element (change mask b17a.. + [ad2c])
-sub	ffe870e2	func	disp_opscr_lower_status_icon_dirty		C	Change test for lower status_icon element
-sub	ffe86075	func	disp_opscr_upper_meter_bar		I	Upper band panel: Bar at x=0x20 width from ROM table ffe2d185[afcf/afd0] (<=0x20); S/PO meter bar
-sub	ffe8610b	func	disp_opscr_lower_meter_bar		I	Lower band panel: Bar at x=0x20 width from ROM table ffe2d185[afcf/afd0] (<=0x20); S/PO meter bar
-sub	ffe87140	func	disp_opscr_upper_meter_bar_dirty		C	Change test for upper meter_bar element (change mask b17a.. + [ad2c])
-sub	ffe871e7	func	disp_opscr_lower_meter_bar_dirty		C	Change test for lower meter_bar element
-sub	ffe861a2	func	disp_opscr_upper_meter_segments		I	Upper band panel: 10-segment meter at x=0x20 thresholds ffe3d510, style (afcc>>2)&3; S-meter segment form
-sub	ffe863ca	func	disp_opscr_lower_meter_segments		I	Lower band panel: 10-segment meter at x=0x20 thresholds ffe3d510, style (afcc>>2)&3; S-meter segment form
-sub	ffe8728e	func	disp_opscr_upper_meter_segments_dirty		C	Change test for upper meter_segments element (change mask b17a.. + [ad2c])
-sub	ffe87371	func	disp_opscr_lower_meter_segments_dirty		C	Change test for lower meter_segments element
-sub	ffe865f2	func	disp_opscr_upper_level_bar		I	Upper band panel: Bar from afd3/afd4 (<=0x7f) at x=0x20, style afcc bit1
-sub	ffe866d3	func	disp_opscr_lower_level_bar		I	Lower band panel: Bar from afd3/afd4 (<=0x7f) at x=0x20, style afcc bit1
-sub	ffe87454	func	disp_opscr_upper_level_bar_dirty		C	Change test for upper level_bar element (change mask b17a.. + [ad2c])
-sub	ffe87566	func	disp_opscr_lower_level_bar_dirty		C	Change test for lower level_bar element
-sub	ffe867b5	func	disp_opscr_upper_chan_number		I	Upper band panel: 3-char text afd5/afd8 at (0x3f,0xf); memory channel number
-sub	ffe8681f	func	disp_opscr_lower_chan_number		I	Lower band panel: 3-char text afd5/afd8 at (0x3f,0xf); memory channel number
+sub	ffe85f61	func	disp_opscr_upper_mod_icon		C	Screen F1/0x26 upper panel: modulation box at (0,0xf) from afca/afcb & 7: 1 FM (ffe3d1ec), 2 AM (ffe3d1f8), else blank (bitmaps rendered); band A/B data picked by [e339]. Not a busy/TX indicator as the old name suggested; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe85feb	func	disp_opscr_lower_mod_icon		C	Screen F1/0x26 lower panel: modulation box at (0,0x29) from afca/afcb & 7: 1 FM (ffe3d1ec), 2 AM (ffe3d1f8), else blank (bitmaps rendered); band A/B data picked by [e339]. Not a busy/TX indicator as the old name suggested; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe87084	func	disp_opscr_upper_mod_icon_dirty		C	Change test for upper mod_icon element (change mask b17a.. + [ad2c])
+sub	ffe870e2	func	disp_opscr_lower_mod_icon_dirty		C	Change test for lower mod_icon element
+sub	ffe86075	func	disp_opscr_upper_sql_bar		C	Screen F1/0x26 upper panel: squelch level bar at (0x20,2), width from ROM table ffe2d184[afcf/afd0] (0..32 -> 0..29 px); runs only while the SQL label bit afcc/afcd bit0 is set (dirty test). MAIN fffa9fb7 sends sql_level*2; band A/B data picked by [e339]. Not the S/PO meter as the old name said; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe8610b	func	disp_opscr_lower_sql_bar		C	Screen F1/0x26 lower panel: squelch level bar at (0x20,0x1c), width from ROM table ffe2d184[afcf/afd0] (0..32 -> 0..29 px); runs only while the SQL label bit afcc/afcd bit0 is set (dirty test). MAIN fffa9fb7 sends sql_level*2; band A/B data picked by [e339]. Not the S/PO meter as the old name said; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe87140	func	disp_opscr_upper_sql_bar_dirty		C	Change test for upper sql_bar element (change mask b17a.. + [ad2c])
+sub	ffe871e7	func	disp_opscr_lower_sql_bar_dirty		C	Change test for lower sql_bar element
+sub	ffe861a2	func	disp_opscr_upper_smeter		C	Screen F1/0x26 upper panel: 10-segment S/PO meter at (0x20+3n,2) from afd1/afd2 (0..10, thresholds ffe3d510), S-METER SYMBOL style afcc/afcd bits2-3; not drawn while the SQL or VOL label is shown (dirty test). MAIN fffa7170 sends smeter_shown; band A/B data picked by [e339]; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe863ca	func	disp_opscr_lower_smeter		C	Screen F1/0x26 lower panel: 10-segment S/PO meter at (0x20+3n,0x1c) from afd1/afd2 (0..10, thresholds ffe3d510), S-METER SYMBOL style afcc/afcd bits2-3; not drawn while the SQL or VOL label is shown (dirty test). MAIN fffa7170 sends smeter_shown; band A/B data picked by [e339]; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe8728e	func	disp_opscr_upper_smeter_dirty		C	Change test for upper smeter element (change mask b17a.. + [ad2c])
+sub	ffe87371	func	disp_opscr_lower_smeter_dirty		C	Change test for lower smeter element
+sub	ffe865f2	func	disp_opscr_upper_vol_bar		C	Screen F1/0x26 upper panel: volume bar at x=0x20 from afd3/afd4 (0..127 -> 0..29 px): 10 px high from y=2 while the VOL label bit afcc/afcd bit1 is set, else 2 px high; not drawn while the SQL label is shown. MAIN fffa7170 sends vol_a/vol_b << 2; band A/B data picked by [e339]; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe866d3	func	disp_opscr_lower_vol_bar		C	Screen F1/0x26 lower panel: volume bar at x=0x20 from afd3/afd4 (0..127 -> 0..29 px): 10 px high from y=0x1c while the VOL label bit afcc/afcd bit1 is set, else 2 px high; not drawn while the SQL label is shown. MAIN fffa7170 sends vol_a/vol_b << 2; band A/B data picked by [e339]; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe87454	func	disp_opscr_upper_vol_bar_dirty		C	Change test for upper vol_bar element (change mask b17a.. + [ad2c])
+sub	ffe87566	func	disp_opscr_lower_vol_bar_dirty		C	Change test for lower vol_bar element
+sub	ffe867b5	func	disp_opscr_upper_chan_number		C	Screen F1/0x26 upper panel: 3 glyphs afd5/afd8 in font 0 at (0x3f,0xf): memory channel number, or PMS edge, HOM, Pn, PMS as built by MAIN fffaa416/fffaaa9a; band A/B data picked by [e339]; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe8681f	func	disp_opscr_lower_chan_number		C	Screen F1/0x26 lower panel: 3 glyphs afd5/afd8 in font 0 at (0x3f,0x2a): memory channel number, or PMS edge, HOM, Pn, PMS as built by MAIN fffaa416/fffaaa9a; band A/B data picked by [e339]; screen 0x26 is never sent by this MAIN (fffa93d0)
 sub	ffe87678	func	disp_opscr_upper_chan_number_dirty		C	Change test for upper chan_number element (change mask b17a.. + [ad2c])
 sub	ffe8770a	func	disp_opscr_lower_chan_number_dirty		C	Change test for lower chan_number element
-sub	ffe86889	func	disp_opscr_upper_name_text		I	Upper band panel: 8-char text in large fonts (afe2/b002, font-mapped) at x=0x61 when flags bit2 set; memory tag/name shown instead of frequency
-sub	ffe86939	func	disp_opscr_lower_name_text		I	Lower band panel: 8-char text in large fonts (afe2/b002, font-mapped) at x=0x61 when flags bit2 set; memory tag/name shown instead of frequency
+sub	ffe86889	func	disp_opscr_upper_name_text		C	Screen F1/0x26 upper panel: 8-char memory name afe2/b002 (ASCII, through the glyph map) at x=0x61, y=2 in font 4, or y=8 in font 3 if afc8/afc9 bit1, when bit2 is set; replaces the frequency. MAIN fffab236 writes the name; band A/B data picked by [e339]; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe86939	func	disp_opscr_lower_name_text		C	Screen F1/0x26 lower panel: 8-char memory name afe2/b002 (ASCII, through the glyph map) at x=0x61, y=0x1d in font 4, or y=0x23 in font 3 if afc8/afc9 bit1, when bit2 is set; replaces the frequency. MAIN fffab236 writes the name; band A/B data picked by [e339]; screen 0x26 is never sent by this MAIN (fffa93d0)
 sub	ffe8779c	func	disp_opscr_upper_name_text_dirty		C	Change test for upper name_text element (change mask b17a.. + [ad2c])
 sub	ffe87885	func	disp_opscr_lower_name_text_dirty		C	Change test for lower name_text element
-sub	ffe869ec	func	disp_opscr_upper_power_icon		I	Upper band panel: One of 3 icons ffe3d21c/d234/d258 by afcc bits5-6 (0x20/0x40/0x60); likely TX power level
-sub	ffe86aa7	func	disp_opscr_lower_power_icon		I	Lower band panel: One of 3 icons ffe3d21c/d234/d258 by afcc bits5-6 (0x20/0x40/0x60); likely TX power level
-sub	ffe8796e	func	disp_opscr_upper_power_icon_dirty		C	Change test for upper power_icon element (change mask b17a.. + [ad2c])
-sub	ffe87a72	func	disp_opscr_lower_power_icon_dirty		C	Change test for lower power_icon element
-sub	ffe86b62	func	disp_opscr_upper_flag_icon		I	Upper band panel: Icon ffe3d240/ffe3d24c by afcc bits0-1
-sub	ffe86bea	func	disp_opscr_lower_flag_icon		I	Lower band panel: Icon ffe3d240/ffe3d24c by afcc bits0-1
-sub	ffe87b76	func	disp_opscr_upper_flag_icon_dirty		C	Change test for upper flag_icon element (change mask b17a.. + [ad2c])
-sub	ffe87c41	func	disp_opscr_lower_flag_icon_dirty		C	Change test for lower flag_icon element
+sub	ffe869ec	func	disp_opscr_upper_rx_tag		C	Screen F1/0x26 upper panel: receive tag at (0,2) from afcc/afcd & 0x60: 0 S, 0x20 S-DX, 0x40 ASP, 0x60 AUTO (ffe3d228/21c/234/258, rendered); not drawn while the SQL or VOL label is shown. Same tag for both bands; the MAIN key 0x1D that steps it also sets PA2 and the receive DAC (fff9a949, fff9b9d5). What S-DX and ASP stand for is open; band A/B data picked by [e339]. Not the TX power level as the old name suggested; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe86aa7	func	disp_opscr_lower_rx_tag		C	Screen F1/0x26 lower panel: receive tag at (0,0x1c) from afcc/afcd & 0x60: 0 S, 0x20 S-DX, 0x40 ASP, 0x60 AUTO (ffe3d228/21c/234/258, rendered); not drawn while the SQL or VOL label is shown. Same tag for both bands; the MAIN key 0x1D that steps it also sets PA2 and the receive DAC (fff9a949, fff9b9d5). What S-DX and ASP stand for is open; band A/B data picked by [e339]. Not the TX power level as the old name suggested; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe8796e	func	disp_opscr_upper_rx_tag_dirty		C	Change test for upper rx_tag element (change mask b17a.. + [ad2c])
+sub	ffe87a72	func	disp_opscr_lower_rx_tag_dirty		C	Change test for lower rx_tag element
+sub	ffe86b62	func	disp_opscr_upper_volsql_icon		C	Screen F1/0x26 upper panel: knob label at (0,2): SQL box ffe3d24c if afcc/afcd bit0, VOL box ffe3d240 if bit1 (rendered); band A/B data picked by [e339]; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe86bea	func	disp_opscr_lower_volsql_icon		C	Screen F1/0x26 lower panel: knob label at (0,0x1c): SQL box ffe3d24c if afcc/afcd bit0, VOL box ffe3d240 if bit1 (rendered); band A/B data picked by [e339]; screen 0x26 is never sent by this MAIN (fffa93d0)
+sub	ffe87b76	func	disp_opscr_upper_volsql_icon_dirty		C	Change test for upper volsql_icon element (change mask b17a.. + [ad2c])
+sub	ffe87c41	func	disp_opscr_lower_volsql_icon_dirty		C	Change test for lower volsql_icon element
 sub	ffe87d0c	func	disp_opscr2_draw		C	Screen F1/0x27: second operating-screen variant, same element set as 0x26 with swap flag [e33a]
 sub	ffe87da8	func	disp_opscr2_upper_freq_digits		C	Screen 0x27 upper band large frequency digits (glyphs 0x5ba0c/0x5b9e4) + step icon
 sub	ffe87fab	func	disp_opscr2_lower_freq_digits		C	Screen 0x27 lower band large frequency digits

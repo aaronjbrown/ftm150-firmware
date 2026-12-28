@@ -59,7 +59,7 @@ Name every `FUN_xxxxxxxx` whose entry lies in `<RANGE or TOPIC>` (from `function
 2. **Prefix every name with its subsystem** (`disp_`, `key_`, `lnk_`, `sd_`, `fs_`, `bt_`, `usb_`, `rec_`, `play_`,
    `tmr_`, `rt_`, …). Choose prefixes from what you find.
 3. **Opaque functions.** When the subsystem is clear but the purpose is not, give the prefix and a role guess with
-   confidence `I`, for example `disp_s24_draw_icon_afc4b6`. Keeping an address suffix is fine for genuinely opaque
+   confidence `I`, for example `disp_s24_draw_icon_<address>`. Keeping an address suffix is fine for genuinely opaque
    ones. The aim is full coverage of the range, with honest tags.
 4. **Prototypes.** Give one only when the argument use is clear from the disassembly (R1–R4 read before written).
    Otherwise leave `type` empty. A wrong prototype is worse than none.

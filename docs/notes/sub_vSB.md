@@ -4,7 +4,7 @@
 
 Outputs: `annotations/sub/sub_vSB.tsv` (102 rows: 70 C, 32 I), `annotations/sub/sub_vSB.spec` (3 structs, 7 flag enums).
 Sources: `work/bundle/sub` (decomp, disasm), SUB ROM job templates `ffe372f4..`, and the MAIN builders of status frame A
-(`disp_build_frame_a`, `disp_build_status_icons`, `disp_build_frame_a_meters`, `disp_tone_icon_a`, `disp_put_mem_number`,
+(`disp_build_frame_a`, `disp_build_status_icons`, `disp_build_frame_a_meters`, `disp_tone_icon_a`, `disp_put_mem_empty`,
 `disp_init_frame_a_tail`, `disp_build_frame_header` in `work/bundle/main`). The MAIN builders write `g_link_status_src_a[off]`,
 which is the same offset as SUB `0xAFC2+off`. So the page-1 layout is confirmed from both sides.
 
@@ -35,7 +35,7 @@ The full list is at the end.
 ## 2. Display data path (confirmed)
 
 - `link_handle_frame` stores the first status frame of a pair at RAM 0x103 and the second (the A frame, which carries
-  the SD-job trailer) at 0x1DF. `link_unk_ffe402f8` then calls `disp_frame_store2(0x103)` (to 0xAD2E, flag 0xAD2D) and
+  the SD-job trailer) at 0x1DF. `link_store_disp_frames` then calls `disp_frame_store2(0x103)` (to 0xAD2E, flag 0xAD2D) and
   `disp_frame_store(0x1DF)` (to 0xAE0A, and 0xAD2E to 0xAEE6). So **page 1 = MAIN status frame A** and **page 2 = frame B**.
   Exception: when 0x1DF is F3/0x1B, frame B goes to 0xB332 and only bytes +2.. of frame A are copied into 0xAE0C, so the
   screen is kept.
@@ -52,12 +52,12 @@ The full list is at the end.
 afc2 frame_kind, afc3 layout_id, afc4 icons1, afc5 icons2, afc6/afc7 busy_tx_a/b, afc8/afc9 mode_a/b, afca/afcb mod_a/b,
 afcc/afcd meter_a/b, afce group_a, afcf/afd0 sql_a/b, afd1/afd2 smeter_a/b, afd3/afd4 vol_a/b, afd5 chnum_a, afd8 chnum_b,
 afdb/afdc icons_a/b, afdd/afdf sqltype_a/b, afe1 group_b, afe2 name_a, b002 name_b, b022 freq_a (b025/b028/b029 = [3]/[6]/[7],
-b028/b029 = sub-kHz pair), b02e freq_b (b031/b034/b035), b03a banner, b087 backlight (+0xC5).
+b028/b029 = sub-kHz pair), b02e freq_b (b031/b034/b035), b03a banner, b087 lcd_contrast (+0xC5).
 The same offsets apply to `g_disp_chg_p1` (b17b..b215) and `g_disp_rx_p1` (ae0b, ae0e, ae0f).
 
 Flag bits (all from the MAIN builders):
 - +2 icons1: 0x08 AUTO DIALER, 0x10 APO (blinks near timeout), 0x20 sub-band mute ('M'), 0x40 key lock.
-- +3 icons2: bits0-1 main band (1 A, 2 B; SUB band-select globals 0xE335/7/8/9 = (x&3)==1), 0x08 VOX, 0x20 BT on, 0x40 SD
+- +3 icons2: bits0-1 main band (1 B, 2 A; SUB band-select globals 0xE335/7/8/9 = (x&3)==1), 0x08 VOX, 0x20 BT on, 0x40 SD
   ready (MAIN g_link_state >= 3; blinks in 3/4/7, steady in 5/6/>=8). g_link_state follows the SUB card state (reply +0x40,
   forced to 1 until $index.dat is ready), so the SD icon is off with no usable card, blinks while $Index is read or after an
   aborted job, and is steady while the card is ready (idle) or a backup/restore runs (open_OB.md item 3).
@@ -65,11 +65,11 @@ Flag bits (all from the MAIN builders):
 - +8/+9: bits0-2 FM/AM, bit3 scan blink (drawn as the dot), bits5-6 shift.
 - +0xA/+0xB: bit0 SQL knob, bit1 VOL knob, bits2-3 S-meter symbol (EE 0xB2), bits5-6 receive tag (audio_cfg.7 → 0x60,
   memlist ATT_B → 0x20/0x40).
-- +0x19/+0x1A: bit4 DCS-class tone hint (settings_blk[0xE]), bit5 'X' (WX/memory skip).
+- +0x19/+0x1A: bit4 BELL RINGER armed (settings_blk[0xE] / [0x1E] with a tone squelch), bit5 'X' (WX/memory scan skip).
 - Union use in other modes: F0/09 splash text lines at +0x0B (10 chars) and +0x15. MAIN sends two copies of each frame
   (`src_a`/`src_a2`), which makes icons blink.
 - The trailer (+0x86 len hex, +0xBD id, +0xBE..+0xC6 radio status, +0xC7 op, +0xC9 dir, +0xCA name) also lands in the
-  page-1 shadow. Only +0xC5 (backlight) is used by the display.
+  page-1 shadow. Only +0xC5 (LCD contrast) is used by the display; the dimmer (+0xBF) and backlight colour (+0xBE) act on the DAC and port 6 directly (open_OI.md).
 
 ## 4. Page 2 (0xB09E), a per-screen union
 

@@ -54,7 +54,7 @@ enum sql_mode_word_t 2  GUI type: squelch mode word (g_sql_mode_word_tbl[sql typ
   SQL_WORD_OFF          0x0
   SQL_WORD_DCS_ENC      0x20
   SQL_WORD_TONE_ENC     0x40
-  SQL_WORD_OVERRIDE     0x100
+  SQL_WORD_WX_ALERT     0x100
   SQL_WORD_JR_FREQ      0x200
   SQL_WORD_PR_FREQ      0x400
   SQL_WORD_REV_TONE     0x800

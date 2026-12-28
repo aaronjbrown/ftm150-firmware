@@ -11,6 +11,7 @@ The annotations in [`annotations/`](../annotations/) are the source of truth. A 
 | `annotations/<prog>/*.tsv` | **Names tables.** One row per function, global or comment: name, optional prototype or data type, `C`/`I`, one-line evidence |
 | `annotations/<prog>/*.spec` | **Type specs.** Enums and structs, plus `relabel`, `retype` and `delabel` lines |
 | `annotations/<prog>/functions.tsv` | **Function list.** Every function entry and its body ranges (`entry name size body`), exported from the reference projects |
+| `annotations/<prog>/seed_entries.txt` | **Seed list.** Entries of functions that nothing calls; `FTM150SeedCode.java` disassembles them before the first analysis |
 | `annotations/<prog>/<prog>_gui_harvest.tsv` | Names harvested from GUI work (§5) |
 | `annotations/apply-order.toml` | The order in which specs and tables are applied, per program |
 | `annotations/SPEC.md` | The TSV format |
@@ -94,7 +95,7 @@ python3 -I tools/rebuild.py --apply-to ~/my-ghidra-projects ftm150_main --progra
 python3 -I tools/unlabelled_classify.py <report.tsv> work/bundle/main/disasm.asm <out.tsv> main
 ```
 
-It splits off spurious references from base-register offsets (for example `ADD #0x9647,R6,R14` with R6 = `0x3018B`), MAIN "addresses" below `0x30000` that are really immediate constants, and references into already-labelled data. When this repo was built, MAIN had 5 and SUB 18 real unlabelled variables left.
+It splits off spurious references from base-register offsets (for example `ADD #0x9647,R6,R14` with R6 = `0x3018B`), MAIN "addresses" below `0x30000` that are really immediate constants, and references into already-labelled data. No real variable is left unlabelled. The report still classes a few false references as `real` (MAIN `400`, `386eb`, `89160`, `30193`, `3fffc`; SUB `f423f`); `docs/notes/open_OK.md` explains each one.
 
 ## 5. GUI work and the round-trip
 
@@ -134,7 +135,7 @@ Your GUI names, prototypes and types exist only in your local project until you 
 
 ## 6. Firmware quirks that affect naming
 
-**MAIN virtual registers.** The MAIN compiler keeps working "registers" in RAM `0x3017C`–`0x30187`. Decompiler output shows them as `_DAT_0003017e`, `_DAT_00030180`, `CONCAT22(…)` and so on. They are loop counters and temporaries, not globals: **never name them.** Right after them, `g_band_ofs` is the dword at `0x30188`; its low byte `0x3018B` is the per-band array offset (0 or 0x10 when indexing the per-band pairs of the state block). Base-register arithmetic such as `ADD #0x9647,R6,R14` produces references that look like addresses but are offsets; check the disassembly before naming anything such a reference points at.
+**MAIN virtual registers.** The MAIN compiler keeps working "registers" in RAM `0x3017C`–`0x30187`. Decompiler output shows them as `_DAT_0003017e`, `_DAT_00030180`, `CONCAT22(…)` and so on. They are loop counters and temporaries, not globals: **never name them.** The only names there are `g_scratch_r0`, `g_scratch_r1` and `g_scratch_r2` (`0x3017C`, `0x30180`, `0x30184`), which say just that; add no others. Right after them, `g_band_ofs` is the dword at `0x30188`; its low byte `0x3018B` is the per-band array offset (0 or 0x10 when indexing the per-band pairs of the state block). Base-register arithmetic such as `ADD #0x9647,R6,R14` produces references that look like addresses but are offsets; check the disassembly before naming anything such a reference points at.
 
 **LCD text is sometimes ASCII − 0x1D.** Some MAIN status text uses the LCD font's code, so it does not show up as a string: `203/(7('` is `OMPLETED`. To search for such text, subtract 0x1D from each character first.
 

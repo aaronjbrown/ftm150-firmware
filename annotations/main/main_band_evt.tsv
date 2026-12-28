@@ -1,78 +1,78 @@
 program	address	kind	name	type	confidence	comment
 # topic main_band_evt: per-band RAM blocks 0x30558-0x305A3, the 0x393xx key/tone/event bytes, scope/PMG cursor 0x3973D-0x39749, state-block settings 0x397F3-0x3982C, tone decoder words 0x3985C-0x39878 (docs/notes/main_types.md section 7)
-main	30558	global	g_tone_gen_a	byte[6]	I	band A tone generator state (tone_setup_band, isr_tpu3_tgi3a): step counter (<0x11/<0x1f), phase 0x16, count, 5/0x19 (cleared at TX end), 0xc0, 0xff
-main	3055e	global	g_tone_gen_b	byte[6]	I	band B tone generator state, same layout as g_tone_gen_a
-main	3056d	global	g_smeter_hold_a		I	band A S-meter value from txrx_set_level (compared with the displayed value)
-main	3056e	global	g_smeter_disp_a		I	band A S-meter value shown (disp_build_frame_a_meters)
-main	3056f	global	g_ui_act_tmr_a		I	band A UI activity timer 0x3c (ui_activity_a, ui_toggle_band_function)
-main	30572	global	g_vfo_saved_mask_a		I	band A: bit n = VFO band n record saved (vfo_save_record_cur; cleared by scan_vfo_begin, vfo_step_band_a)
-main	3057d	global	g_smeter_hold_b		I	band B S-meter value from txrx_set_level
-main	3057e	global	g_smeter_disp_b		I	band B S-meter value shown
-main	3057f	global	g_ui_act_tmr_b		I	band B UI activity timer 0x3c
-main	30582	global	g_vfo_saved_mask_b		I	band B VFO-band saved mask
-main	30586	global	g_rx_poll_tmr_a		I	band A RX poll timer 100 (band0_task_rx_poll/busy)
-main	30589	global	g_bell_tmr_a		I	band A bell / tone-hit timer 0x3c (tone_bell_check)
-main	3058d	global	g_scan_step_tmr_a		I	band A scan step timer 100 (scan begin/hold, scan_tick_*)
+main	30558	global	g_dcs_state_a	byte[6]	C	band A DCS state, used only by the DCS paths of tone_setup_band and isr_tpu3_tgi3a. [0] 31-step divider, [1] TX bit count (23-bit word) or RX sample phase 0-3, [2] RX match debounce (0xE6 once locked), [3] turn-off code counter (0x19 TX, 5 RX; band0_task_tx_end fff8d7c3 waits for it), [4] TX waveform phase (0xC0 rest, 0x48/0xC8 bit levels), [5] matched code word 0-2, 0xFF none
+main	3055e	global	g_dcs_state_b	byte[6]	C	band B DCS state, used only by the DCS paths of tone_setup_band and isr_tpu3_tgi3a. Same layout as g_dcs_state_a; [3] is waited for by band1_task_tx_end fff8d878
+main	3056d	global	g_smeter_shown_a		C	band A S-meter bar as displayed: moves toward g_smeter_target_a at each frame build and is sent to SUB as status byte 0x0F (disp_build_frame_a_meters fffa71fb-723e); txrx_set_level fff8e19b sets it directly at TX
+main	3056e	global	g_smeter_target_a		C	band A S-meter target level from the ADC, 0 when squelched (disp_build_frame_a_meters fffa7191/71f7); g_smeter_shown_a moves toward it
+main	3056f	global	g_ui_act_tmr_a		C	band A fast-step timeout (dial_fast_step_toggle, ui_activity_a): 60 = 3 s; expiry clears the WK_STEP_5MHZ/WK_STEP_1MHZ and bit0 flags of ui_mode_flags and redraws; 50 ms tick (timers_countdown_20hz)
+main	30572	global	g_vfo_saved_mask_a		C	band A bit n = the VFO record of band n is already saved in this scan, so vfo_save_record_cur (fff86b59, g_band_ofs indexed) saves each once; cleared by scan_vfo_begin and vfo_step_band_a/b
+main	3057d	global	g_smeter_shown_b		C	band B S-meter bar as displayed: moves toward g_smeter_target_b at each frame build (disp_build_frame_a_meters fffa72c7-730a); txrx_set_level fff8e19b sets it through g_band_ofs
+main	3057e	global	g_smeter_target_b		C	band B S-meter target level, 0 when squelched (disp_build_frame_a_meters)
+main	3057f	global	g_ui_act_tmr_b		C	band B UI activity time: 60 = 3 s; expiry clears the WK_STEP_5MHZ/WK_STEP_1MHZ and bit0 flags of ui_mode_flags and redraws; 50 ms tick (timers_countdown_20hz)
+main	30582	global	g_vfo_saved_mask_b		C	band B bit n = the VFO record of band n is already saved in this scan, so vfo_save_record_cur (fff86b59, g_band_ofs indexed) saves each once; cleared by scan_vfo_begin and vfo_step_band_a/b
+main	30586	global	g_home_hold_tmr_a		C	band A Home-channel hold in dual receive: 100 = 5 s, set while busy and at PTT release; tested only when WK_HOME_REC is set, expiry returns to the working channel (BEV_DUAL_RX_RESUME); 50 ms tick (timers_countdown_20hz)
+main	30589	global	g_bell_tmr_a		C	band A bell time: 60 = 3 s from tone_bell_check fff8dbc2 (g_band_ofs indexed); expiry clears status_flags_d bit5; 50 ms tick (timers_countdown_20hz)
+main	3058d	global	g_wx_alert_tmr_a		C	band A not a scan step time: 100 = 5 s between weather-channel checks while scanning. At 0 with flags2 bits 6 and 5 set, scan_tick_vfo fffa4e1a / scan_tick_mem fffa4eba visit the WX channels; reloaded fffa4fa2; 50 ms tick (timers_countdown_20hz)
 main	3058e	global	g_scope_first_ch_a		C	band A scope window first channel (scope_setup_vfo/mem_range; hold-value index base)
 main	3058f	global	g_scope_last_ch_a		C	band A scope window last channel (scope_shift_one limit)
-main	30593	global	g_hold16_tmr_a		I	band A hold timer 0x10 (band_set_hold_16, ui_activity_a)
-main	30596	global	g_rx_poll_tmr_b		I	band B RX poll timer 100
-main	30598	global	g_tone_dec_tmr_b		I	band B tone decoder timer 10/20 (tone_b_decode_check/reset; A is g_tone_dec_tmr_a)
-main	30599	global	g_bell_tmr_b		I	band B bell timer; on expiry clears vfo_working_b.status_flags_d bit5
-main	3059a	global	g_scope_cur_ch_b		I	band B scope current channel (A is g_scope_cur_ch_a)
-main	3059d	global	g_scan_step_tmr_b		I	band B scan step timer 100
+main	30593	global	g_hold16_tmr_a		C	band A 16 = 0.8 s, set by band_start_redraw_delay (fff9685a) at band/VFO/Home changes; its only effect is a redraw on expiry, no other reader; cleared by ui_activity; 50 ms tick (timers_countdown_20hz)
+main	30596	global	g_home_hold_tmr_b		C	band B Home-channel hold in dual receive: 100 = 5 s, set while busy and at PTT release; tested only when WK_HOME_REC is set, expiry returns to the working channel (BEV_DUAL_RX_RESUME); 50 ms tick (timers_countdown_20hz)
+main	30598	global	g_tone_dec_tmr_b		C	band B tone decoder time: 0x14 = 1 s (decode reset), 10 = 500 ms (two-tone alternation); expiry resets the decoder (tone_b_pager_check, tone_b_decode_reset); 50 ms tick (timers_countdown_20hz)
+main	30599	global	g_bell_tmr_b		C	band B bell time: 60 = 3 s from tone_bell_check fff8dbc2 (g_band_ofs indexed); expiry clears status_flags_d bit5; 50 ms tick (timers_countdown_20hz)
+main	3059a	global	g_scope_cur_ch_b		C	band B scope current channel, centre 0x3C (band1_task_rx_poll fff8c6a3-b1; scope code reaches it through g_band_ofs)
+main	3059d	global	g_wx_alert_tmr_b		C	band B not a scan step time: 100 = 5 s between weather-channel checks while scanning. At 0 with flags2 bits 6 and 5 set, scan_tick_vfo fffa4e1a / scan_tick_mem fffa4eba visit the WX channels; reloaded fffa4fa2; 50 ms tick (timers_countdown_20hz)
 main	3059e	global	g_scope_first_ch_b		C	band B scope window first channel
 main	3059f	global	g_scope_last_ch_b		C	band B scope window last channel
 main	305a0	global	g_prev_freq_b		C	band B previous freq (vfo_classify_freq_jump; A is g_prev_freq_a)
-main	305a3	global	g_hold16_tmr_b		I	band B hold timer 0x10
-main	393ca	global	g_undo_commit_arg	byte	I	read by ui_commit_undo_record (only reader)
-main	393d3	global	g_ee_stamp_47e	byte	I	EE stamp byte (ee_read_stamp_47e); reset to 0 at boot when above ROM limit fff807fc
+main	305a3	global	g_hold16_tmr_b		C	band B 16 = 0.8 s, set by band_start_redraw_delay (fff9685a) at band/VFO/Home changes; its only effect is a redraw on expiry, no other reader; cleared by ui_activity; 50 ms tick (timers_countdown_20hz)
+main	393ca	global	g_undo_base_393ca	byte	C	not a variable: ui_commit_undo_record fffa6224 loads this address only as a base register for g_sys_flags (+2) and the undo record; no access to the byte itself found
+main	393d3	global	g_ee_stamp_47e	byte	C	EE stamp byte read by ee_read_stamp_47e (fff978ee); boot sets it to 0 when above the ROM limit fff807fc (fff9016a-76); no later use found
 main	393d6	global	g_adj_value2	byte	C	second adjust-mode value shown (disp_build_adjust_screen, adj_item6_smeter/7_sql)
-main	393d8	global	g_entry_key	byte	I	key code / digit (<0xb) for direct entry and channel select (dent_add_digit, key dispatch, voice guide)
-main	393d9	global	g_key_fn_a	byte	I	key function code, panel side A / front mic (0x15/0x1c; mic_front_key_dispatch, key_evt_press_a)
-main	393da	global	g_key_fn_b	byte	I	key function code, side B / rear mic (mic_rear_key_dispatch, key_evt_press_b)
-main	393df	global	g_tone_lvl_cur	byte	I	TX tone level now in use (tone_set_tx_level*, adj_item4/5); timers_countdown_40hz shifts g_tone_lvl_next in
-main	393e0	global	g_tone_lvl_next	byte	I	TX tone level to apply on the next tick
-main	393e1	global	g_tone_gen_cfg	byte	I	tone generator config (tone_setup_band, isr_tpu3_tgi3a)
-main	393e2	global	g_tone_on_cfg	byte	I	tone output config (snd_tone_on, snd_dtmf_tone_on, isr_tpu3_tgi3a)
-main	393e4	global	g_screen_layout	byte	I	current screen layout id, bit7 flag (disp_select_screen_layout; 0x12 tested by menu code)
+main	393d8	global	g_entry_key	byte	C	key code being entered, digits as digit + 1 (1-0x0A); written by the key dispatch, chsel, DTMF edit and medit code, read by dent_add_digit fff9c81f, vfo/mem_direct_entry and the voice guide
+main	393d9	global	g_key_fn_a	byte	C	function code of the last key from panel side A or front mic (mic_front_key_dispatch, key_evt_press_a/hold_a fffa2818/846); read by snd_beep_play fff9155e to choose the key beep
+main	393da	global	g_key_fn_b	byte	C	function code of the last key from panel side B or rear mic (mic_rear_key_dispatch, key_evt_press_b/hold_b fffa282f/85d); read by snd_beep_play fff9156e
+main	393df	global	g_tone_lvl_cur	byte	C	TX tone level in use: multiplies the sine sample (tone_setup_band fffb5230, isr_tpu3_tgi3a fffb57e3); in two-tone TX timers_countdown_20hz swaps it with g_tone_lvl_next every 10 ticks = 500 ms (fff92384-93)
+main	393e0	global	g_tone_lvl_next	byte	C	the other TX tone level; swapped with g_tone_lvl_cur every 500 ms in two-tone TX (fff92384-93)
+main	393e1	global	g_tone_dac0_sample	byte	C	next output sample for D/A channel 0 (CTCSS/DCS TX), shifted left 4 into DA_DADR0 (isr_tpu3_tgi3a fffb57a5); not a configuration byte
+main	393e2	global	g_tone_dac1_sample	byte	C	next output sample for D/A channel 1 (beep/DTMF), shifted left 4 into DA_DADR1 (isr_tpu3_tgi3a fffb5663; first value snd_tone_on fff91089, snd_dtmf_tone_on fff91133)
+main	393e4	global	g_screen_layout	byte	C	index of the key layout for the SUB soft keys: key_decode_sub_frame fffa9b20 takes a 10-key row of the layout table; bit7 = alternate half; 0x12 = Bluetooth device list. Written disp_select_screen_layout fffa9937
 main	393fb	global	g_key_evt_flags	key_evt_flags_t	C	key/dial/PTT event bitmap consumed by ui_evt_poll
 main	393fc	global	g_band_evt_flags	band_evt_flags_t	C	band event bitmap consumed by evt_band_dispatch
 main	393fd	global	g_pmg_evt_flags	pmg_evt_flags_t	C	PMG/scope event bitmap consumed by evt_pmg_dispatch
-main	393fe	global	g_vol_reg_state	byte	I	set to 3 by vol_write_reg
-main	3973d	global	g_memlist_action	byte	I	memory-list action cursor 0-3 (memlist_open_actions, memlist_action_cursor_step)
-main	39740	global	g_tpu3_cnt	byte	I	isr_tpu3_tgi3a counter (0x0f/0x1f compares)
-main	39741	global	g_tpu3_phase	byte	I	isr_tpu3_tgi3a phase 0-2
-main	39743	global	g_dial_evt_arg	byte	I	tested by dial_evt_393fd_handler
-main	39744	global	g_scope_next_ch	byte	I	next scope/PMG channel from g_scope_ch_tbl (0xff = none; scope_start_mem)
-main	39745	global	g_scope_sel_ch	byte	I	selected scope/PMG channel (copied from g_scope_next_ch; scope cursor, rx poll)
-main	39746	global	g_scope_pending_mask	byte	I	bit n = scope channel first+n still to measure (rx poll clears; tx_start, scope_setup reset)
-main	39749	global	g_scope_saved_mode	byte	I	band mode saved by scope_key_short (1 memory, 2 Home)
-main	397ca	global	g_saved_misc_flags	byte	I	bit4 set by scope_save_band_state, bit1 by pmg_mode_enter / menu_vox_change
-main	397f3	global	g_state_ee_a1		I	EE 0xA1 (written by settings_state_defaults only)
-main	397f4	global	g_state_ee_a2		I	EE 0xA2 (defaults only)
+main	393fe	global	g_vol_reg_state	byte	C	set to 3 when the volume chip does not acknowledge (vol_write_reg fff9a57c), no reader found: write-only
+main	3973d	global	g_memlist_action	byte	C	cursor in the memory-list action menu, added to g_memlist_action_scroll: 0 recall, 1 write, 2 copy the channel for paste (g_memlist_state 4), 3 M-GRP toggle, 4 delete (memlist_key_dispatch fff9f39b); also used by the Bluetooth list
+main	39740	global	g_dcs_rx_sample_div	byte	C	DCS receive sampling divider 0-30 at 60 us in isr_tpu3_tgi3a: wrap samples band A, count 0x0F samples band B; 31 x 60 us = 1.86 ms = 4 samples per 134.4 bit/s bit
+main	39741	global	g_tpu3_phase	byte	C	isr_tpu3_tgi3a phase 0-3 (& 3), 60 us each: phase 0 drives the band A TX tone, phase 2 band B, so each is served every 240 us
+main	39743	global	g_dial_evt_arg	byte	C	tested by dial_evt_393fd_handler fffa2460, no writer found: always 0 after startup, so the path that depends on it never runs
+main	39744	global	g_scope_next_ch	byte	C	next scope/PMG slot from g_scope_ch_tbl (fff8c28c/fff8c8cf, copied back fff8cd80/fff8d358); 0xFF = none (scope_start_mem fff8e462)
+main	39745	global	g_scope_sel_ch	byte	C	scope/PMG slot being received or selected (fff8c287, fff8c8ca, scope_cursor_step fff9d54a); shown as slot + 1 while PMG is active
+main	39746	global	g_scope_pending_mask	byte	C	bit n = slot n was left while a signal was on it (set scope_restart_sweep fff9d495, dial_mem_step fffa3fb0 by status_flags_d bit6); its level is not sampled again until the rx poll finds it quiet and clears the bit (fff8c1b6, fff8c7f4); zeroed by tx_start and scope_setup
+main	39749	global	g_scope_saved_mode	byte	C	band mode saved while the scope runs: 1 memory, 2 Home, 0 VFO or none (scope_key_short fff9cd4c, scope_cursor_step fff9d5c9); also read by dial_dispatch_by_mode and the display
+main	397ca	global	g_saved_misc_flags	byte	C	bit4 set fff9d8eb/fffa6632, bit1 set menu_vox_change fffb2239; no clear and no reader found: write-only
+main	397f3	global	g_state_ee_a1		C	EE 0xA1, reserved: only the bulk default copy (settings_state_defaults fff988f6) and the state-block load/save touch it
+main	397f4	global	g_state_ee_a2		C	EE 0xA2, reserved: only the bulk default copy and the state-block load/save touch it
 main	397f8	global	g_data_band		C	EE 0xA6 DATA BAND: 0 MAIN, 1 SUB, 2 A-FIX, 3 B-FIX
 main	397fb	global	g_vm_volume		C	EE 0xA9 VOICE MEMORY VOLUME 0 LOW, 1 MID, 2 HIGH
 main	397fc	global	g_tot_setting		C	EE 0xAA TOT code (0 OFF, 6 = 1 min ... 5 = 30 min)
-main	397fd	global	g_key_lock_flags		I	EE 0xAB; bit0 tested with g_key_state_flags bit7 by every key handler (key lock?)
+main	397fd	global	g_key_lock_flags		C	EE 0xAB: what LOCK disables, effective only while g_key_state_flags bit7 (LOCK on) is set: bit0 keys (key_short_dispatch fff9aa10, mic keys), bit1 dial (dial_on_rotate fffa257b). ROM default 0x03; no writer except defaults and EE load
 main	39800	global	g_vm_announce		C	EE 0xAE VOICE MEMORY ANNOUNCE 0 OFF, 1 MANUAL, 2 AUTO
 main	39805	global	g_vox_mic		C	EE 0xB3 bit7 VOX MIC (front/rear)
 main	39808	global	g_vox_level		C	EE 0xB6 VOX 0 OFF, 1 LOW, 2 HIGH
 main	39809	global	g_vox_delay		C	EE 0xB7 VOX DELAY 0-5 (0.5-3.0 s)
 main	3980d	global	g_lcd_contrast		C	EE 0xBB LCD CONTRAST 1-9
 main	3980e	global	g_backlight_color		C	EE 0xBC BACKLIGHT COLOR 0 WHITE, 1 AMBER
-main	39817	global	g_wx_ch_a		I	EE 0xC5 band A WX channel index (wx_load_channel, ROM fff85b90[4*idx])
-main	39818	global	g_scan_start_ch_a		I	EE 0xC6 band A channel saved at scan step (scan_tick_*)
+main	39817	global	g_wx_ch_a		C	EE 0xC5 band A weather channel index 0-9 (wx_step_channel fff89076, wx_load_channel fffa638b, ROM table fff85b90)
+main	39818	global	g_wx_scan_start_ch_a		C	EE 0xC6 band A: weather channel at the start of a WX-alert check while scanning (saved scan_tick_vfo fffa4e36 / scan_tick_mem fffa4ed6); the check ends when it comes round again (scan_tick_wx fffa4f63)
 main	3981c	global	g_prev_mode_a		C	EE 0xCA band A previous mode (saved on mode change)
 main	3981d	global	g_dual_rx_interval_a		C	EE 0xCB DUAL RX INTERVAL 0-6 (0.5-10 s); index into ROM fff807f1
 main	3981e	global	g_wx_skip_hi		C	EE 0xCC WX skip bitmap, channels 8-15 (bit idx-8; wx_ch_is_skipped, memlist_wx_pick)
 main	3981f	global	g_wx_skip_lo		C	EE 0xCD WX skip bitmap, channels 0-7 (wx_ch_is_skipped). wx_load_channel wrongly reads 0x39820 instead (firmware off-by-one, docs/notes/main_types.md section 7)
-main	39827	global	g_wx_ch_b		I	EE 0xD5 band B WX channel index
+main	39827	global	g_wx_ch_b		C	EE 0xD5 band B weather channel index 0-9 (written through g_band_ofs in wx_step_channel; display fffaa9ee, fffaaee4)
 main	3982c	global	g_prev_mode_b		C	EE 0xDA band B previous mode
-main	3985c	global	g_tpu3_tone_state	byte[4]	I	tone state bytes used only by isr_tpu3_tgi3a
-main	39868	global	g_tone_period_a		I	band A CTCSS nominal period (tone_dec_set_ctcss_window)
-main	39870	global	g_tone_dec_b	tone_dec_t	I	Band B CTCSS decoder state (tone_dec_t); first field was g_tone_win_hi_b
-main	39872	global	g_tone_win_wide_hi_b		I	band B CTCSS half-period upper limit
-main	39874	global	g_tone_win_lo_b		I	band B CTCSS full-period lower limit
-main	39876	global	g_tone_win_wide_lo_b		I	band B CTCSS half-period lower limit
-main	39878	global	g_tone_period_b		I	band B CTCSS nominal period
+main	3985c	global	g_dcs_toc_state	byte[4]	C	DCS turn-off code detector in isr_tpu3_tgi3a: [0] band A bit shift register, [1] band A previous nibble, [2] and [3] the same for band B (fffb5d86-df2, fffb5f7a-fe6); five repeats of the alternating pattern end reception
+main	39868	global	g_tone_min_period_a		C	band A shortest accepted CTCSS period, 3/4 of nominal (tone_dec_set_ctcss_window fffb5507). Read at fffb642c, but the compare at fffb6433 uses another, not yet written stack byte, so the value has no effect (firmware bug)
+main	39870	global	g_tone_dec_b	tone_dec_t	C	band B CTCSS decoder state (tone_dec_t); first field, period limit P+P/100, is tested at fffb6694 and fffb69da; filled through g_band_ofs by tone_dec_set_ctcss_window or from g_pr_freq_win_tbl by tone_setup_band
+main	39872	global	g_tone_win_wide_hi_b		C	band B CTCSS single-interval upper limit P+P/8 (tested fffb65c7, fffb68f3)
+main	39874	global	g_tone_win_lo_b		C	band B CTCSS averaged-period lower limit P-P/100 (tested fffb668b, fffb69d1)
+main	39876	global	g_tone_win_wide_lo_b		C	band B CTCSS single-interval lower limit P-P/8 (tested fffb65be, fffb68ea)
+main	39878	global	g_tone_min_period_b		C	band B shortest accepted CTCSS period, 3/4 of nominal (tone_dec_set_ctcss_window fffb5507). Read at fffb65ad, but the compare at fffb65b4 uses another, not yet written stack byte, so the value has no effect (firmware bug)

@@ -1,0 +1,26 @@
+program	address	kind	name	type	confidence	comment
+# Agent OG: TLV320ADC3101 and LMX2571 register writes, see docs/notes/open_OG.md
+main	fff8af44	comment		eol	C	ADC3101 page 0
+main	fff8af4c	comment		eol	C	ADC3101 software reset
+main	fff8af69	comment		eol	C	ADC3101 reg 0x04: PLL input = MCLK, codec clock = PLL
+main	fff8af72	comment		eol	C	ADC3101 reg 0x05: PLL off, P=1, R=1
+main	fff8af7b	comment		eol	C	ADC3101 reg 0x06: PLL J=50
+main	fff8afa3	comment		eol	C	ADC3101 reg 0x1B: left-justified, 16 bit, BCLK/WCLK outputs
+main	fff8afbf	comment		eol	C	ADC3101 reg 0x34: GPIO1 = output, low (56.3 MHz reference for PLL 0)
+main	fff8afc9	comment		eol	C	ADC3101 reg 0x51: right ADC on, left off
+main	fff8afdb	comment		eol	C	ADC3101 page 1
+main	fff8affa	comment		eol	C	ADC3101 page 1 reg 0x1A: DC offset of the right ADC
+main	fff8b00e	comment		eol	C	ADC3101 page 1 reg 0x37: IN2R(P) single-ended to the right PGA
+main	fff8b020	comment		eol	C	ADC3101 back to page 0
+main	fff8b978	comment		eol	C	TX: ADC3101 PLL on
+main	fff8b99e	comment		eol	C	TX on 430: ADC3101 right volume -8.5 dB
+main	fff8b9aa	comment		eol	C	TX on other bands: ADC3101 right volume -5.5 dB
+main	fff8b9ec	comment		eol	C	TX ended: ADC3101 PLL off
+main	fff89c63	comment		eol	C	LMX2571 R60: fixed word from the datasheet (also R58=8C00, R53=7806)
+main	fff89cbc	comment		eol	C	LMX2571 R34: differential reference input, FSK I2S mode
+main	fff891c2	comment		eol	C	LMX2571 R0: RESET
+main	fff8a615	comment		eol	C	LMX2571 R35: MULT_WAIT = 20 us at 56.3 MHz (2337) or 45.9 MHz (1CB7)
+main	fff8a675	comment		eol	C	LMX2571 R8: output power, bit 10 = FSK enable in TX
+main	fff8a6bc	comment		eol	C	LMX2571 R0: F1F2_INIT + FCAL_EN (start calibration)
+main	fff8a717	comment		eol	C	latch PE1: PLL 0 (IF 56.75 MHz, TX carrier)
+main	fff8ab30	comment		eol	C	latch P01: PLL 1 (IF 55.85 MHz)

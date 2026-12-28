@@ -18,7 +18,7 @@ All 176 `FUN_` in the range are named in `annotations/sub/sub_rS5.tsv` (135 C, 4
 |---|---|---|---|
 | ffe8101d–ffe8153f | F1/0x22 direct-entry keypad (title FREQUENCY / MEMORY CH ffe8fe8c/96, `ffe80d84`/`ffe80dc1` outside range) | `disp_scr22_draw_keypad`, 6 page renderers | key tables `ffe3952c..ffe3a24c` (40 × 12 B: x,y,icon,alt icon); key flags `b13e[40]`; page `[b0a0]`, variant `[b14c]&7` |
 | ffe8158f–ffe82733 | F1/0x23 memory-channel list | `disp_memlist_draw`, `disp_memlist_draw_row` (ch/HOM, MHz.kHz, 8-char tag), popups MR/WRITE/EDIT/GRP ON/DELETE, tag-edit keyboard (`disp_memtag_*`, 11-char field `b118`) | rows `b0ac/b0cf/b0f2/b115` (0x23 stride), cursor `b0ab`, mode `b0a4`, popup cursor `b0a3` |
-| ffe82783, ffe827ab | GPIO from link frame bytes 0xBE / 0xC6 | `io_set_p6_sel` (P6 bit2/bit3), `io_set_pc5` | 0x8C026, 0x8C02C (meaning I) |
+| ffe82783, ffe827ab | GPIO from link frame bytes 0xBE / 0xC6 | `io_set_backlight_color` (P6 bit2/bit3), `io_set_pc5` (PMG mode running) | 0x8C026, 0x8C02C (board use I) |
 | ffe827c4–ffe82da8 | F3/02 list + message bar | `disp_lay02_*` | |
 | ffe82de8–ffe8340e | F3/07 header + numbered list | `disp_lay07_*` | |
 | ffe83465–ffe83a26 | F3/08 settings list (label 9 + value 12) | `disp_lay08_*` | rows stride 0x16 |

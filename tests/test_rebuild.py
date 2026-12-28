@@ -201,6 +201,8 @@ def test_dry_run_main_commands(cfg):
     assert "-loader-baseAddr 0xFFF80000" in c
     assert "EnableParamId" not in c
     assert "-preScript FTM150SeedEntries.java" in c
+    entries = rebuild.home_spelled(REPO / "annotations" / "main" / "seed_entries.txt")
+    assert f"-preScript FTM150SeedEntries.java -preScript FTM150SeedCode.java {entries} -postScript" in c
     assert "-loader RX62TLoader -loader-baseAddr 0xFFF80000 -processor RX:BE:32:RXv3" in c
     assert "rxMemoryMap" not in c  # the loader adds RAM/PERIPH (with Scalar Operand References on)
     assert "FFF80000.flash.bin" in c and "ghidra.bin" not in c
@@ -215,6 +217,8 @@ def test_dry_run_sub_commands(cfg):
     c = " ".join(cmds[0])
     assert "-processor RX:LE:32:RXv2" in c and "-loader-baseAddr 0xFFE00000" in c
     assert "-preScript FTM150SubSeed.java" in c
+    entries = rebuild.home_spelled(REPO / "annotations" / "sub" / "seed_entries.txt")
+    assert f"-preScript FTM150SubSeed.java -preScript FTM150SeedCode.java {entries} -postScript" in c
     assert "-loader RX62TLoader" in c and "rxMemoryMap" not in c
     assert "DisableRxPlatformSetup" not in c
     f = " ".join(cmds[1])
@@ -379,3 +383,11 @@ def test_paths_spelled_as_home(cfg):
     (cmd,) = rebuild.build_commands(cfg, Path.home() / "w", "main", ["names"], FLATPAK)
     i = cmd.index("-scriptPath")
     assert cmd[i + 1].startswith(str(Path.home()) + "/")
+
+
+@pytest.mark.parametrize("prog", ["main", "sub"])
+def test_volatile_runs_after_names(cfg, prog):
+    (cmd,) = rebuild.build_commands(cfg, Path.home() / "w", prog, ["names"], FLATPAK)
+    i = cmd.index("FTM150SetVolatile.java")
+    assert cmd.index("FTM150ApplyNames.java") < i
+    assert cmd[i + 1:] == cfg[prog]["volatile"] != []

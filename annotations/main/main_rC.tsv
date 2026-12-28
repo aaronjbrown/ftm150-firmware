@@ -9,17 +9,17 @@ main	fff9a610	func	aic_i2c_start_addr	uchar aic_i2c_start_addr(void)	C	Bit-bange
 main	fff9a6c5	func	aic_i2c_send_byte	void aic_i2c_send_byte(byte b)	C	Clocks 8 bits MSB-first on P67/P61
 main	fff9a843	func	aic_i2c_stop	void aic_i2c_stop(void)	C	I2C stop on P6 bus
 main	fff9a871	func	aic_i2c_wait_ack	void aic_i2c_wait_ack(void)	C	Releases P67 (PDR=0x76), waits for ACK low
-main	fff9a8b3	func	aic_write_reg	uchar aic_write_reg(byte reg,byte val)	C	Writes reg/val to audio IC at I2C 0x30 (P6 bus). Init sequence fff8af36 (regs 0..0x52, reg 0x1A from fff806ba[ee_block2+0x2F]); reg 0x34=0x0C/0x0D toggled by adjustment mode (fff8b027/fff8b031). Chip identity I
+main	fff9a8b3	func	aic_write_reg	uchar aic_write_reg(byte reg,byte val)	C	Writes reg/val to the TI TLV320ADC3101 (address byte 0x30, 7-bit 0x18; family C, exact part I) on the P6 bus; reg 0 selects the page. Init sequence fff8af36; reg 0x34=0x0C/0x0D switches a PLL reference (fff8b027/fff8b031)
 main	fff9a945	func	key_short_entry		C	Thunk to key_short_dispatch; called by fffa280a/fffa2821 (event 0x393FB bits 5/4 = key released)
 main	fff9a949	func	key_short_dispatch		C	Short-press key handler, key code in vreg 0x30180 (copied to 0x393D8). Handles band-independent keys, then band A inline (main band bit6) or key_short_band_b; calls memlist_key_dispatch, menu (fffb0884), scope, scan, WX keys
 main	fff9b474	func	key_short_band_b		C	Band-B half of key_short_dispatch (g_sys_flags.5=0): same key map as band A using 0x39843-0x39846/0x30513 flags
 main	fff9b9d5	func	key_long_dispatch		C	Long-press key handler (event 0x393FB bits 3/2 set by hold timer 0x39506 in fff928e0): dest_code_confirm, direct entry, menu fffb09bc, band select, band_copy_to_other (0x14), PMG register (0x21), memory write (0x15)
 main	fff9beae	func	key_mode_action	void key_mode_action(char idx)	C	Calls ROM table fff85ac8[mode*7+idx] (mode 0 VFO,1 MEM,2 HOME,3 WX if band_flags1.3); idx 0 digit,1 dial up,2 down,3 key 0x15,4/5 alt up/down,6 long digit
-main	fff9c3e9	func	dent_start		I	Starts direct numeric entry (0x397A1.1=1, buffer cleared, char page 0x81); reached from menu item 0 handler fffb1dc9 (ROM fff85ddc[0])
+main	fff9c3e9	func	dent_start		C	Starts direct numeric entry: 0x397A1.1 = 1, g_dent_mem_mode = 0, buffer cleared, selector page 0x81 position 1. Only caller menu_keypad_change fffb1dc9, item 0 "KEYPAD" (fff85ddc[0]). Does nothing in repeater reverse (0x304F8.3), scan (0x39834.2), WX (0x39833.3) or while PMG is active
 main	fff9c48a	func	dent_key_short	uchar dent_key_short(void)	C	Short-key handler while direct entry active (0x397A1.1); returns 1 if consumed. 0x1E enter, 0x11/0x12 char select, digits, 0x1A/0x13 cancel
 main	fff9c531	func	dent_chsel_up		C	Beep, direction up (0x3979F.3=0), chsel_cursor_step
 main	fff9c541	func	dent_chsel_down		C	Beep, direction down (0x3979F.3=1), chsel_cursor_step
-main	fff9c551	func	chsel_dial_step		I	Dial event: if band B context runs fff966c9 then chsel_cursor_step; called from dial handler fffa24a4
+main	fff9c551	func	chsel_dial_step		C	Dial event during direct entry (dial_on_rotate fffa25ae, 0x397A1.1 set): only dial B is used (returns when 0x393CC.5 = 1, fff9c55f); enc_dial_get_delta, then chsel_cursor_step moves the character selector
 main	fff9c569	func	dent_key_long	uchar dent_key_long(void)	C	Long-key handler during direct entry: 0x1E commit, 0x1A cancel, digits commit
 main	fff9c5dd	func	dent_backspace		C	Selector 'U': removes last digit (g_entry_len 0x3942F--, slot=0xCA blank); empties -> reset char page
 main	fff9c62e	func	dent_clear_buffer		C	g_entry_len=0, entry buffer 0x386ED..0x386F4=0xCA (blank), 0x386F5/F6=100
@@ -33,45 +33,45 @@ main	fff9c7cd	func	dent_key_digit		C	Keypad digit (key code-1) into entry buffer
 main	fff9c7e8	func	dent_add_digit		C	g_entry_len++; auto-commits at 6 freq digits / 3 channel digits or when fff87b14 says complete; DTMF echo fffaf04e when SUB link state 2
 main	fff9c8b4	func	dent_commit_freq		C	Validates entered frequency (fff896f9 / fff8979b for memory-tune); on success switches band to VFO, reloads Home rec/name/layout, beep 0x0E; else error beep and status msg 0x0D
 main	fff9c9f1	func	dent_commit_mem_ch		C	Channel number = d0*100 + BCD(d1,d2) - 1 -> g_memop_index, recalls via fffa57ea/fffa581f, ends entry
-main	fff9ca81	func	dent_key_mw		I	Selector '@': if no scan/scope/lock, ends entry and starts memory write (fff9eb8d)
+main	fff9ca81	func	dent_key_mw		C	Selector code '@' (0x40, dent_chsel_apply fff9c79f): on the main band, if no dual-receive hold (0x30504.0), no scan (0x39834.2) and no repeater reverse (0x304F8.3), clears 0x397A1.1, memw_key_start, menu_exit. The third test is reverse, not a lock; the scope is not tested here
 main	fff9cae4	func	dtmf_key_handler	uchar dtmf_key_handler(void)	C	Keys while DTMF mode (0x397A2.7): digits recall DTMF memory g_dtmf_slot_a/b (if g_dtmf_empty_cache != 0xFF), ee_read_dtmf_mem, autodial; returns 1 if consumed
 main	fff9cbef	func	dtmf_autodial_request		C	If DTMF buffer 0x30388/0x30398 (band) not empty, sets timers 0x39516/17=100 and dtmf_autodial_start fff911a3 (copies digits into g_beep_seq, g_beep_state=4)
-main	fff9cc20	func	scope_key_toggle		I	Key 0x1B/0x1C: if PMG view (0x3984D.1) -> pmg_mode_toggle; if scope active (band_flags4.0) -> scope_leave; else scope_enter. Blocked by WX/0x39834.2
-main	fff9cc95	func	scope_key_short	uchar scope_key_short(void)	I	Short keys while scope active: '0' tunes to cursor 0x39747 (centre 0x3C) by repeated step fff88ccf or channel table 0x39910/0x39880; 'J' toggles name display; returns 1 if consumed
-main	fff9d0d4	func	scope_key_long	uchar scope_key_long(void)	I	Long keys in scope: 0x87 tune to strongest nearby (scope_pick_peak_at_x); 0x82-0x86 pick PMG entry 0-4 (fffa562e); '1'/'J' toggles 0x3984D.2 with status msg 0x53/0x54
-main	fff9d42c	func	scope_restart_sweep		I	Other band: fff8e476, sets 0x397BF.4, updates PMG bitmap 0x39746 bit [0x39745], clears 0x30504.6, sweep timers 0x3951A=0x14
-main	fff9d4dc	func	scope_cursor_step		I	Dial in scope: moves cursor 0x39745/0x39747 within [0x3058E/F] and retunes band (step loop or channel table); caller ROM dial tables via fffa3e2c/fffa47d7/fffa4a17
-main	fff9d813	func	scope_toggle		I	Key 0xF3: scope active -> scope_leave, else scope_enter
-main	fff9d82b	func	scope_enter	uchar scope_enter(void)	I	Refuses in WX (beep 0x0D, returns 1); else saves band state (scope_save_band_state), fff8e3b9 (cursor 0x39747=0x3C, sweep init), menu_commit_settings
-main	fff9d88a	func	scope_save_band_state		I	Calls scope_save_state_a/b, moves scan bit 0x39834/44.7 into 0x39837/47.6, clears scan, saves 0x3984B.3 into 0x3984C
-main	fff9d8f0	func	scope_save_state_a		I	Band A: saves band_flags1 -> 0x39838, g_mode_a -> 0x39813 and forces VFO
-main	fff9d919	func	scope_save_state_b		I	Band B: saves 0x39843 -> 0x39848, g_mode_b -> 0x39823 and forces VFO
-main	fff9d942	func	scope_leave		I	Unless PMG view (0x3984D.1): scope_restore_band_state + scope_exit fff8f506 (clears band_flags4.0 / 0x30505.1)
-main	fff9d977	func	scope_restore_band_state		I	Restores mode/flags saved by scope_save_*, re-starts scan (fff8e206) on bands that were scanning
-main	fff9da6d	func	scope_pick_peak_at_x	char scope_pick_peak_at_x(void)	I	Maps position 0x39A9A (0..0x13F, 4 zoom widths) to a scope bin, returns bin of max level among neighbours in 0x38A63/0x389E9 (+offset table fff808d4), or -1
-main	fff9de8c	func	ui_menu13_mode_on		I	Menu item 13 change (fffb24d2 = fff85ddc[13]): exits scope (remembers in 0x30503.3), sets 0x3984B.3/0x3984C.3, beep. Meaning of 0x3984B.3 unknown
-main	fff9deda	func	ui_menu13_mode_off		I	Clears 0x3984B.3/0x3984C.3; re-enters scope if 0x30503.3 was set
-main	fff9e448	func	key_scan_hold_filter	uchar key_scan_hold_filter(void)	I	While 0x30504.0 (scan-end/hold state): dial keys set 0x393FC.7 and are consumed; 0x18/0x19/0xE7/0x1A/0x13 pass; returns 1 to block
+main	fff9cc20	func	scope_key_toggle		C	Short key 0x1B (fff9b1d1, fff9b732; mic D key) and long key 0x1C (fff9bd4b; BAND key): PMG active (0x3984D.1) -> pmg_mode_toggle; scope on (flags4.0 of either band) -> scope_leave; else scope_enter. beep_0d in cross-band repeat (0x39843.6) or while the main band scans (0x39834/44.2); the WX refusal is in scope_enter
+main	fff9cc95	func	scope_key_short	uchar scope_key_short(void)	C	Short keys while the scope or PMG sweep is on; returns 1 if consumed. 0x30: stops the sweep and puts the sweeping receiver on the cursor channel g_scope_center 0x39747 (centre 0x3C): the main record is stepped or read from g_scope_ch_tbl_a/b, copied to the other band's g_aux_rec, then restored; sets 0x30505.1, clears 0x3984D.3. 0x4A: toggles name display of a PMG entry linked to a memory. 0x1A: pmg_exit_pms_range, or beep. 0x1F, 0x31 consumed
+main	fff9d0d4	func	scope_key_long	uchar scope_key_long(void)	C	Long keys while the scope or PMG sweep is on. 0x31/0x4A in PMG: toggles 0x3984D.2 and shows popup 0x53 "AUTO MODE" / 0x54 "MANUAL MODE" (fff80e45), then scope_restart_sweep. 0x87: main band to the peak from scope_pick_peak_at_x. 0x82-0x86 in PMG: entry 0-4 becomes the main one. No producer of 0x82-0x87 or 0x8C found (key tables fff81de1, fff8080d, fff80809; P-key codes 0xDC-0xE8), and these paths use centre 0x1E where the rest uses 0x3C, so they look like leftovers
+main	fff9d42c	func	scope_restart_sweep		C	Selects the non-main band (the sweeping receiver) and restarts its sweep: scope_start_vfo, band_retune_cur, clears 0x30504/14.6, timer 0x3951A = 0x14 (1 s), marker visible. In PMG also sets or clears bit g_scope_sel_ch of g_scope_pending_mask 0x39746 by that receiver's busy bit 0x30505/15.6. From scope_key_long fff9d3fc and the dial steps fffa3fd5, fffa484d, fffa4a89
+main	fff9d4dc	func	scope_cursor_step		C	Dial while the sweep is stopped on the cursor (0x30505/15.1; dial_mem_step fffa3f60, dial_home_step fffa4823, dial_vfo_step fffa4a61): moves g_scope_sel_ch 0x39745 and g_scope_center 0x39747 by one within 0x3058E/F or 0x3059E/F (beep_0d at the end) and retunes the non-main receiver to that channel through g_aux_rec. The main band record is changed only temporarily and restored
+main	fff9d813	func	scope_toggle	void scope_toggle(void)	C	Key 0xF3 (fff9b3c0, fff9b921; refused there in dual receive, scan or reverse): scope on (flags4.0 of either band) -> scope_leave, else scope_enter. No producer of code 0xF3 found in the key tables, so probably unused; the panel uses scope_key_toggle
+main	fff9d82b	func	scope_enter	uchar scope_enter(void)	C	WX mode on either band (0x39833/43.3): beep_0d, returns 1. Else selects the non-main band, scope_save_band_state, scope_start_mem fff8e3b9 (cursor 0x39747 = 0x3C), band_retune_cur, beep_01, menu_commit_settings, returns 0
+main	fff9d88a	func	scope_save_band_state		C	scope_save_state_a or _b for the selected (sweeping) band; for both bands DUAL RECEIVE 0x39834/44.7 -> 0x39837/47.6 and cleared (not the scan bit, which is bit 2 and is just cleared); SUB BAND flag 0x3984B.3 -> 0x3984C.3 and cleared. From scope_enter fff9d867 and pmg_mode_enter fffa65f6
+main	fff9d8f0	func	scope_save_state_a		C	Band A: PMS/tuned-memory bit 0x39836.4 -> 0x39834.4 and cleared, flags1 0x39833 -> 0x39838 and zeroed, mode 0x39812 -> 0x39813 and set to 0 (VFO). From scope_save_band_state and ui_main_band_apply fffa29bf
+main	fff9d919	func	scope_save_state_b		C	Band B twin of scope_save_state_a: 0x39846.4 -> 0x39844.4, 0x39843 -> 0x39848, mode 0x39822 -> 0x39823, then VFO. From scope_save_band_state and ui_main_band_apply fffa2975
+main	fff9d942	func	scope_leave		C	PMG active (0x3984D.1): beep_0d only. Else selects the non-main band, scope_restore_band_state, scope_exit fff8f506 (clears flags4.0, 0x30505/15.1, 0x3984D.3)
+main	fff9d977	func	scope_restore_band_state		C	Inverse of scope_save_band_state: flags1, mode and flags4.4 of the selected band from the saved copies, SUB BAND flag 0x3984B.3 from 0x3984C.3, vfo_load_band_limits; then for each band with 0x39837/47.6 set, DUAL RECEIVE (flags2.7) is set again and dual_rx_start called. It restarts dual receive, not a scan. From scope_leave and pmg_mode_exit fffa6792
+main	fff9da6d	func	scope_pick_peak_at_x	char scope_pick_peak_at_x(void)	C	Maps g_scope_pick_x 0x39A9A (1-0x13F) to a bin around centre 30 (step 5 px VFO, 10 VFO narrow, 15 memory, 29 memory narrow) and returns the bin of the highest g_scope_rssi_a/b level within +-3/2/1/1 bins (offset table fff808d4), or -1. Only for key 0x87 (fff9d111). 0x39A9A has no writer and the live scope is centred on 0x3C, so this looks like code left from a 320-pixel touch panel (I)
+main	fff9de8c	func	sub_band_set_off		C	SUB BAND = OFF: item 13 (menu_sub_band_change fffb2539) when 0x3984B/4C.3 are clear. Leaves the scope and remembers it in 0x30503.3, sets 0x3984B.3 and 0x3984C.3, retunes the non-main band. Bit set means OFF: menu_scr_sub_band fffb90d6 then shows value 0 of fff84f46, "OFF". The old name ui_menu13_mode_on read the bit the wrong way round
+main	fff9deda	func	sub_band_set_on		C	SUB BAND = ON (menu_sub_band_change fffb2544): clears 0x3984B.3 and 0x3984C.3, then restarts the scope if 0x30503.3 was set by sub_band_set_off, else retunes the non-main band with beep_02. Was ui_menu13_mode_off
+main	fff9e448	func	dual_rx_hold_key_filter	uchar dual_rx_hold_key_filter(void)	C	Short keys while dual receive is held on the Home channel (WK_HOLD 0x30504/14.0; fff9b256, fff9b7b7); returns 1 to block. 0x11/0x12 end the hold by raising 0x393FC.7; 0x18, 0x19, 0xE7, 0x1A, 0x13 pass; 0xE2 changes TX POWER; the rest is blocked. Always raises the band A bit, so for band B up/down is blocked without ending the hold (firmware bug). WK_HOLD is never set by a scan, hence the rename from key_scan_hold_filter
 main	fff9e4bb	func	chsel_cursor_step		C	Moves selector index 0x393E9 up/down (0x3979F.3) in row table 0x39379 (bit6 wrap, bit4 skip); loads kind/code 0x393E5/0x393E6 from ROM fff855f6[(page 0x393E8&0x7F -1)*40+idx]
 main	fff9e56e	func	dest_key_next		C	Key 0x1E in destination-select mode (0x397A4.1): next code from table fff80954[0x3942E]; codes 4/6 need 0x397B6.5
 main	fff9e688	func	dest_dial_step		C	Dial in destination-select: steps 0x3942E via fff80964 (up) / fff80974 (down) tables, or 3<->5 when 0x397B6.5=0
 main	fff9e80c	func	memlist_key_band		C	Key 0x1C in list: in write mode (g_ee_dev_sel.2) exits; else mem_band_step + memlist_open
 main	fff9e851	func	memlist_cursor_step		C	Moves list row 0x393F4 (0..3) or scrolls (memlist_scroll), copies selected entry to g_mem_edit_rec/name 0x302F8/layout 0x3985A
 main	fff9e9a4	func	pmg_mode_toggle		C	Toggles PMG mode band_flags3.7: off -> restores mode 0x39832 (VFO/Home/memory); on -> saves mode, recalls PMG entry via fffa32cc, fffa6566
-main	fff9eb41	func	pmg_exit_inline_recall		I	Clears band_flags4 bits 3/4, saves/restores PMG level arrays (pmg_levels_save/restore), fffa6639
-main	fff9eb75	func	pmg_key_register		C	Long key 0x21: sets 0x397C0.5 (PMG register) and calls pmg_register_current
-main	fff9eb81	func	memw_key_start_next_free		I	Long key 0x15: sets 0x397B1.0 (start at free channel via fff8f92d) and memw_start_or_mem_to_vfo
+main	fff9eb41	func	pmg_exit_pms_range		C	PMG with flags4.4 set (key 0x1A fff9cfea/cffe, PMG key fff9eae2): clears flags4 bits 3 and 4, the pair that pms_load_limits_from_mem fff88740 sets when tuning between PMS limits, reloads the PMG entry with band_to_memory_cur and keeps the level bars (pmg_levels_save/restore); beep_02. Nothing here depends on inline entries, hence the rename from pmg_exit_inline_recall
+main	fff9eb75	func	pmg_key_register		C	Long key 0x21: sets 0x397C0.5 (PMG register) and calls memw_or_pmg_register
+main	fff9eb81	func	memw_key_start_next_free		C	Long key 0x15 (V/M, fff9bd57): sets 0x397B1.0, so memw_or_pmg_register opens the write list at the next free channel (mem_search_next_free) instead of the current one; memw_start_or_mem_to_vfo. In PMG mode that copies the entry to the VFO instead
 main	fff9eb8d	func	memw_key_start		C	Clears 0x397B1.0 and memw_start_or_mem_to_vfo (memory write starting at current channel)
-main	fff9eb99	func	memw_start_or_mem_to_vfo		C	In memory mode with PMG flag band_flags3.7 -> mem_to_vfo; else clears 0x397C0.5 and pmg_register_current (opens write list)
+main	fff9eb99	func	memw_start_or_mem_to_vfo		C	In memory mode with PMG flag band_flags3.7 -> mem_to_vfo; else clears 0x397C0.5 and memw_or_pmg_register (opens write list)
 main	fff9f0b3	func	pmg_find_dup_freq	uchar pmg_find_dup_freq(void)	C	Returns 1 if the current record frequency (rec+2..4) already exists among used PMG entries (ee_read_mem_freq_cur per entry)
 main	fff9f144	func	pmg_alloc_slot	uchar pmg_alloc_slot(void)	C	Returns first free PMG slot 0-4; if all used shifts list up (drops entry 0) and returns 4
-main	fff9f1f9	func	pmg_levels_save		I	Copies per-band level/bar arrays 0x38A63/0x38B57 (A) or 0x389E9/0x38ADD (B) range [0x3059E..F]/[0x3058E..F] into temp 0x38BD1/0x38BD6
-main	fff9f2bd	func	pmg_levels_remove_cur		I	Removes current PMG index from the temp level arrays (shift down, zero last)
-main	fff9f2ff	func	pmg_levels_restore		I	Copies temp level arrays 0x38BD1/0x38BD6 back to the band arrays
+main	fff9f1f9	func	pmg_levels_save		C	Copies the sweep levels and peaks of the PMG entries to 0x38BD1/0x38BD6 (5 bytes each), rest zeroed: selected band A -> g_scope_rssi_b/peak_b from 0x3059E, band B -> g_scope_rssi_a/peak_a from 0x3058E (the other receiver sweeps)
+main	fff9f2bd	func	pmg_levels_remove_cur		C	Deletes element pmg_idx (0x39820/0x39830) from the saved levels 0x38BD1 and peaks 0x38BD6: shifts the rest down, zeroes element 4. From pmg_delete_entry fff9eff8
+main	fff9f2ff	func	pmg_levels_restore		C	Copies the saved PMG levels and peaks back to the sweep arrays. For selected band B the count comes from 0x3058E/F but the start index from 0x3059E (fff9f366, fff9f37c), while pmg_levels_save uses 0x3058E: a firmware bug, the bars land at the wrong place when the two differ
 main	fff9f64f	func	memlist_act_write		C	List action Write: confirms pending (0x397B2.6 / 0x397A4.6) -> mem_write_from_current, else memlist_write_confirm
 main	fff9f670	func	memlist_write_confirm		C	Empty target -> mem_write_from_current directly; used target -> first press shows overwrite prompt (msg 0x5D or 0x3955E=0x1F/0x0F), sets confirm flag
-main	fff9f7e4	func	memlist_long_write_edit		I	Long Enter in action menu (state 2, action 1): sets 0x397CD.3 so the write continues into the edit page (fffa0139)
-main	fff9f800	func	memlist_long_write		C	Long key 0x15 in list state 1 (not WX): action 1 and memlist_act_write
+main	fff9f7e4	func	memlist_long_write_edit		C	Long key 0x1F (memlist_key_long fff9f93f; ENTER is 0x1E) in the action menu (state 2) with action 1 = write: sets 0x397CD.3 and calls memlist_write_confirm; mem_write_from_current then opens the name editor (medit_name_begin, fff9f7da) instead of storing. The normal write clears the bit (fff9f669)
+main	fff9f800	func	memlist_long_write		C	Long key 0x15 in list state 1 (not WX): action 1 and memlist_act_write. Tests neither write mode (0x397A0.2) nor a scan on the other band, so it also works in the recall list (open_OL.md)
 main	fff9f84d	func	memlist_wx_pick		C	WX list: loads WX name/layout from g_ee_wx_names and alert bit (0x3981E/F) into g_memop_*; state 4 (paste)
 main	fff9f91f	func	memlist_key_long		C	Long keys in memory list: 0x1E medit_key_enter_long, 0x1C mem_toggle_mgrp, 0x1F memlist_long_write_edit, 0x15 memlist_long_write, digits medit_commit_freq_sel
 main	fff9fa9d	func	memlist_key_select		C	Keys 0x30/0x32: non-write list -> recall selected (memlist_recall_selected) for the matching band; write list -> memlist_open_actions
@@ -86,7 +86,7 @@ main	fff9fd25	func	medit_chsel_enter		C	Applies selector item in edit page by ki
 main	fff9fd81	func	medit_key_digit		C	Digit keys: list write mode -> memlist_jump_hundreds; edit state 3 freq field -> store digit, auto-finish at 6 digits
 main	fff9fe2d	func	medit_digits_done		C	Stops DTMF echo if active (snd_beep_stop/fffaf04e) and medit_commit
 main	fff9fe52	func	medit_chsel_apply	void medit_chsel_apply(char code)	C	Name edit: stores 2-byte char (code with case shift 0x397BC.7) at cursor, recomputes length; freq edit: '@' backspace, digit -> medit_freq_put_digit
-main	fff9ffb5	func	medit_freq_put_digit		I	Stores selector code (case-shifted) as one byte at 0x386ED[g_entry_len] and advances
+main	fff9ffb5	func	medit_freq_put_digit		C	RX/TX frequency edit: stores the selector code g_chsel_code as one byte at g_entry_buf 0x386ED[g_entry_len] and advances, beep_01. Letters get the case shift of 0x397BC.7 as in the name editor. From medit_chsel_apply fff9fe98
 main	fffa0032	func	chsel_toggle_case		C	If page is 0x84 toggles case flag 0x397BC.7, else chsel_page_84
 main	fffa0074	func	chsel_page_84		C	Selector page 0x84 (alphabet), index 1, code 10
 main	fffa0091	func	chsel_select_page_82		C	chsel_page_82 unless already on it
@@ -95,7 +95,7 @@ main	fffa00bf	func	chsel_select_page_83		C	chsel_page_83 unless already on it
 main	fffa00d0	func	chsel_page_83		C	Selector page 0x83, index 1, code 0x54
 main	fffa00ed	func	medit_toggle_name_display		C	Key 0x4F in paste state (4, item 2) with a name layout: toggles g_memop_rec[0xB].7 (show name)
 main	fffa0139	func	medit_name_begin		C	Name edit page: decodes g_memop_name/layout (fffa9068) into 2-byte entry buffer 0x386ED, state 3, page 0x84
-main	fffa038f	func	medit_toggle_skip		I	Toggles g_memop_rec[0].5 (skip flag I) unless the other band scans this channel or index invalid
+main	fffa038f	func	medit_toggle_skip		C	Edit item 3: toggles CHAN_SCAN_SKIP (bit 5) of the edit record g_memop_rec 0x38965; beep_01 when set. WX list: refused while the other band scans with the WX check on (flags2 bits 2 and 5). Memory list: refused only when the other band is in memory mode and scans, or the index is Home (0xFFFF) or above 998
 main	fffa066e	func	memlist_dial_up		C	Key 0x11: beep, direction up, memlist_dial_step
 main	fffa067e	func	memlist_dial_down		C	Key 0x12: beep, direction down, memlist_dial_step
 main	fffa068e	func	memlist_dial_step		C	Non-write list -> memlist_cursor_step; state 1 -> memlist_step_10; else memlist_dial_by_state
@@ -128,30 +128,30 @@ main	fffa13a2	func	medit_cursor_move		C	Moves name cursor g_entry_len within the
 main	fffa142c	func	medit_backspace		C	Name: deletes char at cursor (shifts 2-byte buffer); freq: blanks digits from cursor (0xCA), resets selector when empty
 main	fffa1531	func	medit_name_calc_len		C	Counts display width of 2-byte name buffer 0x386ED (wide chars = 2) into 0x39430
 main	fffa1574	func	medit_name_trim		C	If width 0x39430 > 16 drops the last char
-main	fffa15d9	func	memlist_set_band_channel		I	After store/paste outside memory mode: if g_memop_index used, sets g_mem_ch_a/b and group 0x39839/0x39849, clears scan-limit bit if not group; dirty flag
+main	fffa15d9	func	memlist_set_band_channel		C	After a channel store (mem_write_from_current fff9f7b1, memlist_paste fff9f998): if the band is not in memory mode and the channel is used, makes it the band's memory channel 0x39814/24, sets the memory band filter 0x39839/49, and leaves M-GRP mode (flags3.5) if the channel is not a member; state dirty
 main	fffa1738	func	memw_init_edit_from_current		C	Copies current band record into g_mem_edit_rec (masks flags), name 0x302F8 = 0xFF.., layout 0x3985A=0xFFFF
 main	fffa189d	func	ui_evt_poll		C	Main-loop UI event poll (main_loop, sys_init_and_run): dispatches key events 0x393FB (.7 reload bands, .6 fffa20b3, .5/.4 short key, .3/.2 long key, .1 fffa246c, else fffa2488); 0 -> evt_band_dispatch
-main	fffa18f6	func	evt_band_dispatch		C	Band events 0x393FC: .7/.6 scan resume A/B, .5/.4 scan end A/B, .3/.2 signal A/B, .1/.0 dial (evt_dial_dispatch); 0 -> evt_pmg_dispatch
-main	fffa1946	func	evt_pmg_dispatch		I	PMG/scope events 0x393FD bits 7..0 -> fffa2442, evt_pmg_sweep_a/b, evt_pmg_refresh_a/b, evt_pmg_select_b/a
+main	fffa18f6	func	evt_band_dispatch		C	Band events 0x393FC, highest bit first: .7/.6 dual_rx_resume_a/b, .5/.4 evt_dual_rx_home_busy_a/b, .3/.2 evt_dual_rx_check_a/b (all dual receive, not scan), .1/.0 dial and scan step (evt_dial_dispatch); 0 -> evt_pmg_dispatch
+main	fffa1946	func	evt_pmg_dispatch		C	PMG events 0x393FD, highest bit first: .7 dial_evt_393fd_handler (no setter found), .6/.5 evt_pmg_sweep_a/b, .3/.2 evt_pmg_refresh_a/b, .1/.0 evt_pmg_select_b/a. Bit 5 does not return, so a lower event can run in the same pass. Runs when 0x393FC is 0
 main	fffa1996	func	evt_dial_dispatch		C	Dial event for band (0x393FC.1 A / .0 B): scope -> fffa500f; menu -> idx 4; else ROM table fff85b38[mode] (VFO/MEM/HOME/WX/menu dial handlers fffa4de4..fffa510c)
-main	fffa1abd	func	evt_pmg_sweep_a		I	0x393FD.6: band A context, PMG view (0x3984D.1) and no menu -> fffa524c (PMG sweep step, timer from g_settings_blk[0x59])
-main	fffa1ae5	func	evt_pmg_sweep_b		I	0x393FD.5: band B variant of evt_pmg_sweep_a
-main	fffa1b07	func	evt_pmg_refresh_a		I	0x393FD.3: PMG view and 0x30505.1 -> fffa5511 (restart sweep on other band)
-main	fffa1b33	func	evt_pmg_refresh_b		I	0x393FD.2: band B variant (0x30515.1)
-main	fffa1b59	func	evt_pmg_select_b		I	0x393FD.1: with 0x3984D.2 -> fffa5563 (tune to PMG entry under cursor 0x39745)
-main	fffa1b85	func	evt_pmg_select_a		I	0x393FD.0: band A variant of evt_pmg_select_b
-main	fffa1bb7	func	evt_signal_a		I	0x393FC.3: band A, not scope, not busy -> scan_pause_on_signal
-main	fffa1bde	func	evt_signal_b		I	0x393FC.2: band B variant of evt_signal_a
-main	fffa1c05	func	scan_pause_on_signal		I	If scanning (0x39834/44.7) and not paused: sets pause bit 0x30503/13.7, retunes via fff8ccb5/fff8d28e, refresh
-main	fffa1d05	func	scan_resume_a		I	0x393FC.7: band A paused scan -> fff8e24b (resume delay from fff807f1[0x3981D]), clears pause, fff88615
-main	fffa1d47	func	scan_resume_b		I	0x393FC.6: band B variant
-main	fffa1d89	func	scan_evt_end_a		I	0x393FC.5: band A scan stop: mode 0x39834.1 set -> scan_end_home_a, else hold flag 0x30504.0
-main	fffa1dfd	func	scan_evt_end_b		I	0x393FC.4: band B variant
-main	fffa1e6b	func	scan_end_return_home		I	Calls scan_end_home_a/b for the current band (from fff8e1a1 scan stop)
-main	fffa1e80	func	scan_end_home_a		I	Band A: clears scan/pause/WX bits and home_select
-main	fffa1e98	func	scan_end_home_b		I	Band B: clears scan/pause/WX bits and home_select
+main	fffa1abd	func	evt_pmg_sweep_a		C	0x393FD.6, raised by band0_task_rx_poll at substate 0x14 (fff8c2aa), where receiver A stops on a PMG entry with a signal: if band B is main, PMG is active and no menu is open -> pmg_monitor_start
+main	fffa1ae5	func	evt_pmg_sweep_b		C	0x393FD.5, raised by band1_task_rx_poll (fff8c8ed): receiver B stopped on a PMG entry with a signal; needs band A main, PMG active, no menu -> pmg_monitor_start
+main	fffa1b07	func	evt_pmg_refresh_a		C	0x393FD.3, raised by rx_a_idle_tick (fff8cd27) when g_pmg_refresh_timer runs out: band B main, PMG active, receiver A stopped on an entry (0x30505.1), no menu -> pmg_monitor_retune, which restarts the sweep
+main	fffa1b33	func	evt_pmg_refresh_b		C	0x393FD.2, raised by rx_b_idle_tick (fff8d2ff): band A main, PMG active, receiver B stopped (0x30515.1), no menu -> pmg_monitor_retune
+main	fffa1b59	func	evt_pmg_select_b		C	0x393FD.1, raised by rx_a_idle_tick (fff8cd86) when g_pmg_select_timer runs out while receiver B holds a busy entry: band A main, PMG AUTO MODE (0x3984D.2), PMG active, 0x30515.1, no menu -> pmg_monitor_next, which makes entry g_scope_sel_ch the main one
+main	fffa1b85	func	evt_pmg_select_a		C	0x393FD.0, raised by rx_b_idle_tick (fff8d35e): band A twin of evt_pmg_select_b (band B main, receiver A stopped, 0x30505.1) -> pmg_monitor_next
+main	fffa1bb7	func	evt_dual_rx_check_a	void evt_dual_rx_check_a(void)	C	0x393FC.3: band A dual receive is due for a look at Home. Raised by band0_task_rx_poll fff8beff and band0_task_rx_busy fff8c965 when flags2.7 is on and the DUAL RX INTERVAL timer 0x30584 is 0, not by a signal. Not in TX (0x304F8.7) or with the sweep on band A (0x39836.0) -> dual_rx_check_home. Was evt_signal_a
+main	fffa1bde	func	evt_dual_rx_check_b	void evt_dual_rx_check_b(void)	C	0x393FC.2 (raised fff8c54e, fff8cf50): band B twin of evt_dual_rx_check_a, tests 0x30508.7 and 0x39846.0. Was evt_signal_b
+main	fffa1c05	func	dual_rx_check_home		C	Dual receive (flags2.7): switches the band to its Home record by setting WK_HOME_REC 0x30503/13.7 and retuning. Skipped during the opening message, with the band's MONITOR latch on, for a non-main band while the scope is on, or for the main band while a menu, direct entry or the memory list is open. fffa1cea writes the 0x30504 copy | 0x80 into 0x30503, so its other bits are overwritten (firmware bug). Was scan_pause_on_signal: it neither needs a scan nor a signal
+main	fffa1d05	func	dual_rx_resume_a	void dual_rx_resume_a(void)	C	0x393FC.7 (raised when the Home hold timer 0x30586 is 0, fff8bedc/cbe1/cc8e; dial fffa2718; key fff9e4ac): unless MONITOR A is on, clears the hold 0x30504.0 and, if on Home (0x30503.7), reloads the interval timer, clears 0x30503.7 and retunes to the working channel. WK_HOME_REC belongs to dual receive only, so this resumes no scan. Was scan_resume_a
+main	fffa1d47	func	dual_rx_resume_b	void dual_rx_resume_b(void)	C	0x393FC.6 (fff8c52b, fff8d1b8, fff8d267, dial fffa271f): band B twin of dual_rx_resume_a, 0x30514.0 and 0x30513.7. Was scan_resume_b
+main	fffa1d89	func	evt_dual_rx_home_busy_a		C	0x393FC.5, raised by band0_task_rx_busy fff8cc64 when a signal is present on Home (0x30503.7) in dual receive; that code also loads the 5 s hold timer. Sets the hold 0x30504.0, so the band stays on Home; with flags2.1 set (no setter found) -> dual_rx_end_home_a. Skipped with MONITOR A on, or if A is main and a menu is open. Was scan_evt_end_a: no scan ends here
+main	fffa1dfd	func	evt_dual_rx_home_busy_b		C	0x393FC.4 (raised fff8d23c): band B twin of evt_dual_rx_home_busy_a, 0x30513.7, 0x30514.0, 0x39844.1 -> dual_rx_end_home_b. Was scan_evt_end_b
+main	fffa1e6b	func	dual_rx_end_home_cur		C	dual_rx_end_home_a or _b for the selected band. Only caller dual_rx_stop fff8e1f7, when dual receive is switched off while held on Home: the band stays there in Home mode. Was scan_end_return_home
+main	fffa1e80	func	dual_rx_end_home_a		C	Band A: clears WK_HOME_REC 0x30503.7, scan 0x39834.2, DUAL RECEIVE 0x39834.7 and WX 0x39833.3, then home_select (mode 2): ends dual receive and stays on Home. From evt_dual_rx_home_busy_a and dual_rx_end_home_cur. Was scan_end_home_a
+main	fffa1e98	func	dual_rx_end_home_b		C	Band B twin of dual_rx_end_home_a: 0x30513.7, 0x39844.2/.7, 0x39843.3, home_select. Was scan_end_home_b
 main	fffa1eb0	func	evt_bands_reload		C	Event 0x393FB.7: optional reset (fffa204c), fff9459b, reloads both bands (main band first)
-main	fffa1efc	func	band_a_reload		C	Band A: WX -> fffa635d; memory -> record/name/layout; leaves scope (band_flags4.0) restoring saved memory; fff89106/fff88615
+main	fffa1efc	func	band_a_reload		C	Band A: WX -> wx_load_channel fffa635d; memory -> record/name/layout; clears WK_HOME_REC; band_validate_and_init and vfo_load_band_limits. If band A ran the sweep (flags4.0), clears that bit and 0x3984D.3, reloads the saved memory (0x39813 = 1) and restarts the scope with scope_start_mem
 main	fffa1fa4	func	band_b_reload		C	Band B variant of band_a_reload
 # globals used mostly by range C
 main	386ed	global	g_entry_buf	byte[84]	C	Direct-entry / memory-edit buffer, 0x54 bytes (ui_entry_buf_clear fills 0..0x53 with 0xCA): digits (0xCA = blank) or 2-byte name chars; shown on LCD. g_entry_name_layout follows at +0x54
@@ -165,15 +165,15 @@ main	393f4	global	g_memlist_row	byte	C	Highlighted row 0-3 in the non-write memo
 main	3942e	global	g_dest_sel	byte	C	Destination code being selected; copied to g_dest_code by dest_code_confirm
 main	3942f	global	g_entry_len	byte	C	Digits entered / cursor position in g_entry_buf
 main	39430	global	g_name_width	byte	C	Display width of the name being edited (max 16)
-main	3973e	global	g_memlist_action_scroll	byte	I	Scroll offset of the action menu (action = 0x3973D + this)
+main	3973e	global	g_memlist_action_scroll	byte	C	Scroll offset 0/1 of the 4-row action menu: action = g_memlist_action 0x3973D + this (memlist_key_dispatch fff9f507). Cleared by memlist_open_actions fff9fba0, stepped by memlist_action_cursor_step fffa0845, shown by disp_build_edit_screen fffa8299
 main	39792	global	g_dent_mem_mode	byte	C	Direct entry: 0 frequency, 1 memory-channel number
-main	397bc	global	g_name_edit_flags	byte	I	bit7 lower/upper case for selector page 0x84, bit3 cursor moved
-main	39813	global	g_saved_mode_a		I	EE 0xC1: band A mode saved on scope entry (restored on exit); also set by band_copy_to_other
-main	39823	global	g_saved_mode_b		I	EE 0xD1: band B mode saved on scope entry
+main	397bc	global	g_name_edit_flags	byte	C	bit7 letter case for the selector: 1 upper, 0 lower (code + 0x1A in medit_chsel_apply fff9ff3c, medit_freq_put_digit; toggled chsel_toggle_case, set medit_name_begin fffa01b6). bit3 set on cursor move and delete (fffa1409, fffa1523), never read; bits 4-6 only cleared
+main	39813	global	g_saved_mode_a		C	EE 0xC1: band A mode while its receiver runs the scope or PMG sweep (written scope_save_state_a fff9d912, restored fff9d991, fffa2995). band_copy_to_other writes it instead of the live mode in that state (fff9e1e7, fff9e282, fff9e09b); band_a_reload sets 0 if no memory is left
+main	39823	global	g_saved_mode_b		C	EE 0xD1: band B mode while its receiver runs the scope or PMG sweep (written fff9d93b, restored fff9d99f, fffa29e0); also set by band_copy_to_other and band_b_reload, like g_saved_mode_a
 main	39832	global	g_pmg_prev_mode_a		C	EE 0xE0: band A mode before PMG mode (restored by pmg_mode_toggle/pmg_delete_entry)
 main	39842	global	g_pmg_prev_mode_b		C	EE 0xF0: band B mode before PMG mode
-main	39838	global	g_saved_flags1_a		I	EE 0xE6: band A band_flags1 saved on scope entry
-main	39848	global	g_saved_flags1_b		I	EE 0xF6: band B flags1 saved on scope entry
-main	39910	global	g_scope_ch_tbl_a	word[72]	I	Memory channel per scope position, band A (memory-mode scope)
-main	39880	global	g_scope_ch_tbl_b	word[72]	I	Memory channel per scope position, band B
+main	39838	global	g_saved_flags1_a		C	EE 0xE6: band A flags1 (0x39833) saved and zeroed when its receiver starts the sweep (scope_save_state_a); restored by scope_restore_band_state and ui_main_band_apply. No other access
+main	39848	global	g_saved_flags1_b		C	EE 0xF6: band B flags1 (0x39843) saved by scope_save_state_b; restored by scope_restore_band_state and ui_main_band_apply. No other access
+main	39910	global	g_scope_ch_tbl_a	word[72]	C	Channel per sweep position when band A is main (receiver B sweeps): memory channel, or PMG entry index in PMG. Centre [0x3C], filled +-11 (narrow +-6) by scope_setup_mem_range fff8ebfd-fff8ed6c, so indexes 49-71 of 72. The next object is g_ee_wx_names 0x399A0
+main	39880	global	g_scope_ch_tbl_b	word[72]	C	Same as g_scope_ch_tbl_a when band B is main (receiver A sweeps), filled at fff8edc2-fff8ef31; 72 words up to g_scope_ch_tbl_a 0x39910
 main	38986	global	g_medit_bcd_freq		C	BCD frequency being parsed by medit_parse_rx/tx_freq (38985 = band class)

@@ -17,11 +17,11 @@ this range were already named.
 | fff8af36–fff8b076 | IF/baseband chip via fff9a8b3 | `ifc_init_regs`, `ifc_set_reg34_*`, `ifc_apply_reg1a_cal` | EE block2[0x2F] → ROM fff806ba |
 | fff8b077–fff8bc51 | RF path / filter lines, BPF DAC, commit+schedule | `rf_path_select` (ROM table **fff85aa0**: [0..4] RX by VFO band, [5..9] TX), `rf_out_lines_a/b`, `rf_set_bpf_tune_dac`, `rf_commit_tune_sched_rx` | 0x3808a–0x38090 line words, 0x38082–85 DAC cache |
 | fff8bc52–fff8d822 | Per-band scheduler tasks (tables fff858fc A / fff85914 B) | state 0 `band*_task_rx_busy`, 1 `band*_task_rx_poll`, 2 `band*_task_standby`, 3 `band*_task_tx`, 4 `band*_task_tx_end`, 5 idle | substate at RAM 0x404 (A) / 0x408 (B), set by `sched_set_band*_substate` |
-| fff8d8c2–fff8e1a0 | Tone squelch decode, bell, TX power/modulation | `tone_decoder_start` (enables IRQ5/IRQ13 edge ISRs), `tone_*_decode_check`, `tx_set_power_level` (EE block2[0x12/0x13]), `tx_set_mod_level` (EE block2[10..]) | 0x39793/0x39794 |
-| fff8e1a1–fff8e3b8 | Scan helpers / special-mode stop | `scan_key_start`, `scan_load_resume_a/b`, `band_stop_special_*` | 0x3981b/0x3981d, ROM fff807f1 |
+| fff8d8c2–fff8e1a0 | Tone squelch decode, bell, TX power/modulation | `tone_decoder_start` (enables IRQ5/IRQ13 edge ISRs), `tone_*_pager_check`, `tx_set_deviation` (EE block2[0x12/0x13]), `tx_set_power_drive` (EE block2[10..]) | 0x39793/0x39794 |
+| fff8e1a1–fff8e3b8 | Dual receive and scan helpers | `dual_rx_start/stop`, `scan_key_start`, `scan_load_resume_a/b`, `scan_flag_stop_*` | 0x3981b/0x3981d, ROM fff807f1 |
 | fff8e3b9–fff8f532 | **Band scope** (string "BAND SCOPE" fff82c68) | `scope_setup`, `scope_setup_vfo_range`, `scope_setup_mem_range`, `scope_shift_*`, `scope_clear_buffers` | RSSI 0x389e9/0x38a63, peaks 0x38add/0x38b57 (121 B each), centre 60 |
 | fff8f716–fff8fb9f | WX skip bitmap, memory search, offset BCD | `wx_ch_is_skipped`, `mem_recall_validate_cur`, `mem_search_*`, `mem_offset_to/from_bcd` | 0x3981E/F, g_mem_used_cache |
-| fff8fba0–fff8fd6c | Speaker/audio routing (PE3/PE4), band-task substate setters | `audio_spk_*`, `audio_cfg_speaker_mode` | 0x397a3, 0x397f8 |
+| fff8fba0–fff8fd6c | Data band busy line and receiver select (PE3/PE4), band-task substate setters | `data_busy_*`, `data_rx_select`, `data_band_cfg_flags` | 0x397a3, 0x397f8 |
 
 ## Band-state struct (per band, 16 bytes, A at 0x304f8, B at 0x30508)
 | Off | Meaning | Evidence |
@@ -50,11 +50,11 @@ TI LMX2571. **INFERRED**.
 - `vfo_save_record_cur` writes the VFO record when a band is changed. With 0x39834.2 set it also sets a per-band bit
   in 0x30572 first.
 - The RF calibration bytes that get backed up with EE block2 (`g_ee_block2` = A0:0x400–0x45F) are used here.
-  [0]/[3]/[5]/[8] are BPF tune offsets, [0x12]/[0x13] TX power VHF/UHF, [10..] modulation level, [0x2F] IF chip
+  [0]/[3]/[5]/[8] are BPF tune offsets, [0x12]/[0x13] TX deviation VHF/UHF, [10..] TX power drive, [0x2F] IF chip
   reg 0x1A index, [0x30]/[0x31] gain. Restoring a backup from another radio would therefore carry over its RF
   alignment. **INFERRED** from usage.
-- The settings bytes used here are `g_settings_blk` 0x0E+band (bell), 0x44 (scope hold), 0x52/0x53 (tone
-  indices), 0x59 (scope timer), and the EE 0xC9/0xCB/0xD9/0xDB scan-resume fields (0x3981b/d, 0x3982b/d).
+- The settings bytes used here are `g_settings_blk` 0x0E+band (bell), 0x44 (PMG hold), 0x52/0x53 (pager code
+  indices), 0x59 (PMG timer), and the EE 0xC9/0xCB/0xD9/0xDB scan-resume fields (0x3981b/d, 0x3982b/d).
 - I did not name 0x304f8, 0x30506, 0x3058e/f, 0x389e9 or 0x38a63 because they are heavily used outside this range.
   0x404/0x408 (band-task substates) are below the 0x30000 global window.
 
@@ -81,11 +81,11 @@ compares the low nibble, then byte 1, then byte 2, and only then the whole byte 
 |---|---|---|
 | `vfo_load_band_limits` fff88615 | region byte (`g_state_block` 0x397F2 = EE 0xA0) bit 4 = 0: `(region & 0xF)·3`, + 0x30 when VFO band = 3 (UHF). Bit 4 = 1: `vfo_band·3 + 0x60` | Entries [0..15] = VHF TX window, [16..31] = UHF TX window, both by region low nibble. [32..36] = RX band edges by VFO band. **C** (code) |
 | `medit_parse_rx_freq` fffa0f08 | `band_class·3 + 0x60` | Memory-entry frequency check against the RX band edges [32..36]. **C** |
-| `vfo_freq_out_of_range` fff88517 (via `tx_freq_out_of_band` fff884ba, only for VFO bands 1 and 3) | `in_R1` (the decompiler loses this register argument) | TX/range check straight against the ROM tables. Offset not yet traced. **I** |
+| `vfo_freq_out_of_range` fff88517 (via `tx_freq_out_of_band` fff884ba, only for VFO bands 1 and 3) | byte offset in R1: `(region & 0xF)·3`, + 0x30 for UHF, from `tx_freq_out_of_band`; from `vfo_freq_invalid_cur` (fff88443) the same when region bit 4 = 0, or `vfo_band·3 + 0x60` when it is 1 | Range check straight against the ROM tables, edges included. **C** (`open_OH.md`) |
 
 `dest_code_to_region` (fff99298) builds the region byte from ROM `fff808c4` = `30 31 … 3A 0B 3C … 3F`. So bit 4 is set
 for every destination code except 11. With bit 4 set, the VFO dial limits are the RX band edges rather than the TX
-windows. **C** (table). What this means for TX inhibit depends on the `vfo_freq_out_of_range` offset. **I**
+windows. **C** (table). Bit 4 does not affect TX inhibit: `tx_freq_out_of_band` always uses the TX windows. **C** (`open_OH.md`)
 
 ### Entries [0]–[31]: TX windows by region
 

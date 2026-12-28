@@ -5,10 +5,10 @@ sub	ffe8f102	func	rt_dcmp_ngt		C	CC-RX soft-float double compare: returns !(R1:R
 sub	ffe8f17a	func	rt_itod		C	signed int (R1) -> double returned in R1(lo):R2(hi); ABS + normalise, exponent bias 0x41E (1023+31), sign from bit31
 sub	ffe8f1c0	func	rt_dtoi		C	double R1(lo):R2(hi) -> signed int R1, truncating toward zero; |x|<1 -> 0, overflow saturates to 0x7FFFFFFF/0x80000000
 sub	ffe8f210	func	rt_dmul		C	double multiply: R1:R2 * R3:R4 -> R1:R2 (EMULU 53x53-bit mantissa product, round-to-nearest-even, Inf/NaN 0x7FF80000, denormal normalisation, underflow path)
-sub	ffe8f39e	func	rt_localeconv		I	returns pointer to the C-library locale struct at RAM 0x5BBB8 (initialised D section); caller ffe8e74f (printf %f/%g formatter) reads *(ret+0x2C)[0] as the decimal-point char -> Dinkumware localeconv()/_Getlconv-like
-sub	ffe8f3c1	func	rt_dscale	short rt_dscale(ushort *px, int lexp)	I	Dinkumware _Dscale: scale double *px by 2^lexp in place (ldexp core); returns 0=zero,1=Inf,2=NaN,-1=finite; loads +Inf from 0x5BC80 on overflow; denormal result shifting with round-half-even. Reached via thunk ffe8eb9a
-sub	ffe8f550	func	rt_dunscale	short rt_dunscale(short *pex, ushort *px)	I	Dinkumware _Dunscale (frexp core): stores binary exponent in *pex and rewrites *px with exponent 0x3FE (mantissa in [0.5,1)); returns 0/1/2 for zero/Inf/NaN, -1 finite; calls rt_dnorm for denormals. Reached via thunk ffe8eb9e
-sub	ffe8f5bb	func	rt_dnorm	short rt_dnorm(ushort *ps)	I	Dinkumware _Dnorm: normalises a denormal double held as 4 LE ushorts, returns exponent adjustment (1 if zero); helper of rt_dscale/rt_dunscale
+sub	ffe8f39e	func	rt_localeconv		C	returns &g_rt_lconv (0x5BBB8), the C library struct lconv; caller rt_genld (ffe8e75e) reads the decimal-point character through +0x2C
+sub	ffe8f3c1	func	rt_dscale	short rt_dscale(ushort *px, int lexp)	C	scales double *px by 2^lexp in place (ldexp core, Dinkumware _Dscale): returns 0 zero, 1 Inf, 2 NaN, -1 finite; overflow stores +/-Inf from 0x5BC80; denormal results are shifted with round-half-even (ffe8f4f2-ffe8f504). Reached through ffe8eb9a from rt_ldtob
+sub	ffe8f550	func	rt_dunscale	short rt_dunscale(short *pex, ushort *px)	C	frexp core (Dinkumware _Dunscale): *pex = binary exponent, *px rewritten with exponent field 0x3FE (value in [0.5,1)); returns 0 zero, 1 Inf, 2 NaN, -1 finite; rt_dnorm for denormals. Reached through ffe8eb9e from rt_ldtob
+sub	ffe8f5bb	func	rt_dnorm	short rt_dnorm(ushort *ps)	C	normalises a denormal double held as 4 little-endian ushorts and returns the exponent adjustment, 1 if the value is zero (Dinkumware _Dnorm); called only by rt_dscale (ffe8f3fd) and rt_dunscale (ffe8f591)
 sub	ffe8f67b	func	isr_brk_wait		C	INTB vector 0 (BRK/unconditional trap): WAIT; RTE. reset_entry executes BRK after main returns -> CPU sleeps (CC-RX vecttbl Excep_BRK{wait();})
 sub	ffe8f66f	func	exc_privileged_insn		C	EXTB exception vector 20 (privileged instruction): bare RTE stub
 sub	ffe8f671	func	exc_access		C	EXTB exception vector 21 (access exception, MPU): bare RTE stub
@@ -16,8 +16,8 @@ sub	ffe8f673	func	exc_undefined_insn		C	EXTB exception vector 23 (undefined inst
 sub	ffe8f675	func	exc_fpu		C	EXTB exception vector 25 (floating-point exception): bare RTE stub
 sub	ffe8f677	func	exc_nmi		C	EXTB exception vector 30 (NMI): bare RTE stub
 sub	ffe8f679	func	exc_dummy		C	EXTB default handler for all reserved exception slots 0-19,22,24,26-29: bare RTE stub
-sub	ffe8eb9a	func	rt_dscale_thunk		I	BRA.A to rt_dscale (_Dscale); ldexp-style entry
-sub	ffe8eb9e	func	rt_dunscale_thunk		I	BRA.A to rt_dunscale (_Dunscale); frexp-style entry
+sub	ffe8eb9a	func	rt_dscale_thunk		C	single BRA.A to rt_dscale; caller rt_ldtob (ffe8e1f1)
+sub	ffe8eb9e	func	rt_dunscale_thunk		C	single BRA.A to rt_dunscale; caller rt_ldtob (ffe8e0e7)
 sub	ffe8f67f	func	isr_unused_v016		C	INTB vector 16 default handler: bare RTE (no peripheral access; sole user of this slot)
 sub	ffe8f681	func	isr_unused_v018		C	INTB vector 18 default handler: bare RTE (no peripheral access; sole user of this slot)
 sub	ffe8f683	func	isr_unused_v021		C	INTB vector 21 default handler: bare RTE (no peripheral access; sole user of this slot)
@@ -217,7 +217,6 @@ sub	ffe661a1	func	isr_unused_v129		C	INTB vector 129 (selectable PERIB slot, SLI
 #dup-resolved sub	ffe660f9	func	isr_irq15_encoder		I	INTB vector 79 = IRQ15: quadrature decode PIDR6/PIDR7 pins; counter 0xE3B8 (phase 0x9231, shared 0x9236) - rotary encoder
 sub	ffe6124b	func	isr_tpu4_tgia4_tick		C	INTB vector 128 (SLIBXR128=0x21, TPU4 set up by ffe611d8: TCR4=0x22 PCLK/16, TGRA4=3000 -> 1 kHz): ++g 0x5A2C0 (1 ms tick), clears TPU4_TSR.TGFA || also: isr_tpu1_tgia (sub_rS1.tsv): vector 128: [0x5A2C0]++ (SD timeout tick), clears TPU1 TSR TGFA
 # peripheral registers (RX64M/RX71M map; I = offset not fully confirmed)
-sub	80000	global	SYSTEM_MDMONR	word	I	Renesas RX64M/RX71M-family register SYSTEM.MDMONR (0x80000)
 sub	80006	global	SYSTEM_SYSCR0	word	C	Renesas RX64M/RX71M-family register SYSTEM.SYSCR0 (0x80006)
 sub	80008	global	SYSTEM_SYSCR1	word	C	Renesas RX64M/RX71M-family register SYSTEM.SYSCR1 (0x80008)
 sub	8000c	global	SYSTEM_SBYCR	word	C	Renesas RX64M/RX71M-family register SYSTEM.SBYCR (0x8000C)
@@ -238,8 +237,8 @@ sub	800a0	global	SYSTEM_OPCCR	byte	C	Renesas RX64M/RX71M-family register SYSTEM.
 sub	800a2	global	SYSTEM_MOSCWTCR	byte	C	Renesas RX64M/RX71M-family register SYSTEM.MOSCWTCR (0x800A2)
 sub	800c2	global	SYSTEM_SWRR	word	C	Renesas RX64M/RX71M-family register SYSTEM.SWRR (0x800C2)
 sub	803fe	global	SYSTEM_PRCR	word	C	Renesas RX64M/RX71M-family register SYSTEM.PRCR (0x803FE)
-sub	81304	global	BSC_BEREN	byte	I	Renesas RX64M/RX71M-family register BSC.BEREN (0x81304)
-sub	81310	global	BSC_BUSPRI	word	I	Renesas RX64M/RX71M-family register BSC.BUSPRI (0x81310)
+sub	81304	global	BSC_BEREN	byte	C	Renesas RX64M/RX71M-family register BSC.BEREN (0x81304); bus error monitoring; sys_extbus_init writes byte 0 (ffe43c52) after the chip-select set-up
+sub	81310	global	BSC_BUSPRI	word	C	Renesas RX64M/RX71M-family register BSC.BUSPRI (0x81310); bus priority control; sys_extbus_init writes word 0 (ffe43c5a)
 sub	83012	global	BSC_CS1MOD	word	C	Renesas RX64M/RX71M-family register BSC.CS1MOD (0x83012)
 sub	83014	global	BSC_CS1WCR1	dword	C	Renesas RX64M/RX71M-family register BSC.CS1WCR1 (0x83014)
 sub	83018	global	BSC_CS1WCR2	dword	C	Renesas RX64M/RX71M-family register BSC.CS1WCR2 (0x83018)
@@ -249,7 +248,7 @@ sub	83068	global	BSC_CS6WCR2	dword	C	Renesas RX64M/RX71M-family register BSC.CS6
 sub	83802	global	BSC_CS0CR	word	C	Renesas RX64M/RX71M-family register BSC.CS0CR (0x83802)
 sub	83812	global	BSC_CS1CR	word	C	Renesas RX64M/RX71M-family register BSC.CS1CR (0x83812)
 sub	83862	global	BSC_CS6CR	word	C	Renesas RX64M/RX71M-family register BSC.CS6CR (0x83862)
-sub	83880	global	BSC_CSRECEN	word	I	Renesas RX64M/RX71M-family register BSC.CSRECEN (0x83880)
+sub	83880	global	BSC_CSRECEN	word	C	Renesas RX64M/RX71M-family register BSC.CSRECEN (0x83880); CS recovery cycle insertion; sys_extbus_init writes word 0 (ffe43c48) right after CS0CR/CS1CR/CS6CR
 sub	8703c	global	ICU_IR060	byte	C	Renesas RX64M/RX71M-family register ICU.IR060 (0x8703C)
 sub	8703d	global	ICU_IR061	byte	C	Renesas RX64M/RX71M-family register ICU.IR061 (0x8703D)
 sub	8703e	global	ICU_IR062	byte	C	Renesas RX64M/RX71M-family register ICU.IR062 (0x8703E)
@@ -384,16 +383,16 @@ sub	89028	global	S12AD_ADDR4	word	C	Renesas RX64M/RX71M-family register S12AD.AD
 sub	8902a	global	S12AD_ADDR5	word	C	Renesas RX64M/RX71M-family register S12AD.ADDR5 (0x8902A)
 sub	8902c	global	S12AD_ADDR6	word	C	Renesas RX64M/RX71M-family register S12AD.ADDR6 (0x8902C)
 sub	8902e	global	S12AD_ADDR7	word	C	Renesas RX64M/RX71M-family register S12AD.ADDR7 (0x8902E)
-sub	89060	global	S12AD_ADSSTR0	byte	I	Renesas RX64M/RX71M-family register S12AD.ADSSTR0 (0x89060)
+sub	89060	global	S12AD_ADSSTR0	byte	C	Renesas RX64M/RX71M-family register S12AD.ADSSTR0 (0x89060); sampling time of AN000; adc_init writes 0xB0 (ffe6e2b0) and the same value to 0x73-0x79 (ADSSTR1-7) for the 8 channels enabled with ADANSA0 = 0xFF
 sub	89100	global	S12AD1_ADCSR	word	C	Renesas RX64M/RX71M-family register S12AD1.ADCSR (0x89100)
 sub	89106	global	S12AD1_ADANSA1	word	C	Renesas RX64M/RX71M-family register S12AD1.ADANSA1 (0x89106)
 sub	8910a	global	S12AD1_ADADS1	word	C	Renesas RX64M/RX71M-family register S12AD1.ADADS1 (0x8910A)
 sub	8910c	global	S12AD1_ADADC	byte	C	Renesas RX64M/RX71M-family register S12AD1.ADADC (0x8910C)
 sub	8910e	global	S12AD1_ADCER	word	C	Renesas RX64M/RX71M-family register S12AD1.ADCER (0x8910E)
 sub	89110	global	S12AD1_ADSTRGR	word	C	Renesas RX64M/RX71M-family register S12AD1.ADSTRGR (0x89110)
-sub	89144	global	S12AD1_ADDR18	word	I	Renesas RX64M/RX71M-family register S12AD1.ADDR18 (0x89144)
-sub	89146	global	S12AD1_ADDR19	word	I	Renesas RX64M/RX71M-family register S12AD1.ADDR19 (0x89146)
-sub	89148	global	S12AD1_ADDR20	word	I	Renesas RX64M/RX71M-family register S12AD1.ADDR20 (0x89148)
+sub	89144	global	S12AD1_ADDR18	word	C	Renesas RX64M/RX71M-family register S12AD1.ADDR18 (0x89144); result of AN118 (0x89120 + 2*18); read by in_adc_read_all (ffe657a0); ADANSA1 = 0x1C enables channels 18-20
+sub	89146	global	S12AD1_ADDR19	word	C	Renesas RX64M/RX71M-family register S12AD1.ADDR19 (0x89146); result of AN119; read by in_adc_read_all (ffe657af); ADANSA1 = 0x1C enables channels 18-20
+sub	89148	global	S12AD1_ADDR20	word	C	Renesas RX64M/RX71M-family register S12AD1.ADDR20 (0x89148); result of AN120; read by in_adc_read_all (ffe657be); ADANSA1 = 0x1C enables channels 18-20
 sub	8a020	global	SCI1_SMR	byte	C	Renesas RX64M/RX71M-family register SCI1.SMR (0x8A020)
 sub	8a021	global	SCI1_BRR	byte	C	Renesas RX64M/RX71M-family register SCI1.BRR (0x8A021)
 sub	8a022	global	SCI1_SCR	byte	C	Renesas RX64M/RX71M-family register SCI1.SCR (0x8A022)
@@ -465,7 +464,7 @@ sub	8c067	global	PORT7_PMR	byte	C	Renesas RX64M/RX71M-family register PORT7.PMR 
 sub	8c068	global	PORT8_PMR	byte	C	Renesas RX64M/RX71M-family register PORT8.PMR (0x8C068)
 sub	8c06c	global	PORTC_PMR	byte	C	Renesas RX64M/RX71M-family register PORTC.PMR (0x8C06C)
 sub	8c0c0	global	PORT0_PCR	byte	C	Renesas RX64M/RX71M-family register PORT0.PCR (0x8C0C0)
-sub	8c0ec	global	PORTC_DSCR	byte	I	Renesas RX64M/RX71M-family register PORTC.DSCR (0x8C0EC)
+sub	8c0ec	global	PORTC_DSCR	byte	C	Renesas RX64M/RX71M-family register PORTC.DSCR (0x8C0EC); drive capacity (block 0x8C0E0 + port); sdhi_pin_init sets bits 2-4 (ffe64e05-ffe64e15) for the SDHI pins PC2-PC4
 sub	8c100	global	MPC_PFCSE	byte	C	Renesas RX64M/RX71M-family register MPC.PFCSE (0x8C100)
 sub	8c102	global	MPC_PFCSS0	byte	C	Renesas RX64M/RX71M-family register MPC.PFCSS0 (0x8C102)
 sub	8c103	global	MPC_PFCSS1	byte	C	Renesas RX64M/RX71M-family register MPC.PFCSS1 (0x8C103)
@@ -548,7 +547,7 @@ sub	a0068	global	USB0_PIPECFG	word	C	Renesas RX64M/RX71M-family register USB0.PI
 sub	a006c	global	USB0_PIPEMAXP	word	C	Renesas RX64M/RX71M-family register USB0.PIPEMAXP (0xA006C)
 sub	a0070	global	USB0_PIPE1CTR	word	C	Renesas RX64M/RX71M-family register USB0.PIPE1CTR (0xA0070)
 sub	a007a	global	USB0_PIPE6CTR	word	C	Renesas RX64M/RX71M-family register USB0.PIPE6CTR (0xA007A)
-sub	a00f0	global	USB0_PHYSLEW	dword	I	Renesas RX64M/RX71M-family register USB0.PHYSLEW (0xA00F0)
+sub	a00f0	global	USB0_PHYSLEW	dword	C	Renesas RX64M/RX71M-family register USB0.PHYSLEW (0xA00F0); PHY driver slew rate; usb_init writes dword 5 (ffe70eab)
 sub	c1280	global	MTU_TSTRA	byte	C	Renesas RX64M/RX71M-family register MTU.TSTRA (0xC1280)
 sub	c1284	global	MTU_TRWERA	byte	C	Renesas RX64M/RX71M-family register MTU.TRWERA (0xC1284)
 sub	c1a00	global	MTU6_TCR	byte	C	Renesas RX64M/RX71M-family register MTU6.TCR (0xC1A00)
@@ -564,11 +563,11 @@ sub	c1a80	global	MTU_TSTRB	byte	C	Renesas RX64M/RX71M-family register MTU.TSTRB 
 sub	c1a81	global	MTU_TSYRB	byte	C	Renesas RX64M/RX71M-family register MTU.TSYRB (0xC1A81)
 sub	c1a84	global	MTU_TRWERB	byte	C	Renesas RX64M/RX71M-family register MTU.TRWERB (0xC1A84)
 sub	c1cb4	global	MTU5_TSTR	byte	C	Renesas RX64M/RX71M-family register MTU5.TSTR (0xC1CB4)
-sub	d0040	global	SCIFA10_SCSMR	word	I	Renesas RX64M/RX71M-family register SCIFA10.SCSMR (0xD0040)
-sub	d0042	global	SCIFA10_SCBRR	byte	I	Renesas RX64M/RX71M-family register SCIFA10.SCBRR (0xD0042)
-sub	d0044	global	SCIFA10_SCSCR	word	I	Renesas RX64M/RX71M-family register SCIFA10.SCSCR (0xD0044)
-sub	d0046	global	SCIFA10_SCFTDR	byte	I	Renesas RX64M/RX71M-family register SCIFA10.SCFTDR (0xD0046)
-sub	d0048	global	SCIFA10_SCFSR	word	I	Renesas RX64M/RX71M-family register SCIFA10.SCFSR (0xD0048)
-sub	d004a	global	SCIFA10_SCFRDR	byte	I	Renesas RX64M/RX71M-family register SCIFA10.SCFRDR (0xD004A)
-sub	d0052	global	SCIFA10_SCLSR	word	I	Renesas RX64M/RX71M-family register SCIFA10.SCLSR (0xD0052)
-sub	d0054	global	SCIFA10_DL	word	I	Renesas RX64M/RX71M-family register SCIFA10.DL (0xD0054)
+sub	d0040	global	SCIFA10_SMR	word	C	Renesas RX64M/RX71M-family register SCIFA10.SMR (0xD0040); word; scifa10_set_format sets 7-bit 0x40, parity 0x20/0x10 and stop 0x08 bits plus the clock select (ffe4250c). Renamed: the SC prefix is the SuperH spelling
+sub	d0042	global	SCIFA10_BRR	byte	C	Renesas RX64M/RX71M-family register SCIFA10.BRR (0xD0042); byte; bit rate from g_scifa10_baud_tbl (ffe42515). Renamed: the SC prefix is the SuperH spelling
+sub	d0044	global	SCIFA10_SCR	word	C	Renesas RX64M/RX71M-family register SCIFA10.SCR (0xD0044); word; TIE 0x80 and TEIE 0x04 set by scifa10_tx_start (ffe4268f, ffe4269a), 0xF0 = TIE/RIE/TE/RE tested by scifa10_set_format. Renamed: the SC prefix is the SuperH spelling
+sub	d0046	global	SCIFA10_FTDR	byte	C	Renesas RX64M/RX71M-family register SCIFA10.FTDR (0xD0046); byte; transmit FIFO, written by scifa10_tx_start (ffe42684) and scifa10_txi_isr. Renamed: the SC prefix is the SuperH spelling
+sub	d0048	global	SCIFA10_FSR	word	C	Renesas RX64M/RX71M-family register SCIFA10.FSR (0xD0048); word; the code tests and clears bit7 ER, bit3 FER, bit2 PER (scifa10_eri_handler ffe426bb-ffe42726) and bit1 RDF (scifa10_rxi_isr). Renamed: the SC prefix is the SuperH spelling
+sub	d004a	global	SCIFA10_FRDR	byte	C	Renesas RX64M/RX71M-family register SCIFA10.FRDR (0xD004A); byte; receive FIFO, read by scifa10_rxi_isr (ffe42743). Renamed: the SC prefix is the SuperH spelling
+sub	d0052	global	SCIFA10_LSR	word	C	Renesas RX64M/RX71M-family register SCIFA10.LSR (0xD0052); word; ORER bit0 tested and cleared (ffe426f5-ffe42709, ffe427f7). Renamed: the SC prefix is the SuperH spelling
+sub	d0054	global	SCIFA10_SEMR	byte	C	SCIFA10.SEMR, serial extended mode register, 8-bit (RX64M manual R01UH0377EJ0120 41.2.15 p.2140; on RX65N this address is SCI10.FCR). serial_hw_init writes byte 0 (ffe42225) before SMR: 16 base clocks per bit, LSB first, no noise canceller, BRR (not MDDR) selected. The older name DL and word type were wrong

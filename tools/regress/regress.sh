@@ -6,7 +6,7 @@
 # (docs/notes/rx-extension/regression.md). The user's installed extension and Ghidra projects are not touched.
 #
 # usage: regress.sh <fork-dir> <firmware-dir> <out-dir> [<rev>]
-#   fork-dir      an rx-proc-ghidra checkout (the 0.4.0 release or later: it needs build_release.sh --with-jar)
+#   fork-dir      an rx-proc-ghidra checkout (the 0.5.0 release or later: firmware.lock asks for its languages)
 #   firmware-dir  the .SFL files (rebuild.py verifies and decodes them)
 #   out-dir       the rebuild work dir; bundles land in <out-dir>/bundle/{main,sub}, logs in <out-dir>/logs
 #   rev           the fork revision to test (default HEAD); one without the 0.5.0 release's languages is refused
@@ -37,7 +37,7 @@ mkdir -p "$STAGE/dist"
 echo "regress: building the -local zip of $REV"
 if ! BUILD_DIR="$STAGE/build" DIST_DIR="$STAGE/dist" "$FORK/tools/build_release.sh" --with-jar "$REV" > "$STAGE/dist/build.log" 2>&1; then
     tail -5 "$STAGE/dist/build.log" >&2
-    die "build_release.sh --with-jar failed for $REV (log above); the checkout needs the rx-proc-ghidra 0.4.0 release or later"
+    die "build_release.sh --with-jar failed for $REV (log above); the checkout needs the rx-proc-ghidra 0.5.0 release or later"
 fi
 shopt -s nullglob
 zips=("$STAGE"/dist/*-local.zip)

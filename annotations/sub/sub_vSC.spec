@@ -46,3 +46,19 @@ struct sc_adc_ch_t 4  per-channel enable flag and latest value
 struct sc_soft_timer_t 8  isr_cmt3_soft_timers increments count while count < limit and limit != 0
   0x00 uint limit C  ticks (10 ms) set by tmr_start; 0 = stopped
   0x04 uint count C  elapsed ticks
+
+struct sc_rt_file_t 72  C-library FILE (stdin 0x5BA84, stdout 0x5BACC, stderr 0x5BB14); field names marked I follow the Dinkumware library
+  0x00 word     mode     C  1 read, 2 write; stderr 0x802
+  0x02 byte     handle   C  0, 1, 2
+  0x03 byte     f03      I
+  0x04 pointer  buf      C  buffer start
+  0x08 pointer  bend     C  buffer end
+  0x0C pointer  next     I
+  0x10 pointer  rend     I
+  0x14 pointer  wend     I
+  0x18 pointer  rback    I  initially &cbuf
+  0x1C pointer  wrback   I  initially &f24
+  0x20 dword    f20      I
+  0x24 byte[32] f24      I
+  0x44 byte     cbuf     C  one-byte buffer
+  0x45 byte[3]  pad      I

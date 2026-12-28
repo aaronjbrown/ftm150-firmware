@@ -27,7 +27,9 @@ retype  fff84d6d mc_lcd_label_t[9] 225
 retype  fff84f85 byte[81] 81
 retype  fff84fdf byte[65] 65
 retype  fff851ca byte[20] 20
+retype  fff85aa0 pointer[10] 40
 retype  fff85ac8 pointer[28] 112
+retype  39acc word[5] 10
 retype  fff85b38 pointer[5] 20
 retype  fff85b4c pointer[5] 20
 retype  fff85b60 pointer[12] 48

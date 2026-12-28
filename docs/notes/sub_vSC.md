@@ -28,7 +28,7 @@ Names: `annotations/sub/sub_vSC.tsv` (215 rows: 158 C, 57 I). Types: `annotation
 | 0x5A18C-0x5A25C | BT/VOX counters, 7 CMT3 soft timers 0x5A190, USB upload state, struct tm 0x5A1E0, tick/error counters |
 | 0x5A2D4-0x5A3F8 | append stream state/path/size/cb/fp, play data length, BT AT wait, VOX hang counter, USB callbacks |
 | 0x5A404-0x5BA84 | D-init glyph pointer tables: 5 fonts x 256 (0x5A594..) and 15 digit tables x 10 (12x17 / 12x23 / 24x28), 2 level-column icon tables x 5 |
-| 0x5BA84-0x5BC90 | C-library (Dinkumware) locale/ctype data, lconv 0x5BBB8, +Inf 0x5BC80 |
+| 0x5BA84-0x5BC90 | C library: FILE structs of stdin/stdout/stderr (0x5BA84, 0x5BACC, 0x5BB14), conversion state tables, lconv 0x5BBB8, +Inf 0x5BC80 |
 | 0x68010 / 0x68520 | 1bpp LCD conversion buffers (disp_lcd_pack_pages only) inside the user-stack area |
 
 ## Findings
@@ -51,7 +51,7 @@ Names: `annotations/sub/sub_vSC.tsv` (215 rows: 158 C, 57 I). Types: `annotation
   0x24E0C-0x24E18, 0x25F47, WAV header fields 0x55F64-0x55F88, 0x5A194, 0x5BAC9, 0x5BB11, 0x5BC84.
 - Index artifacts: 0x5A518 / 0x5A52C (tables at 0x5A51C / 0x5A530 indexed from 1).
 - 0xE468: only used as a base register for 0xE52E / 0xE530 (named separately).
-- Section-boundary words from the rt_initsct tables: 0xE6D4, 0x5A23C.
+- Section-boundary word from the rt_initsct tables: 0x5A23C. 0xE6D4 is the table of open files, g_rt_files.
 - False references (immediates or const data, not variables): 0xC000, 0xC0EE, 0xC350, 0xD808, 0xE000, 0xE808, 0xE850,
   0xEA5F, 0x1FFC4, 0x20000/2/3, 0x30003, 0x68000 (ISP value), 0x70003-0x70022 and 0x90020 / 0xB00xx / 0xF0094 (glyph
   {w,h} words in ROM tables), 0xF423F (999999).

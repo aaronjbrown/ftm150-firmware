@@ -155,7 +155,7 @@ The steps run in this order (the default is all of them):
 | `analyse2` | Pass 2: `RxOrphanFunctions.java` and `RxFixSignatures.java` (from the extension) |
 | `functions` | Fixups (`FTM150SubFixups.java` for SUB), then `FTM150ApplyFunctions.java annotations/<prog>/functions.tsv`: creates missing function entries and re-bounds bodies so they match the reference projects |
 | `types` | One `FTM150ApplyTypes.java <spec>` per type spec, in `annotations/apply-order.toml` order |
-| `names` | One `FTM150ApplyNames.java <tsv…>` with every names table, in `apply-order.toml` order |
+| `names` | One `FTM150ApplyNames.java <tsv…>` with every names table, in `apply-order.toml` order, then `FTM150SetVolatile.java` on the interrupt-driven wait variables in `firmware.lock` |
 | `check` | `FTM150CheckTypes.java` (read-only): every typed row against the project |
 | `export` | `FTM150ExportBundle.java <work>/bundle/<prog>`: the grep-friendly text bundle; then `FTM150ExportState.java <work>/state/<prog>_state.tsv`: the project state that `--compare` reads |
 

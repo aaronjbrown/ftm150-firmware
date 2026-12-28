@@ -44,7 +44,7 @@ Whole-firmware regression, old module (MAIN loaded little-endian) against the fi
 
 MAIN's disassembly is identical (0 of 74,485 addresses differ). SUB differs at 3 addresses, all intended (`STNZ` → `STZ`). **C** One bogus MAIN function in the `FF` fill, seeded from the linker table, disappeared.
 
-Still open: 142 unreachable-block warnings in 9 MAIN dispatcher functions (the MAIN fffb3dae family), and SUB's remaining `in_stack_*` / `in_R15`, which are mostly tables decoded as code (a seeding issue).
+Settled later ([`../notes/open_OD.md`](../notes/open_OD.md)): 135 of the 142 unreachable-block warnings came from seven MAIN functions that wait on a timer byte changed by an interrupt, so `decomp.c` stopped at the wait. The rebuild now marks such variables volatile (`FTM150SetVolatile.java`), which leaves 7 warnings in MAIN and 29 in SUB. **C** SUB's remaining `in_stack_*` came from prototypes without their stack arguments; with those added, none is left. **C**
 
 **Later: the un-swap moved into the extension.** Version 0.3.0 of the fork (2026-11-20) added an *RX62T Raw Binary* loader that un-swaps a raw big-endian image during import, using the same kind of code/data classifier as the decoder. On MAIN V01.03 its result is byte-identical to the decoder's `ghidra.bin`. **C** The rebuild now imports both raw `flash.bin` images with it. 0.3.0 also added an *RX62T Platform Setup* analyzer for the reset entry, vector tables and pointer tables. It laid each pointer run as one array, and annotations that typed the first entry of a run then cleared the rest, losing 52 MAIN and 13 SUB references; it also found no vector tables in MAIN, whose blocks are split before analysis, and sized EXTB one entry too long. Version 0.4.0 (2026-11-22) fixed all three: pointer runs one pointer per slot, vector tables found across blocks, EXTB 31 entries. The rebuild runs it, and keeps every reference of the 0.2.0 rebuild ([`../notes/equivalence.md`](../notes/equivalence.md#rebuild-with-extension-040)). **C** The 0.4.0 release (2026-11-23) also took over the vector slot labels and the functions at code-pointer targets, so the seed scripts now keep only the FTM-150 block layout and labels. The regression numbers above predate 0.3.0.
 
@@ -79,6 +79,7 @@ The result, as of 2026-11-15: **C**
 | globals and registers named | ~540 | ~510 (355 of them Renesas peripheral registers) |
 | real unlabelled variables, before → after the variable round | 666 → 14 | 1,908 → 90 |
 | … after the open-items round | 5 | 18 |
+| … regenerated with extension 0.5.0, then settled (2026-12) | 6 → 0 | 3 → 0 |
 | typed rows matching the project (`FTM150CheckTypes`) | 913 / 913 | 1,119 / 1,119 |
 
 Another 1,019 SUB ROM addresses are pointer targets inside glyph bitmaps and are deliberately left unnamed.
@@ -110,4 +111,4 @@ Expect such errors at boundaries (ISRs, power functions, RAM mirrors), and verif
 - Firmware-only evidence is not radio testing. A **C** here means "seen in code or data", not "tested on a radio".
 
 Evidence: [../notes/rx-extension/regression.md](../notes/rx-extension/regression.md), [../notes/rx-extension/design.md](../notes/rx-extension/design.md), [../notes/README.md](../notes/README.md) ·
-Open questions: [../open-questions.md](../open-questions.md) #1–#3 (the decompiler items)
+Open questions: [../open-questions.md](../open-questions.md) #2 (what is left of the decompiler items)

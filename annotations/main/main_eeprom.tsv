@@ -68,7 +68,7 @@ main	fff97f6d	func	ee_xfer80	void ee_xfer80(void)	C	80-byte read/write, dir from
 main	fff97f92	func	ee_xfer180	void ee_xfer180(void)	C	180-byte read/write (6x8+4+128), dir from [0x39797].2; single write crosses a 128-byte boundary at 0x6880
 main	fff9800c	func	ee_xfer128	void ee_xfer128(void)	C	128-byte read/write, dir from [0x39797].2
 # --- fixed-address block accessors ---
-main	fff97976	func	ee_read_id5	void ee_read_id5(void)	C	read A0:0x478 (5 B) -> 0x393CE. Write twin at fff97982 is dead code (no caller)
+main	fff97976	func	ee_read_id5	void ee_read_id5(void)	C	read A0:0x478 (5 B) -> 0x393CE. Write twin ee_write_id5 fff97982 is uncalled
 main	fff9798e	func	ee_access_id5	void ee_access_id5(void)	C	A0:0x0478 <-> RAM 0x393CE, 5 bytes
 main	fff9786c	func	ee_read_dest_code	void ee_read_dest_code(void)	C	read A0:0x47D -> 0x3942D
 main	fff97881	func	ee_write_dest_code	void ee_write_dest_code(void)	C	merges strap [0x397B6].5 into 0x3942D bit7, writes A0:0x47D
@@ -144,7 +144,6 @@ main	fff97cd4	func	ee_access_band_mem_layout	void ee_access_band_mem_layout(void
 main	fff98692	func	ee_load_chan_used_cache	void ee_load_chan_used_cache(void)	C	for n<1099: read byte 0 of A0:0x800+16n -> 0x305A4[n] (one START/STOP per byte); checks power (PIDRC.0) each step
 main	fff9903d	func	ee_load_dtmf_empty_cache	void ee_load_dtmf_empty_cache(void)	C	for k<9: byte 0 of A0:0x300+16k -> 0x312A0[k], then fff990b6 (all-empty flag)
 main	fff99399	func	ee_read_dtmf_list3	void ee_read_dtmf_list3(void)	C	reads 3 consecutive DTMF memories from slot [0x39412] (A0:0x300+16k) -> 0x3881B/0x3882B/0x3883B. Callers fffb312a fffb305a || also: dtmf_list_load_page (main_settings.tsv): Reads 3 DTMF records EE 0x300+16*([0x39412]+i) into list cache 0x3881B
-main	fff97982	comment				[C] Uncalled write twin of ee_read_id5 (MOV.L #0x39797,R14; BSET #2; BSR fff9798e; RTS), not a function in Ghidra
 # --- driver globals ---
 main	39aa4	global	g_ee_addr	word	C	EEPROM 16-bit word address (big-endian, sent MSB first by i2c_send_word_addr); written by every accessor
 main	39ac0	global	g_ee_blk_addr	word	C	EE address for backup/PC-link block I/O (copied to g_ee_addr by ee_access_blk64/128/_a2, blk16, blk52); set by fffad5c0..fffaea80

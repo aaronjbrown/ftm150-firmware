@@ -1,14 +1,14 @@
 program	address	kind	name	type	confidence	comment
 # range B: fff90000-fff9a000 (range agent B)
 main	fff902ff	func	main_loop_lockout		C	Endless loop running only link/IO/UI-event/audio polls (no band/main tasks); entered from sys_init_and_run when g_market_code != ROM fff807fd (sets 0x397cc.5) or 0x397cc.6
-main	fff904ed	func	boot_band_mode_blocked	uchar boot_band_mode_blocked(void)	C	Returns 1 if 0x3984d.3, 0x39834.2 or 0x39844.2 is set; gate used by boot_key_toggle_band_mode
+main	fff904ed	func	boot_xband_rpt_blocked	uchar boot_xband_rpt_blocked(void)	C	Returns 1 if 0x3984d.3 (scope), 0x39834.2 or 0x39844.2 (scan) is set; gate used by boot_key_toggle_xband_rpt
 main	fff90643	func	dac8_load_cal		C	Writes ee_block2[0x2d] to serial-DAC channel 8 and ee_block2[0x2c] to channel 3 via dac8_write (adjust/calibration values)
 main	fff9065c	func	dac8_zero_all		C	Writes 0 to serial-DAC channels 7,4,1,2,8,3,5,6 at init (sys_init_and_run)
-main	fff90e03	func	periph_c1xxx_init		I	Init of an unidentified peripheral block 0xC1280/0xC1600-0xC1610 plus PORTD.PMR=0x10 (called once from sys_init_and_run)
+main	fff90e03	func	mtu8_clkout_init		C	MTU8 clock output (called once, fff90092): TSTRA=0, TCR 0x40 (clear on TGRB), TIORH 0x30 = toggle MTIOC8B, TGRB=0x0B, PORTD.PMR=0x10 (PD4 = MTIOC8B). Toggles every 12 counts of 48 MHz = 2 MHz. rf_commit_tune_sched_rx starts it when a band is in TX (fff8b981) and stops it after (fff8b9e5). That the clock is an ADC MCLK is I
 main	fff910b2	func	snd_dtmf_tone_on	void snd_dtmf_tone_on(uchar digit)	C	Dual-tone DDS: low/high Hz from ROM fff855b8[digit*2] (941/1336=0, 697/1209=1, ... A-D, *, #) x0x3EF into phase incs 0x30128/0x30130; sets g_beep_state|=0x20
 main	fff911a3	func	dtmf_seq_load_start		C	Copies selected DTMF memory (0x30388 band A / 0x30398 band B, 0xFF-terminated, max 16) into g_beep_seq, g_beep_state=4 (DTMF sequence), starts output
-main	fff91257	func	dtmf_send_digit	void dtmf_send_digit(uchar digit)	I	Single DTMF digit: g_beep_seq[0]=digit, g_beep_state=8, start output (unless autodial/T-CALL busy)
-main	fff9128c	func	dtmf_key_tone	void dtmf_key_tone(uchar digit)	I	As dtmf_send_digit but g_beep_state=0x10 and only when 0x3983d.3 set (DTMF keypad tone variant)
+main	fff91257	func	dtmf_send_digit	void dtmf_send_digit(uchar digit)	C	One DTMF digit: g_beep_seq[0]=digit, g_beep_state=8, played by snd_dtmf_digit_tick -> snd_dtmf_tone_on. Refused while a DTMF sequence (state bit2) or T-CALL (bit1) runs. Callers: dtmf_key_handler fff9cae4 (key-1 during PTT), pccmd_3d_send_tone fffad176 (0-0x0F)
+main	fff9128c	func	snd_locked_key_tone	void snd_locked_key_tone(uchar digit)	C	Tone for a key pressed while LOCK is on: g_beep_seq[0]=digit, g_beep_state=0x10 -> snd_dtmf_key_tick -> snd_tone_delayed_start, which plays a SINGLE pitch-table tone (snd_tone_on), not DTMF. Needs BEEP on (0x3983d.3). Callers key_short_dispatch fff9a949, key_short_band_b fff9b474, both only with LOCK
 main	fff912c1	func	snd_tcall_start		C	g_beep_state=2 -> snd_tone_on(0x11) = 1750 Hz (pitch table fff85594[17]); T-CALL burst
 main	fff912ff	func	snd_beep_33		C	snd_beep_play(0x33)
 main	fff91306	func	snd_beep_31		C	snd_beep_play(0x31); used by overheat TX cutoff in pa_temp_poll
@@ -23,21 +23,21 @@ main	fff9173e	func	snd_dtmf_digit_tick		C	Beep-state bit3 tick (thunk to snd_dtm
 main	fff91742	func	snd_dtmf_key_tick		C	Beep-state bit4/bit3 tick: keep tone while a mic key is held (0x3979d.7/.6) or PC mode, else snd_beep_stop
 main	fff9177c	func	snd_tone_delayed_start		C	After g_beep_step_timer expires, starts 1750 Hz (T-CALL), single tone, or DTMF pair (state 8) once
 main	fff91867	func	snd_dtmf_seq_step		C	DTMF autodial sequencer: alternates tone/gap, 0xFF ends, 100 = pause; step 4 or 0x10 ticks (0x3979a.2)
-main	fff91a59	func	ui_event_tick		C	Main-loop poll of tick_soft_timers events: 0x3979d.5 -> dial A + knobs + timers_tick_40hz; 0x3979d.4 -> dial B + knobs + pwrkey_poll, every 5th -> tick_8hz
-main	fff91aad	func	enc_dial_b_event		I	Takes signed delta from g_link_rx_frame[1] (bit6 = negative) into 0x3059c; ui activity, cancels mic-key hold / beep, else sets 0x393fb.0 (dial event pending)
-main	fff91b92	func	enc_dial_a_event		I	Same as enc_dial_b_event for g_link_rx_frame[0] -> 0x3058c, sets 0x393fb.1; only when 0x3979c.0
-main	fff91c65	func	enc_knobs_dispatch		I	Routes knob deltas g_link_rx_frame[2]/[3] to enc_knob_a/b according to main band, PMS/sub-band flags 0x3984b.3/0x3984d.3
-main	fff91d51	func	enc_knob_a_vol_sql	void enc_knob_a_vol_sql(uchar delta)	I	Knob delta: SQL-adjust mode (0x397a5.5) -> sql_level_step(band A); else volume 0x39802/0x3980b (0..31) += delta, 0x3953f=60 display hold, dirty 0x90
-main	fff91e5a	func	enc_knob_b_vol_sql	void enc_knob_b_vol_sql(uchar delta)	I	As enc_knob_a_vol_sql for band B: 0x397a4.5, volume 0x39803/0x3980c, hold 0x39540
+main	fff91a59	func	ui_event_tick		C	Main-loop poll of tick_soft_timers events: 0x3979d.5 -> dial A + knobs + timers_tick_20hz; 0x3979d.4 -> dial B + knobs + pwrkey_poll, every 5th -> tick_4hz
+main	fff91aad	func	enc_dial_b_event		C	Dial B: signed delta g_link_rx_frame[1] (SUB enc1; bit6 = negative) into 0x3059c. Ignored while the dial's key bit in frame[6] is held; a held mic key, 0x3956e.0 or a beep is cancelled first, else sets KEV_DIAL_B 0x393fb.0 for dial_evt_band_b. Called from ui_event_tick
+main	fff91b92	func	enc_dial_a_event		C	Dial A: as enc_dial_b_event for g_link_rx_frame[0] (SUB enc0) -> 0x3058c and KEV_DIAL_A 0x393fb.1 (dial_evt_band_a); only after a link frame arrived (0x3979c.0)
+main	fff91c65	func	enc_knobs_dispatch		C	Knob deltas g_link_rx_frame[2]/[3] (SUB enc2/enc3) to enc_knob_a/b. Normally enc2 -> A, enc3 -> B. With the SUB BAND flag 0x3984b.3 or the scope (0x3984d.3) enc3 goes to the main band and enc2 is ignored; with AUX_REC (flags4.0) and A as main the two are swapped (AUX_REC is tested before SUB BAND for enc2)
+main	fff91d51	func	enc_knob_a_vol_sql	void enc_knob_a_vol_sql(uchar delta)	C	Knob for band A: SQL-adjust mode (0x397a5.5, keys 0x18/0x19) -> sql_level_step; else volume 0..31 += delta, 0x3953f=60 (3 s display), dirty 0x90. Uses g_vol_a_bt when Bluetooth is connected (main state 3) and BT AUDIO = AUTO (0x3984b.0 clear), else g_vol_a. Ignored under a popup or in memory mode without a memory
+main	fff91e5a	func	enc_knob_b_vol_sql	void enc_knob_b_vol_sql(uchar delta)	C	As enc_knob_a_vol_sql for band B: SQL-adjust 0x397a4.5, volume g_vol_b_bt / g_vol_b, display timer 0x39540
 main	fff91f63	func	sql_level_step	void sql_level_step(uchar delta)	C	Adds signed delta (bit6 sign) to squelch level 0x3981a (band A, g_sys_flags.5) or 0x3982a, clamped 0..16; hold timer 0x3953d/0x3953e=60; settings dirty 0x90
 main	fff9201c	func	sql_level_step_dir		C	Squelch +/-1 for current band (dir 0x3979f.3), range 0..16; called from band tasks fff9a949/fff9b474
-main	fff92168	func	timers_tick_40hz		C	Calls timers_countdown_40hz and mic_key_repeat_tick
-main	fff9216f	func	timers_countdown_40hz		C	Decrements ~40 per-band/UI countdowns (display holds 0x3953d-40, fan 0x39556, clone timeout -> clone_abort, VOX 0x39520, DTMF DADR swap...), checks 0x39799.5 power-sense -> pwr_off_sequence
+main	fff92168	func	timers_tick_20hz		C	Calls timers_countdown_20hz and mic_key_repeat_tick
+main	fff9216f	func	timers_countdown_20hz		C	Decrements ~40 per-band/UI countdowns (display holds 0x3953d-40, fan 0x39556, clone timeout -> clone_abort, VOX 0x39520, DTMF DADR swap...), checks 0x39799.5 power-sense -> pwr_off_sequence
 main	fff928e0	func	mic_key_repeat_tick		C	Held-key countdown for front (0x39795.1, 0x39506) and rear (0x39795.0, 0x39508) mic; on expiry posts long-press event 0x393fb.3/.2
-main	fff9295b	func	tick_8hz		I	Debounces per-receiver input pins P0.2/PA.1 (swapped by 0x39796.3) into 0x30504/0x30514 bits4/5 (tone/busy detect, I), blink toggle 0x3979c.3, every 4th timers_tick_apo
-main	fff92b3e	func	txrx_tot_expire		I	Called from timers_tick_apo: on the transmitting band sets 0x3979b.7 and stops TX (fff8d80d) or switches band task to 4 and txrx_ptt_abort
+main	fff9295b	func	tick_4hz		C	20 Hz tick /5. Per receiver, two equal samples of P0.2/PA.1 (swapped by 0x39796.3): low sets, high clears 0x30504/0x30514 bit5 (bit4 = last sample; skipped in band task state 1). Bit5 blanks the S-meter and ends TX (band0_task_tx_end); PLL lock detect is I. Also 2 Hz blink toggle 0x3979c.3, BT timers, every 4th call timers_tick_apo
+main	fff92b3e	func	txrx_tot_expire		C	TOT expiry: called from timers_tick_apo when the TOT setting is nonzero and g_tot_timer reaches 0. Sets 0x3979b.7 and ends TX of the transmitting band (fff8d80d); with DCS TX it sets band task 4 and starts the turn-off tail (txrx_dcs_tail_start)
 main	fff92b96	func	io_poll_inputs		C	Main-loop input poller: SUB frame parse, PTT ADC, then per 0x397cb flags: P8.7, front/rear mic keys, ext PTT, S-meter, squelch, supply voltage, PA temperature
-main	fff92c18	func	io_debounce_p87		I	Two-sample debounce of PORT8.7 into 0x397aa bits 4/5 (input meaning unknown)
+main	fff92c18	func	io_debounce_p87		C	Two-sample debounce of PORT8.7, voice-unit busy (vu_* functions wait on it), into 0x397aa: bit4 last sample, bit5 debounced, set when high (fff92c39), clear when low (fff92c30). Boot code at fff900ca seeds bit5 the opposite way (set when low)
 main	fff92c3f	func	mic_front_key_scan		C	Front mic key: fffa9b00 or mic_front_read_key (SUB-measured ladder bytes); two-sample debounce 0x3944e/0x3944d, press -> mic_front_key_dispatch, release -> PTT/T-CALL/hold cleanup
 main	fff92d30	func	mic_front_key_dispatch		C	Key code 0x3944d: 0x29, digits <0xB, A-D/*/# 0xB-0x10, UP/DN 0x11/0x12, 0x91-0xA1, 0xA5, 0xFE/FF, P1-P4 0xFA-0xFD (-> P-key function)
 main	fff92e10	func	mic_front_pkey_map	void mic_front_pkey_map(uchar code)	C	P-key code 0xFA-0xFD -> function code g_settings_blk[0x5F+(code+6)] (settings 0x5F-0x62), then mic_front_pkey_function
@@ -46,9 +46,9 @@ main	fff92e79	func	mic_front_digit_key		C	Digit key: during TX (DTMF) or 0x3983c
 main	fff92ec8	func	mic_front_letter_key	void mic_front_letter_key(uchar code)	C	Keys A-D,*,# (0xB-0x10): in TX -> DTMF; at menu level 0 remaps via ROM fff80809 {A->F8,B->F9,C->24,D->1B}, *->0x15, #->0x1C
 main	fff92f79	func	mic_front_updown_key		C	Front mic UP/DWN (0x11/0x12): start hold + key event
 main	fff92f90	func	mic_front_post_key		C	Posts front-mic key event: 0x393fb|=0x20, 0x397b3|=4, g_ee_ctl_flags|=2, ui_activity_main
-main	fff92fb1	func	mic_front_key_91		I	Front key codes 0x91-0xA1: start hold, 0x39798|=0x80
-main	fff92fd4	func	mic_front_key_a5		I	Front key code 0xA5: start hold with g_ee_ctl_flags.1 set
-main	fff92fed	func	mic_front_key_fe		I	Front key codes 0xFE/0xFF: g_ee_ctl_flags|=2, ui_activity_main
+main	fff92fb1	func	mic_front_key_91		C	Key codes 0x91-0xA1: start hold with 0x39798.7 set (hold flag). No source found: these codes are in neither g_key_code_map_tbl (fff81de1), key_decode_sub_frame literals nor the ladder table fff8080d, so unused in V01.03
+main	fff92fd4	func	mic_front_key_a5		C	Key code 0xA5: start hold with g_ee_ctl_flags.1 set, so the release fff92c3f sends no short-press event. No source found for the code (same tables as mic_front_key_91), so unused in V01.03
+main	fff92fed	func	mic_front_key_fe		C	Key code 0xFE = panel key with no function on this screen (g_key_code_map_tbl entry FE): sets g_ee_ctl_flags.1 (no short-press event), ui_activity_main. 0xFF (several keys) is dropped by the scan before dispatch
 main	fff92ff9	func	mic_front_start_hold		C	g_ee_ctl_flags&=~2, 0x397b3|=4, mic_front_set_held (key-repeat start)
 main	fff93012	func	mic_rear_key_scan		C	Rear (body) mic key via local ADC mic_rear_read_key; debounce 0x39451/0x39450; press -> mic_rear_key_dispatch, release cleanup
 main	fff930ce	func	mic_rear_key_dispatch		C	Rear-mic equivalent of mic_front_key_dispatch (code 0x39450 -> 0x393da)
@@ -58,46 +58,46 @@ main	fff931dd	func	mic_rear_digit_key		C	Rear digit key handler
 main	fff9322c	func	mic_rear_letter_key	void mic_rear_letter_key(uchar code)	C	Rear A-D,*,# handler (ROM remap fff80809)
 main	fff932dd	func	mic_rear_updown_key		C	Rear UP/DWN key
 main	fff932f5	func	mic_rear_post_key		C	Posts rear-mic key event: 0x393fb|=0x10, 0x397b3|=4, g_ee_ctl_flags|=1, ui_activity_main
-main	fff93317	func	mic_rear_key_other		I	Other rear codes: g_ee_ctl_flags|=1, ui_activity_main
+main	fff93317	func	mic_rear_key_other		C	Default branch for rear-mic codes >= 0x13 not handled elsewhere: g_ee_ctl_flags|=1 (no event), ui_activity_main. The ladder table fff8080d yields no such code
 main	fff93323	func	mic_rear_start_hold		C	g_ee_ctl_flags&=~1, 0x397b3|=4, mic_rear_set_held
-main	fff9333e	func	ptt_ext_poll		I	Unless a band task is in state 3, polls PORT7.5 (external/data-jack PTT, I): high -> ptt_ext_release else ptt_ext_press
-main	fff93377	func	ptt_ext_press		I	Debounced ext PTT press: may swap main band (0x3983b.6), sets 0x397a2.7 (PTT active) and txrx_request_tx_if_idle
-main	fff93489	func	ptt_ext_release		I	Ext PTT release: clears 0x39795.3, 0x397ac bits, ends TX via txrx_ptt_release
+main	fff9333e	func	ptt_ext_poll		C	Data/external PTT line: unless a band task is in state 3, PORT7.5 low -> ptt_ext_press, high -> ptt_ext_release. It keys the DATA BAND (0x397a3.7) with the DATA SPEED audio path (audio_path_tx_ext_ptt). PKS, pin 3 of the DATA jack (manual)
+main	fff93377	func	ptt_ext_press		C	Data PTT (PORT7.5) pressed: two-sample debounce 0x39795.2/.3; refused in menu, direct entry, scan, WX, RX inhibit, AUX_REC. Swaps the main band to the DATA BAND if needed (KEYST_PTT_SWAPPED 0x3983b), sets 0x397a2.7, txrx_request_tx_if_idle
+main	fff93489	func	ptt_ext_release		C	Data PTT (PORT7.5) released: clears 0x39795.3 and the 0x397ac bits; ends TX via txrx_ptt_release only if this line keyed it (0x397a8.5)
 main	fff934f3	func	meter_smeter_poll		C	When 0x397cb.2: adc0 (AN004/AN002 per receiver mapping) -> S-meter level 0-10 via threshold tables (meter_lvl_*) -> 0x3056c (A) / 0x3057c (B), only bands not transmitting
 main	fff935a4	func	sql_poll		C	When 0x397cb.0 and band task idle: noise reading (sql_read_noise_a/b) < threshold 0x39500/01 (B 0x39502/03) -> squelch open bit 0x30504.6 / 0x30514.6; plus S-meter-squelch hysteresis 0x397c4 when 0x3983a.7
-main	fff9370a	func	pwr_supply_voltage_poll		C	When 0x397cb.4: adc1 ch AN003 averaged x8, scaled *0x8A/ee_block2[0x2e] -> 0x3943b (0.1 V units, I); >0xA9 (17 V) -> pwr_off_sequence; level 0-6 -> 0x3943d
-main	fff938c2	func	io_debounce_pb6		I	8-sample debounce of PORTB.6 (low -> 2) into 0x3943e; used to gate audio mute (meaning unknown)
-main	fff93905	func	pa_temp_poll		I	When 0x397cb.3: adc1 AN000 (thermistor, lower = hotter): <0xC9 fan on, >0xE0 fan off; during TX steps 0x39453 1/2/3 at 0x51/0x4C, count 0x39452 -> stop TX + snd_beep_31 (overheat)
-main	fff93a4c	func	fan_on		I	Sets PORTA.3 (cooling fan, I) and 0x39556=40 hold
-main	fff93a67	func	fan_off		I	Clears PORTA.3 and 0x39556=40 hold
-main	fff93a88	func	vox_update_from_link		I	Called from link_parse_sub_frame: g_link_rx_frame[8] bits 0/2/3 -> VOX/activity state 0x3956e (bits 6,2,3,5,4,1); VOX enable 0x39808 (EE 0xB6 = VOX)
-main	fff93b76	func	ptt_mic_poll		I	adc0 AN005 < 0x80 = mic PTT pressed (0x397a2.6); debounce, press -> ptt_on_press, release -> ptt_on_release; also handles VOX-keyed TX (0x3956e)
-main	fff93ca5	func	ptt_on_press		I	PTT press: cancels pending things first (beep, VOX, SQL-adjust, menu, scan 0x393f2, dual-watch) else requests TX for main band via ptt_request_tx
-main	fff93e11	func	ptt_press_reject		I	fffabc39 + snd_beep_0d (error beep), clear pending
+main	fff9370a	func	pwr_supply_voltage_poll		C	When 0x397cb.4: adc1 AN103 (mask 8) averaged x8, scaled *0x8A/ee_block2[0x2e] -> 0x3943b (0.1 V units: 0x8A = 13.8 V reference of adjust item BATTERY); >0xA9 (17 V) -> pwr_off_sequence; level 0-6 -> 0x3943d
+main	fff938c2	func	io_debounce_pb6		C	8 equal samples of PORTB.6 into 0x3943e (low -> 2). Nonzero with FRONT SP MUTE = AUTO MUTE (audio_cfg.6) zeroes the front volume (audio_set_volumes) and sets PORT7.3 (audio_speaker_mute). The pin is the plug switch of the EXT SP jack (manual, menu 30 AUTO MUTE)
+main	fff93905	func	pa_temp_poll		C	adc1 AN100 (mask 1; lower = hotter), every 75 ms when 0x397cb.3: <0xC9 or TX for 5 s -> fan_on, >0xE0 -> fan_off. In TX, 0x39453 = 1/2 folds power back (tx_set_power_drive, thresholds 0x51..0x58); <=0x4C counts 0x39452 (0x85 at tx_start) down to state 3: "HEAT" popup, TX end, snd_beep_31
+main	fff93a4c	func	fan_on		C	Sets PORTA.3 and 0x39556=40 (2 s minimum hold). On when the PA is hot (<0xC9) or after 5 s of TX (pa_temp_poll), the cooling fan on the rear of the FTM-150 (operating manual)
+main	fff93a67	func	fan_off		C	Clears PORTA.3 and sets 0x39556=40 (2 s minimum hold); cooling fan, see fan_on
+main	fff93a88	func	ptt_update_from_link		C	Panel PTT sources from g_link_rx_frame[8] into g_sub_ptt_flags 0x3956e: bit0 front-mic PTT (SUB P24 low) -> bits 6,2; bit2 (headset +HFPHUNG report; a button press is I) toggles bit3 in main state 3; bit3 headset VOX, two samples (bits 5,4) with VOX level 0x39808 nonzero. Bit1 = VOX or headset request
+main	fff93b76	func	ptt_mic_poll		C	Every 1 ms poll: adc0 AN005 < 0x80 = rear-mic PTT (0x397a2.6), two-sample debounce (bits 5,4); press -> ptt_on_press, release -> ptt_on_release. Bit3 = keyed by rear PTT, bit1 = keyed by front PTT/VOX/headset (0x3956e bits 2|1); bit0 waits for release after boot
+main	fff93ca5	func	ptt_on_press		C	PTT press, first match wins: VOX blanking -> ignored; else cancels SQL-adjust, 0x3956e.0, a beep, direct entry, menu, popup, memory list or scan; Home hold -> TX; WX -> key_wx_scan_toggle; cross-band repeat -> ptt_press_reject; else ptt_request_tx
+main	fff93e11	func	ptt_press_reject		C	"TX PROHIBIT" popup (fffabc39) + snd_beep_0d, clear pending; reached from ptt_on_press in cross-band repeat
 main	fff93e1c	func	ptt_press_exit_sql_adj		C	Clears SQL-adjust modes 0x397a5.5/0x397a4.5, clear pending
-main	fff93e2b	func	ptt_press_stop_scan		I	fffa0b85 (scan stop, I) then clear pending
-main	fff93e33	func	ptt_press_clear_3956e		I	0x3956e.0 clear, redraw, clear pending
+main	fff93e2b	func	ptt_press_close_memlist		C	memlist_exit (fffa0b85) then clear pending; reached from ptt_on_press when g_memlist_state is nonzero. Not a scan stop, as the old name said
+main	fff93e33	func	ptt_press_clear_evt6_latch		C	Clears 0x3956e.0 (set only by bt_evt6_set_vox_latch), redraw, clear pending: that PTT press does not transmit. Purpose of the latch is unknown
 main	fff93e43	func	ptt_press_stop_beep		C	snd_beep_stop, redraw, clear pending
-main	fff93e52	func	ptt_press_exit_mode_a1		I	Clears 0x397a1.1, fffb11a8, then ptt_press_ack
-main	fff93e85	func	ptt_press_exit_mode_9c		I	Clears 0x3979c.1 then ptt_press_ack
-main	fff93eae	func	ptt_press_band_op		I	fff8e322, dirty 0x80, ptt_press_ack
+main	fff93e52	func	ptt_press_exit_dent_screen		C	Clears EDM_DENT_ACTIVE 0x397a1.1 (set by dent_start, menu item KEYPAD), menu_exit (fffb11a8), ptt_press_ack; skipped when keyed by VOX
+main	fff93e85	func	ptt_press_exit_direct_entry		C	Clears UM2_DENT_ACTIVE 0x3979c.1 (set by vfo_direct_entry / mem_direct_entry), then ptt_press_ack
+main	fff93eae	func	ptt_press_stop_band_scan		C	PTT during a scan (BAND_FLAG2_SCAN): scan_flag_stop_cur (fff8e322), dirty 0x80, ptt_press_ack; no TX on that press
 main	fff93ebe	func	ptt_press_ack		C	snd_beep_07, redraw, clear pending
-main	fff93ecd	func	ptt_press_if_9552		I	If 0x39552 nonzero -> ptt_request_tx else clear pending
-main	fff93ee0	func	ptt_press_in_menu		I	PTT while in menu: commit pending channel, or TX in some menus (level 3 item 7), else exit menu (fffb11a8)
+main	fff93ecd	func	ptt_press_in_popup		C	PTT while a popup is drawn (0x3979d.1): a timed message (g_popup_msg_timer 0x39552 nonzero) -> ptt_request_tx; an untimed dialog -> clear pending. Also called from key_fn_swap_ptt
+main	fff93ee0	func	ptt_press_in_menu		C	PTT in the menu: VOX ignored; tone search -> commit pending channel; TX allowed in the DTMF menu (0x397a1.7), TONE SQL FREQ edit (0x3979f.0) and level 3 item 7 MIC GAIN; else clears the dialog and menu_exit (fffb11a8)
 main	fff93f4d	func	ptt_clear_pending		C	0x3956e&=~8, 0x397a2&=~0x0A
 main	fff93f5e	func	ptt_press_commit_chan		C	ptt_commit_pending_channel then ptt_press_ack
 main	fff93f65	func	ptt_request_tx		C	0x397a2|=0x80 (PTT active) and txrx_request_tx_if_idle
-main	fff93f71	func	ptt_on_release		I	PTT release: if not latched (0x397a2.2) clears 0x397a2.7; if a band transmits -> txrx_ptt_release
-main	fff93fb8	func	key_fn_moni_or_dtmf		I	P-key fn 0xE3: in menu level 3 item 0x1F with a DTMF slot -> load + dtmf_seq_load_start; else key_fn_toggle_monitor
-main	fff94032	func	key_fn_toggle_monitor		I	Toggles 0x3979b.5 (beep 01 on / 02 off) when main band not transmitting; 0x3979b.4 set (monitor, I)
+main	fff93f71	func	ptt_on_release		C	PTT release: nothing while the T-CALL key is held (0x397a2.2); else clears 0x397a2.7 and, if a band transmits, txrx_ptt_release
+main	fff93fb8	func	key_fn_moni_or_dtmf		C	P-key function 0xE3, label "SQL OFF" (table fff85056): key_fn_toggle_monitor; on the DTMF MEMORY screen (level 3 item 0x1F) it plays the shown memory instead (dtmf_seq_load_start, 0x3979b.3). Nothing in cross-band repeat
+main	fff94032	func	key_fn_toggle_monitor		C	SQL OFF key: toggles the latch 0x3979b.5 (beep 01 on / 02 off) when the main band is not transmitting; 0x3979b.4 is set while the key is held. Both are read by band_a/b_monitor_active, which opens the main band squelch
 main	fff94080	func	key_fn_tcall		C	P-key fn 0xE4: sets 0x397a2.2; in TX on band A only -> snd_tcall_start (1750 Hz); idle -> key PTT (0x84) to transmit the tone
 main	fff94145	func	key_fn_tcall_release		C	T-CALL key release: clears 0x397a2.2; if tone started stops it (0x39515=2) else ends TX
-main	fff941ab	func	key_fn_swap_ptt		I	P-key fn 0xDD: sets 0x397c3.0, temporarily swaps main band (0x3983b.6, fff89275) and keys PTT on the other band; error beep if not allowed
-main	fff942fd	func	key_fn_swap_ptt_release		I	Release of fn 0xDD: clears 0x397c3.0 and ends TX
-main	fff9436d	func	txrx_ptt_release		I	End of PTT: if 0x30507/0x30517 bit5 with 0x39794 -> txrx_ptt_abort, else fff8e11e + txrx_post_ptt_event
-main	fff943b0	func	txrx_ptt_abort		I	snd_beep_stop, 0x39516=0, 0x39799|=0x80, fff8dd26
+main	fff941ab	func	key_fn_swap_ptt		C	P-key function 0xDD, label "2nd PTT" (fff85068): sets 0x397c3.0, swaps the main band (KEYST_PTT_SWAPPED 0x3983b, fff89275) and transmits on the other band. If that band scans, only stops the scan; beep 0d with the SUB BAND flag 0x3984b.3 or the scope
+main	fff942fd	func	key_fn_swap_ptt_release		C	Release of 2nd PTT (0xDD): clears 0x397c3.0 and ends TX unless another PTT source still keys it (0x397a2 bits 1-3, data PTT)
+main	fff9436d	func	txrx_ptt_release		C	End of PTT: DCS TX active (0x39794 bit1 A / bit0 B and 0x30507/0x30517 bit5) -> txrx_dcs_tail_start; else tx_power_drive_off (fff8e11e) + txrx_post_ptt_event
+main	fff943b0	func	txrx_dcs_tail_start		C	Starts the DCS turn-off tail at the end of TX: snd_beep_stop, 0x39516=0, mute (fff8dd26), 0x39799.7=1. isr_tpu3_tgi3a then sends the turn-off (fffb5640) and clears the bit (fffb5a04); band task 4 ends TX. Not an abort. Callers txrx_ptt_release, txrx_tot_expire
 main	fff943c9	func	txrx_request_tx_if_idle		C	If neither band is transmitting (0x304f8/0x30508 bit7) -> txrx_post_ptt_event
-main	fff943e0	func	txrx_post_ptt_event		I	0x393fb|=0x40 (PTT event for band task), clears 0x3979c.1 and band flags bits 2/4, ui activity on main band
+main	fff943e0	func	txrx_post_ptt_event		C	Posts KEV_PTT 0x393fb.6 (consumed by txrx_ptt_event fffa20b3), clears direct entry 0x3979c.1 and the main band's 1/5 MHz step flags (bits 2/4), ui activity
 main	fff9440b	func	mic_rear_read_key	uchar mic_rear_read_key(void)	C	Reads two resistor-ladder ADC lines (adc0 AN006, AN007), 5 levels each (thresholds 0x1E/0x4E/0x7A/0xAD/0xE2) -> key code from ROM fff8080d[row*5+col]
 main	fff944b6	func	mic_front_read_key	uchar mic_front_read_key(void)	C	Same ladder decode on SUB-measured bytes g_link_rx_frame[0xE]/[0xD] (x2) -> ROM fff8080d
 main	fff9455d	func	mic_front_set_held		C	0x39795|=2, timers 0x39507=2, 0x39506=20 (repeat)
@@ -113,8 +113,8 @@ main	fff948dc	func	sql_rx1_set_read	ushort sql_rx1_set_read(uchar idx)	C	Receive
 main	fff94927	func	sql_rx2_set_read	ushort sql_rx2_set_read(uchar idx)	C	Receiver 2: tables 0x3949d/0x394df, sql_set_threshold_read(...,0)
 main	fff94972	func	sql_set_threshold_read	ushort sql_set_threshold_read(char thr, uchar idx, char rx1)	C	Stores open/close thresholds 0x39500-0x39503 (hysteresis, level 0 = always open) and returns adc0 noise reading (AN003 rx1 / AN001 rx2), max 0xFD
 main	fff94ade	func	meter_build_tables		C	Builds S-meter level threshold tables 0x39454/0x3945e (band A) or 0x39468/0x39472 (band B): 9 even steps between cal points returned by meter_cal_ptr_*
-main	fff94c70	func	meter_cal_ptr_rx1		C	Returns ptr ee_block2+0x18 (or +0x36 when 0x3984a.0): S-meter cal points receiver 1 (decomp shows void; result in R1)
-main	fff94d2a	func	meter_cal_ptr_rx2		I	Twin of meter_cal_ptr_rx1 for receiver 2 (returns cal pointer in R1)
+main	fff94c70	func	meter_cal_ptr_rx1	uchar *meter_cal_ptr_rx1(void)	C	Returns ptr ee_block2+0x18 (or +0x36 when 0x3984a.0): S-meter cal points receiver 1; ROM fallback fff80844. Result in R1 (fff94d24), used at fff94b07 and fff94bc2
+main	fff94d2a	func	meter_cal_ptr_rx2	uchar *meter_cal_ptr_rx2(void)	C	S-meter cal points for receiver 2: ee_block2+0x1C/+0x1D (+0x3A/+0x3B when 0x3984a.0) or ROM fallback fff8084c, chosen by 0x3808c bits 0,1,2,7. Result in R1 (fff94ddd), used at fff94b01 and fff94bbc
 main	fff94de3	func	meter_lvl_a		C	vreg byte -> level 0-10 against band-A table 0x3945e
 main	fff94e18	func	meter_lvl_b		C	vreg byte -> level 0-10 against band-B table 0x39472
 main	fff94e4d	func	meter_lvl_a_alt		C	Second band-A table 0x39454 (lower thresholds) -> 0x3017f
@@ -126,39 +126,39 @@ main	fff953cf	func	audio_gate_a_eval		C	Band A audio open if 0x30505.6 and not m
 main	fff953fd	func	audio_gate_b_eval		C	Band B audio open -> 0x397d0|=4
 main	fff9542b	func	audio_gate_b_during_tx_a		C	While band A transmits: band B audio open if allowed (g_main_band_flags.0 clear) -> 0x397d0|=4
 main	fff9544e	func	audio_gate_a_during_tx_b		C	While band B transmits: drops band A gate when g_main_band_flags.0
-main	fff9546a	func	audio_path_rx		I	RX audio routing: PORTB.5, P6.4/P6.2 low, mic select PD3/PD6/PD2 + 0x397c9 by VOX (0x39808) and VOX MIC (0x39805.7 FRONT/REAR), mic gain off
-main	fff9557d	func	audio_path_tx		I	TX audio routing: PORTB.5, mic gain DAC (mic_gain_*), P6.4, PD3/PD6 front/rear mic select per PTT source (0x397a2, 0x397c3), data-mode paths
-main	fff956e7	func	audio_path_tx_mode_a8		I	TX path when 0x397a8.5: mic gain 0xD0 or P6.2 (0x3983a.3)
-main	fff9571d	func	audio_path_tx_mode_43		I	TX path when 0x39843.6: mic gain 0xB4, PD3 set, PD6 clear
+main	fff9546a	func	audio_path_rx		C	RX audio pins: PORTB.5, P6.4/P6.2 low, mic gain off. Mic for VOX: VOX MIC (0x39805.7) FRONT -> PD6=0 PD2=1 sel.0, REAR -> PD6=1 PD2=0 sel.2 (sel = 0x397c9); VOX off, opening screen or Bluetooth on -> PD3=0 PD6=0 PD2=1, neither
+main	fff9557d	func	audio_path_tx		C	TX audio pins by PTT source: cross-band repeat -> audio_path_tx_xband_rpt; data PTT -> audio_path_tx_ext_ptt; Bluetooth PD3=1 PD6=1; front mic (0x3956e.2 or VOX) PD3=1 PD6=1 with 0x397c9.0; rear mic PD3=0 PD6=1. Sets mic gain DAC
+main	fff956e7	func	audio_path_tx_ext_ptt		C	TX audio when the data PTT keyed TX (0x397a8.5): DATA SPEED 1200 (0x3983a.3 clear) -> mic gain DAC 0xD0, PD3=PD6=0, P6.4=1; 9600 -> P6.2=1, P6.4=0
+main	fff9571d	func	audio_path_tx_xband_rpt		C	TX path in cross-band repeat (0x39843.6): mic gain 0xB4, PD3 set, PD6 clear. That this pin state routes the receiver audio is I
 main	fff95741	func	audio_vox_mic_sel		C	0x397bb.3 ? audio_vox_mic_apply : audio_vox_mic_off
 main	fff95758	func	audio_vox_mic_apply		C	PD2/0x397c9.2 by 0x3984b.1 and VOX MIC (0x39805.7)
 main	fff95793	func	audio_vox_mic_off		C	0x397c9&=~4, PD2 high
 main	fff957a3	func	audio_rx_gate_out		C	Drives PORT9.3 / PORTD.0 receiver audio gates from 0x397d0 bits1/2 (swapped by 0x39796.3)
 main	fff95841	func	audio_activity_if_main3		C	If g_task_main_state == 3 -> audio_activity_hold
-main	fff95851	func	audio_activity_hold		I	If 0x3983c.0: 0x39520=200, 0x3956e|=0x80 (activity/VOX hold timer)
+main	fff95851	func	audio_activity_hold		C	If KEYST_AUDIO_HOLD 0x3983c.0 (0 in all ROM defaults, no writer found but EE load): 0x39520=200 (10 s) and 0x3956e.7=1, which makes snd_init_step_timer use the short 4-tick beep lead, not 0x18. All callers need Bluetooth connected; not a VOX timer
 main	fff95864	func	audio_set_volumes		C	Volume per band 0x39802/0x3980b (A) 0x39803/0x3980c (B) (or PC 0x39568/69, muted cases 0) -> ROM curve fff8087f -> fff9a565(ch,val,1); also beep level 0x39840 via fff80874
-main	fff95b84	func	audio_speaker_mute		I	Controls PORTA.7, PORTC.1, PORT7.3 speaker/amp mute lines with 0x39 delays depending on gates, beep, SQL settings
+main	fff95b84	func	audio_speaker_mute		C	Speaker mute pins PORTC.1 and PORT7.3: both set when all audio gates are closed with no beep, on shutdown, or with Bluetooth and BT AUDIO AUTO; PORT7.3 alone for FRONT SP MUTE with PORTB.6, or PC mode. Muted state goes to SUB. Wait count 0x3C (fff95c9a, fff95cd9). PORTA.7 also switched, purpose unknown
 main	fff95d98	func	dac8_set_ch7	void dac8_set_ch7(uchar v)	C	Cached (0x38086/87) write of serial-DAC channel 7
 main	fff95dba	func	dac8_set_ch4	void dac8_set_ch4(uchar v)	C	Cached (0x38088/89) write of serial-DAC channel 4
 main	fff95ddc	func	dac8_set_ch1	void dac8_set_ch1(uchar v)	C	Cached (0x3807e/7f) write of serial-DAC channel 1
 main	fff95dfe	func	mic_gain_off		C	mic_gain_set(0)
 main	fff95e04	func	mic_gain_set_d0		C	mic_gain_set(0xD0)
 main	fff95e0b	func	mic_gain_set_b4		C	mic_gain_set(0xB4)
-main	fff95e12	func	mic_gain_apply_setting		C	mic_gain_set(ROM fff8089f[g_settings_blk[0x5d]] = {15,24,40,72,CB}) (MIC GAIN, I), or 0xB4/0 in 0x39843.6 mode
+main	fff95e12	func	mic_gain_apply_setting		C	mic_gain_set(ROM fff8089f[g_settings_blk[0x5d]] = {15,24,40,72,CB}) (MIC GAIN, I), or 0xB4/0 in cross-band repeat (0x39843.6; 0xB4 only while 0x3979F.5 is set)
 main	fff95e4f	func	mic_gain_set	void mic_gain_set(uchar v)	C	Cached (0x38080/81) write of serial-DAC channel 2 (mic gain, I)
 main	fff95e71	func	dac8_write	void dac8_write(uchar ch, uchar val)	C	Bit-bangs 4-bit channel (LSB first) + 8-bit value (MSB first) on PA.1 data / P6.7 clock, PD.5 load strobe (M62364-style 8-ch DAC, I)
-main	fff9607b	func	band_a_monitor_active	uchar band_a_monitor_active(void)	I	Returns 1 if band A is main and 0x3979b.5/.4 set and not DTMF-autodial (0x3979b.3)
-main	fff960c2	func	band_b_monitor_active	uchar band_b_monitor_active(void)	I	Band B version of band_a_monitor_active
-main	fff96103	func	sql_override_a	uchar sql_override_a(void)	I	Returns 1 if 0x30503.7, 0x39834.2 or 0x397b5.7 (band A squelch overridden)
-main	fff96145	func	sql_override_b	uchar sql_override_b(void)	I	Returns 1 if 0x30513.7, 0x39844.2 or 0x397b5.6
+main	fff9607b	func	band_a_monitor_active	uchar band_a_monitor_active(void)	C	Returns 1 if band A is main and the SQL OFF latch 0x3979b.5 or held key 0x3979b.4 is set; 0 while a DTMF memory plays (0x3979b.3)
+main	fff960c2	func	band_b_monitor_active	uchar band_b_monitor_active(void)	C	Band B version of band_a_monitor_active (band B is main)
+main	fff96103	func	band_a_scan_active	uchar band_a_scan_active(void)	C	Returns 1 while band A looks for a signal: scan (0x39834.2), tone search (0x397b5.7) or on the Home record in dual watch (0x30503.7). sql_read_noise_a then keeps the set squelch level instead of forcing level 1 (audio_cfg.7); RX timers change too. It opens no squelch, unlike the old name (squelch override)
+main	fff96145	func	band_b_scan_active	uchar band_b_scan_active(void)	C	Band B version of band_a_scan_active: 0x39844.2, 0x397b5.6 or 0x30513.7
 main	fff96186	func	ptt_commit_pending_channel		C	If 0x397b5.6 (band B) / .7 (band A) pending on main band: clear and menu_commit_channel
-main	fff9651b	func	clk_init_module_a16		I	From clk_init: releases MSTPCRA bit16, writes 0x89163=3, 0x8916E=0x20, 0x89163=2, stops module again
-main	fff966b3	func	stub_nop2		C	Empty function (RTS), called around dac8_write
+main	fff9651b	func	adc1_init_adsam		C	S12AD1 sampling setup from clk_init: releases MSTPCRA bit16 (S12AD1), ADSAMPR=3 (0x89163), ADSAM=0x20 (0x8916E), ADSAMPR=2, stops the module again
+main	fff966b3	func	delay_nops_16	void delay_nops_16(void)	C	16 NOPs + RTS (fff966c3), about 0.4 us at 48 MHz: short delay between edges in pll_write_reg, dac8_write and the vol_i2c_* functions. Was stub_nop2, wrongly called empty
 main	fff966c9	func	enc_dial_get_delta		C	Current band dial delta 0x3058c/0x3059c -> magnitude 0x3944b, direction 0x3979f.3 (1 = down); called by 13 band/menu handlers
 main	fff967bc	func	band_get_vfo_rec_ptr		C	vreg 0x30180 = g_vfo_recs_a/b + vfo_band*16 for current band; used by band_get_cur_rec_ptr
 main	fff967f0	func	band_get_work_vfo_rec_ptr		C	vreg 0x30180 = g_vfo_recs_a/b + [0x30500/0x30510]*16 (band index from the working struct)
 main	fff96824	func	apo_timer_reload		C	g_apo_timer = g_apo_setting * 1800 if APO enabled
-main	fff96848	func	band_set_hold_16		I	0x30593 (band A) / 0x305a3 (band B) = 16 countdown (display hold, I)
+main	fff96848	func	band_start_redraw_delay		C	Selected band 0x30593 / 0x305a3 = 16 (0.8 s at 20 Hz). The only reader, timers_countdown_20hz, redraws when it reaches 0. Called on band change and on entering VFO or Home; nothing is held
 main	fff96862	func	ui_activity_main		C	ui_activity_a if band A is main (g_main_band_flags.6) else ui_activity_b
 main	fff96873	func	ui_activity_b		C	User activity on band B: APO reload, clear 0x39518/0x3951f/0x305a3, 0x3057f=60, fff8e261, clears 0x397a9 hold bit
 main	fff968be	func	ui_activity_a		C	User activity on band A: APO reload, 0x3056f=60, fff8e24b
@@ -180,12 +180,12 @@ main	fff98877	func	pmg_clear		C	Zeroes the 5 PMG entries (g_pmg_list +0,+0x10..+
 main	fff9889a	func	settings_state_defaults		C	State block 0x397F3-0x39851 from ROM fff81f41/fff81fa1/fff82001 by region (g_state_block low nibble); band skip=10; settings block from ROM fff82060; settings[0x62]=0xE6 (region 1,2) or 0xE4 (3-6)
 main	fff989be	func	vfo_load_defaults		C	Writes 5 VFO records of current band (g_sys_flags.5) from ROM ptr table fff85be0 (band 2: fff82370/fff82380 by region), bit6 of byte 9 if region.4 clear; ee_write_vfo_record each
 main	fff98c6b	func	home_load_defaults		C	Clears Home names, writes 5 Home records from ROM fff85be0 (+region*8 words), name 'F'/'FR' for some regions; ee_write_home_record/name/layout
-main	fff98fe2	func	ram_clear_303c8		I	Fills RAM 0x303C8-0x304A7 (0xE0 bytes) with 0xFF; boot and defaults
+main	fff98fe2	func	bt_dev_list_fill_ff		C	Fills g_bt_dev_list 0x303C8-0x304A7 (8 entries x 28 bytes) with 0xFF; callers ee_load_all_at_boot, settings_load_defaults. Same effect as bt_dev_list_clear fffb06df
 main	fff99006	func	dtmf_clear_all		C	Writes 9 empty DTMF memories (0x30388=0xFF) via ee_write_dtmf_mem
 main	fff990b6	func	dtmf_check_all_empty		C	0x397a1.4 = 1 if all 9 g_dtmf_empty_cache entries are 0xFF; called by dtmf_store_memory / ee_load_dtmf_empty_cache
 main	fff990e9	func	wx_names_clear		C	Fills g_ee_wx_names (0xB4 bytes) with 0xFF and ee_write_wx_names
 main	fff99114	func	adj_load_defaults		C	Copies ROM fff820e0 into g_ee_block2 (0x30328-0x30387, RF adjustment block EE 0x400) in words; called by settings_factory_init
-main	fff99146	func	boot_check_state_magic		C	Boot: magic 0x55 -> boot_soft_reset; 0xAA with dest code < 0x10 matching region -> keep (or re-apply strap); otherwise boot_factory_reset
+main	fff99146	func	boot_check_state_magic		C	Boot: magic 0x55 -> boot_soft_reset; 0xAA: keep if 0x3984B.7; dest code > 15 -> boot_factory_reset; region mismatch -> boot_soft_reset; match but strap changed (0x397B6 bit 5 != bit 4, market != 2) -> re-map code, write EE 0x47D, boot_soft_reset; other magic -> boot_factory_reset
 main	fff991c3	func	boot_soft_reset		C	Sends a status frame to SUB, 0x3979b|=0x40, settings_soft_reset
 main	fff991e3	func	boot_factory_reset		C	Sends status frame, default dest code, writes dest code + stamps, settings_factory_init, then DPSBKR0=2 and software reset (SWRR=0xA501)
 main	fff99a86	func	memlist_find_used_from		C	Sets 0x393cd.0 (include start) then memlist_find_used
@@ -193,10 +193,10 @@ main	fff99a92	func	memlist_find_used_next		C	Clears 0x393cd.0 (skip start) then 
 main	fff99aa5	func	memlist_find_used	uchar memlist_find_used(void)	C	From channel 0x38779 searches up/down (0x3979f.3) for a used channel matching M-GRP (bit3) or band filter (0x39835/0x39845 bits 5/6); updates 0x38779; returns 1 at end of list
 main	3981a	global	g_sql_level_a		C	Band A squelch level 0..16 (EE 0xC8); sql_level_step, sql_read_noise_a
 main	3982a	global	g_sql_level_b		C	Band B squelch level 0..16 (EE 0xD8); sql_level_step, sql_read_noise_b
-main	39802	global	g_vol_a_alt		I	Band A volume 0..31 used when main state 3 and !0x3984b.0 (enc_knob_a_vol_sql, audio_set_volumes)
-main	39803	global	g_vol_b_alt		I	Band B volume 0..31, alternate (main state 3)
-main	3980b	global	g_vol_a		I	Band A volume 0..31 (EE 0xB9); knob A, audio_set_volumes
-main	3980c	global	g_vol_b		I	Band B volume 0..31 (EE 0xBA)
+main	39802	global	g_vol_a_bt		C	Band A volume 0..31 (EE 0xB0) used while Bluetooth is connected (main state 3) and BT AUDIO = AUTO (0x3984b.0 clear); enc_knob_a_vol_sql, audio_set_volumes
+main	39803	global	g_vol_b_bt		C	Band B volume 0..31 (EE 0xB1) used while Bluetooth is connected and BT AUDIO = AUTO; enc_knob_b_vol_sql, audio_set_volumes
+main	3980b	global	g_vol_a		C	Band A volume 0..31 (EE 0xB9): knob A, audio_set_volumes; sent to SUB for the volume display
+main	3980c	global	g_vol_b		C	Band B volume 0..31 (EE 0xBA): knob B, audio_set_volumes; sent to SUB for the volume display
 main	3953d	global	g_sql_hold_a	byte	C	Squelch-adjust display hold A (60 ticks, cleared -> 0x397a5.5)
 main	3953e	global	g_sql_hold_b	byte	C	Squelch-adjust display hold B
 main	3953f	global	g_vol_hold_a	byte	C	Volume display hold A (60 ticks -> 0x397bb.1)
@@ -208,7 +208,7 @@ main	39451	global	g_mic_rear_key_raw	byte	C	Previous rear-mic raw sample
 main	39795	global	g_mic_hold_flags	byte	C	bit0 rear key held, bit1 front key held, bit2/3 ext PTT debounce/pressed
 main	39506	global	g_mic_front_repeat	byte	C	Front mic hold countdown (20)
 main	39508	global	g_mic_rear_repeat	byte	C	Rear mic hold countdown (20)
-main	397a2	global	g_ptt_flags	byte	I	bit7 PTT/TX requested, bit6 mic PTT line active, bit2 T-CALL key, bits 1,3,4,5 press state machine, bit0 latch
+main	397a2	global	g_ptt_flags	byte	C	bit7 TX requested, 6 rear-mic PTT line, 5 first sample, 4 debounced pressed, 3 keyed by rear mic, 2 T-CALL key held, 1 keyed by front PTT/VOX/headset, 0 wait for release (0x31 at boot, cleared in ptt_mic_poll)
 main	3947c	global	g_sql_thr_rx1_open	byte[33]	C	Receiver-1 noise thresholds (open set), built by sql_build_thresholds
 main	3949d	global	g_sql_thr_rx2_open	byte[33]	C	Receiver-2 thresholds (open set)
 main	394be	global	g_sql_thr_rx1_close	byte[33]	C	Receiver-1 thresholds (alternate set)
@@ -217,13 +217,13 @@ main	39500	global	g_sql_thr_a	byte[2]	C	Band A active squelch threshold pair (op
 main	39502	global	g_sql_thr_b	byte[2]	C	Band B active squelch threshold pair
 main	3056c	global	g_smeter_a		C	Band A S-meter level 0..10 (meter_smeter_poll)
 main	3057c	global	g_smeter_b		C	Band B S-meter level 0..10
-main	3943b	global	g_supply_volt	byte	I	Supply voltage, ~0.1 V units (>0xA9 -> power off)
+main	3943b	global	g_supply_volt	byte	C	Supply voltage in 0.1 V: AN103 x 0x8A (138) / ee_block2[0x2E], where adjust item BATTERY ("13.8V P3KEY") stores the reading at 13.8 V. Written at fff937f2, no reader found (the display level is 0x3943d)
 main	3943d	global	g_supply_level	byte	C	Supply voltage indicator level 0..6
-main	39556	global	g_fan_hold	byte	I	Fan on/off minimum hold countdown (40)
-main	39453	global	g_pa_temp_state	byte	I	PA temperature state 1/2/3 (3 = TX cut)
+main	39556	global	g_fan_hold	byte	C	PORTA.3 minimum on/off hold countdown (40 = 2 s), set by fan_on/fan_off. Load: cooling fan, see fan_on
+main	39453	global	g_pa_temp_state	byte	C	PA temperature state (pa_temp_poll): 0 normal, 1 high power -> mid, 2 -> low (tx_set_power_drive fff8e008), 3 TX cut; cleared by tx_start
 main	397cb	global	g_adc_poll_flags	byte	C	Poll request bits for io_poll_inputs: 0 SQL, 2 S-meter, 3 PA temp, 4 supply, 5 rear mic, 6 front mic, 7 any; set by tick_soft_timers
 main	397d0	global	g_audio_gates	byte	C	bit0 sub-state audio, bit1 band A audio open, bit2 band B audio open
-main	397c9	global	g_mic_sel_flags	byte	I	Mirror of mic/audio select port bits (sent to SUB in link_send_frame)
-main	3956e	global	g_vox_flags	byte	I	VOX/activity state bits from vox_update_from_link; bit7 activity hold (0x39520), bit0 cancel-on-key
-main	39520	global	g_vox_hold	byte	I	VOX/activity hold countdown (200)
+main	397c9	global	g_mic_sel_flags	byte	C	Mic select mirror, sent as frame byte 0xC0; SUB io_set_outputs_from_link ffe66470 drives bit0 -> P54 (front mic), bit2 -> P83 (VOX MIC REAR), bit4 -> P34 active low (0 = clock shift on, CLOCK TYPE B in receive; mirror of P00)
+main	3956e	global	g_sub_ptt_flags	byte	C	PTT sources from the panel: bit0 latch from BT event 6, 1 VOX/headset request, 2 front-mic PTT, 3 headset toggle (+HFPHUNG), 4 VOX debounced, 5 VOX first sample, 6 front PTT line, 7 Bluetooth audio hold (0x39520). Bits 1-6 written by ptt_update_from_link
+main	39520	global	g_bt_audio_hold_timer	byte	C	Countdown 200 = 10 s set by audio_activity_hold (Bluetooth connected only); runs in timers_countdown_20hz only while VOX is off and clears 0x3956e.7 at 0
 main	38080	global	g_mic_gain_dac	byte	C	Requested mic gain (DAC ch 2); 0x38081 = last written

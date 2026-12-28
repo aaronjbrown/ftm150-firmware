@@ -18,7 +18,7 @@ This chapter answers the first headline question: **where does the FTM-150 keep 
 | word address | 16 bits, high byte first | **C** |
 | part | probably **one 1 Mbit EEPROM with 256-byte pages** (AT24CM01 / M24M01 style), not two 24xx512 | **I** |
 
-The part guess rests on one transfer. `ee_write_wx_names` (MAIN fff97f4a) writes 180 bytes in a single page-write cycle (`ee_xfer180` MAIN fff97f92) from `0x6800`. That write crosses `0x6880`, so it would wrap on a part with 128-byte pages. A 24xx1025 uses a different block bit, so it does not match either. **I**
+The part guess rests on one transfer. `ee_write_wx_names` (MAIN fff97f4a) writes 180 bytes in a single page-write cycle (`ee_xfer180` MAIN fff97f92) from `0x6800`. That write crosses `0x6880`, so it would wrap on a part with 128-byte pages. A 24xx1025 uses a different block bit, so it does not match either. A restore writes the same area as 128 + 52 bytes, so both only agree with pages of 256 bytes or more. No fixed-address write in MAIN crosses a 256-byte boundary ([open_OM](../notes/open_OM.md)). **I**
 
 The driver is unusual, and worth knowing before reading it in Ghidra: **C**
 
@@ -76,7 +76,7 @@ The block at EE `0x0080`–`0x00FF` (the two current records plus RAM `0x397F2`�
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------ | ----------------------------------- |
 | power fail (IRQ14, falling edge)                                             | `isr_irq14_power_fail` MAIN fff8fd7a                       | no                       | **C**                               |
 | a power fail that arrives during an EEPROM transfer                          | `ee_stop_finish` MAIN fff98180, at the end of the transfer | no                       | **C**                               |
-| normal power-off (power key, APO timer, supply too high, SUB heartbeat lost) | `pwr_off_sequence` MAIN fff90e73                           | yes                      | **C** (path), **I** (some triggers) |
+| normal power-off (power key, APO timer, supply too high, SUB link lost, no memory channel found) | `pwr_off_sequence` MAIN fff90e73                           | yes                      | **C** (path), **I** (some triggers) |
 | MEMORY CH RESET, soft reset, factory init                                    | `menu_memory_reset` MAIN fffb4a0b and the reset paths      | yes                      | **C**                               |
 | backup, restore, clone                                                       | the backup and clone code                                  | yes                      | **C**                               |
 
@@ -94,7 +94,7 @@ The block at EE `0x0080`–`0x00FF` (the two current records plus RAM `0x397F2`�
 
 | Magic | Meaning | Action |
 |---|---|---|
-| `0xAA` | valid | check the destination code against the region byte; re-map and soft-reset on a mismatch |
+| `0xAA` | valid | check the destination code against the region byte: soft-reset on a mismatch; if they match but the strap has changed, re-map the code and soft-reset |
 | `0x55` | soft reset pending | `settings_soft_reset` MAIN fff99340 |
 | anything else | not initialised | `boot_factory_reset` MAIN fff991e3: write the destination code and stamps, rebuild defaults from ROM, software reset |
 
@@ -108,10 +108,9 @@ Two fix-ups run on every boot, so they also apply after a restore: **C**
 ## 4.7 What is protected
 
 - A restore never writes EE `0x0400`–`0x047F` (alignment, ID, destination code, stamps). **C**
-- The PC raw EEPROM poke (PC command `0xF4`, `pccmd_f4_ee_write64` MAIN fffad635) refuses start addresses `0x400`–`0x47F`. A 64-byte poke just below `0x400` wraps within its EEPROM page, so it cannot reach the block either. **C** (refusal), **I** (the wrap argument)
-- **But the 2-byte raw poke is not protected.** PC command `0xF1` (`pccmd_f1_ee_write_bytes` MAIN fffad4e8) writes two bytes at an EEPROM0 address taken from the frame with no address check: neither the handler nor its callees (`ee_begin_write` MAIN fff96dc2, `i2c_send_byte` MAIN fff96fed, `i2c_stop` MAIN fff981ac) compare against `0x400`/`0x480`, unlike `0xF4` (`CMP #0x400` / `CMP #0x480` at MAIN fffad651/fffad659). So a PC can overwrite the identity and RF-alignment block two bytes at a time. **I** (static reading; not tested on a radio)
+- The PC raw EEPROM poke (PC command `0xF4`, `pccmd_f4_ee_write64` MAIN fffad635) refuses start addresses `0x400`–`0x47F`. Only the start address is checked. A 64-byte poke just below `0x400` wraps within its EEPROM page and cannot reach the block, but one that starts at `0x4C1`–`0x4FF` would wrap to `0x400` and up if the EEPROM has 256-byte pages, as inferred. **C** (refusal, no end check), **I** (both wrap arguments)
+- **But the 2-byte raw poke is not protected.** PC command `0xF1` (`pccmd_f1_ee_write2` MAIN fffad4e8) writes two bytes at an EEPROM0 address taken from the frame with no address check: neither the handler nor its callees (`ee_begin_write` MAIN fff96dc2, `i2c_send_byte` MAIN fff96fed, `i2c_stop` MAIN fff981ac) compare against `0x400`/`0x480`, unlike `0xF4` (`CMP #0x400` / `CMP #0x480` at MAIN fffad651/fffad659). So a PC can overwrite the identity and RF-alignment block two bytes at a time. **C** (code; not tested on a radio). PC command `0xFE` also writes one byte of the block, the destination code at `0x47D`. **C**
 - Restoring a backup from another radio therefore does **not** carry over its RF alignment. (An early range note said it would; that was corrected.) **C**
 
 Evidence: [../notes/settings_memory_map.md](../notes/settings_memory_map.md), [../notes/settings_writeback.md](../notes/settings_writeback.md), [../notes/main_rB.md](../notes/main_rB.md), [../notes/main_types.md](../notes/main_types.md) ·
-Open questions: [../open-questions.md](../open-questions.md) #5 (the IRQ14 pin), #6 (the power-off triggers
-at MAIN fff8f9ab and MAIN fffa4251), #7 (the power-on key combos); unknown channel-record bits are listed in [settings_memory_map](../notes/settings_memory_map.md) §5
+Open questions: unknown channel-record bits are listed in [settings_memory_map](../notes/settings_memory_map.md) §5

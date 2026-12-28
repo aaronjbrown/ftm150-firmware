@@ -6,7 +6,7 @@ The radio has two Renesas RX CPUs. MAIN (big-endian) runs the radio: VFO, PLLs, 
 
 - a **write-up** for humans ([`docs/writeup/`](docs/writeup/00-overview.md)), with every claim tagged **C** (confirmed
   in code or data) or **I** (inferred) and cited by address (`MAIN fffad8d2`, `SUB ffe6796e`);
-- **annotations** ([`annotations/`](annotations/)): names, prototypes, comments and data types for every function in both images (MAIN 1,762 functions, SUB 1,595; about 1,050 globals and peripheral registers), as TSV tables and type specs;
+- **annotations** ([`annotations/`](annotations/)): names, prototypes, comments and data types for every function in both images (MAIN 1,808 functions, SUB 1,869; about 2,300 globals and peripheral registers), as TSV tables and type specs;
 - **Ghidra scripts** ([`ghidra_scripts/`](ghidra_scripts/)) and **tools** ([`tools/`](tools/)) that rebuild named, typed Ghidra projects from the firmware you download from Yaesu, with one command.
 
 No firmware, decoded image or Ghidra project is in this repo. You download the firmware yourself and rebuild locally.
@@ -23,7 +23,7 @@ No firmware, decoded image or Ghidra project is in this repo. You download the f
 |---|---|
 | [00 Overview](docs/writeup/00-overview.md) | The radio, the two CPUs, how they talk, the subsystem map |
 | [01 Firmware files](docs/writeup/01-firmware-files.md) | The `.SFL` update format, MAIN's byte-swapped code, the big-endian Ghidra language |
-| [02 MAIN platform](docs/writeup/02-main-platform.md) | RXv3 core, clocks, timers, the cooperative scheduler |
+| [02 MAIN platform](docs/writeup/02-main-platform.md) | RX core, clocks, timers, the cooperative scheduler |
 | [03 MAIN subsystems](docs/writeup/03-main-subsystems.md) | VFO and band limits, PLLs and RF switching, keys and menus, tones, FVS-2, CTCSS/DCS |
 | [04 Settings storage](docs/writeup/04-settings-storage.md) | The EEPROM, write-through and write-back, boot magic |
 | [05 MAIN–SUB link](docs/writeup/05-main-sub-link.md) | The SCI6 frame protocol, the PC command set, cable clone |

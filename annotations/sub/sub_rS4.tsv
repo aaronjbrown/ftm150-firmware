@@ -2,19 +2,19 @@ program	address	kind	name	type	confidence	comment
 # Range S4 (ffe7a000-ffe80fff): SUB LCD screen renderers. Framebuffer 192x54 bytes at 0xB40E; primitives ffe72ce1 fill_rect, ffe72e2f blit_bitmap, ffe72f64 draw_string, ffe72dab draw_frame (outside range).
 # Display state = MAIN display frame copy at 0xAFC2 (0xDC bytes, change mask 0xB17A) and 0xB09E (mask 0xB256), made by ffe72003. Each element = draw fn + "dirty" predicate (change-mask bits or full-redraw flag 0xAD2C).
 # ---- screen F1/0x25 (ffe79cba): single-band frequency screen, band chosen by 0xE337 ----
-sub	ffe7a0b0	func	disp_s25_draw_subband_freq	void disp_s25_draw_subband_freq(uchar normal)	I	Other band's frequency in small font (2 x 3 digits + .x25/.x33/.x50/.x66/.x75 suffix) at 0x24,0x11; arg selects normal/inverted; called from ffe79cba
+sub	ffe7a0b0	func	disp_s25_draw_subband_freq	void disp_s25_draw_subband_freq(uchar normal)	C	Sub-band frequency: 2 x 3 digits plus 25/33/50/66/75 suffix from b02e/b022 at (0x24,0x11) while b0a5 is 1 or 2; the band is the one 0xe337 does not select; normal = 0 draws inverted, passed by ffe79cba when b0a5 == 2. MAIN V01.03 always sends b0a5 = 0 (fffa7a97), so it only clears the area there
 sub	ffe7a28b	func	disp_s25_draw_sqltype_shift		C	SQL-type icon from 0xAFDD/0xAFDF (1..10 = TN TS RT DC PR PG DE TD DT TR bitmaps ffe3d78c..) and repeater-shift icon (-,+,+/-) from 0xAFCA bits5-6
 sub	ffe7a405	func	disp_s25_draw_name		C	Memory name (8 chars at 0xAFE2/0xB002, fonts 4/3) when 0xAFC8 bit2 (name display) set
-sub	ffe7a4c1	func	disp_s25_draw_subband_name	void disp_s25_draw_subband_name(uchar normal)	I	Other band's 8-char name in small font at 0x24,0x11 (name mode)
-sub	ffe7a556	func	disp_s25_draw_freq_alt		I	Main frequency drawn as 8-char font string (0xB022/0xB02E) when 0xAFC8 bit0 set, instead of the big-digit renderer ffe79ea0
-sub	ffe7a612	func	disp_s25_draw_subband_freq_alt	void disp_s25_draw_subband_freq_alt(uchar normal)	I	Other band frequency as 8-char string (0xAFC8 bit0 variant)
+sub	ffe7a4c1	func	disp_s25_draw_subband_name	void disp_s25_draw_subband_name(uchar normal)	C	Sub-band memory name: 8 chars from b002/afe2 at (0x24,0x11) while b0a5 is 1 or 2; the band is the one 0xe337 does not select; normal = 0 draws inverted, passed by ffe79cba when b0a5 == 2. MAIN V01.03 always sends b0a5 = 0 (fffa7a97), so it only clears the area there
+sub	ffe7a556	func	disp_s25_draw_freq_alt		C	String-form frequency: 8 raw glyphs from b022/b02e drawn instead of the digits, only while afc8/afc9 bit0 is set (tested in ffe7b74f); MAIN V01.03 always clears that bit (disp_freq_digits fffab4ea), so it never runs there (band data chosen by 0xe337: (afc5&3)==1, sent by MAIN fffa9e91 when band B is main, takes band B)
+sub	ffe7a612	func	disp_s25_draw_subband_freq_alt	void disp_s25_draw_subband_freq_alt(uchar normal)	C	Sub-band string-form frequency: 8 glyphs from b02e/b022, needs afc9/afc8 bit0 (ffe7b808), which MAIN never sets; at (0x24,0x11) while b0a5 is 1 or 2; the band is the one 0xe337 does not select; normal = 0 draws inverted, passed by ffe79cba when b0a5 == 2. MAIN V01.03 always sends b0a5 = 0 (fffa7a97), so it only clears the area there
 sub	ffe7a6a7	func	disp_s25_draw_chmode_icon		C	Channel-mode tag from 0xAFC8 bits3-6: 0x08 VFO, 0x20 HOME, 0x10 WX?, 0x40 memory with group 0xAFCE (MALL/MAIR/MVHF/MUHF/OTHER/PMG/PMS...) bitmaps ffe3d480..ffe3d4f8
 sub	ffe7a858	func	disp_s25_draw_smeter		C	10-segment S-meter bar at 0x20,2 from 0xAFD1/0xAFD2, thresholds ROM ffe393ec (stride 0x10), style 0xAFCC bits2-3
-sub	ffe7aa80	func	disp_s25_draw_sql_bar		I	Squelch-level bar (0xAFCF/0xAFD0 via width table ffe1d4eb) shown while 0xAFCC bit0 (SQL label) set
-sub	ffe7ab16	func	disp_s25_draw_vol_bar		I	Volume bar 0..127 scaled to 29 px (0xAFD3/0xAFD4); bit1 of 0xAFCC = VOL label active
+sub	ffe7aa80	func	disp_s25_draw_sql_bar		C	Squelch level bar at (0x20,2) from afcf/afd0 (0..32 = MAIN sql_level*2, fffa9fb7) through width table ffe1d4ea, max 29 px; only while afcc/afcd bit0 (SQL box) is set, tested in ffe7ba64 (band data chosen by 0xe337: (afc5&3)==1, sent by MAIN fffa9e91 when band B is main, takes band B)
+sub	ffe7ab16	func	disp_s25_draw_vol_bar		C	Volume bar at (0x20,2) from afd3/afd4 (0..127 = MAIN vol << 2, fffa7170) scaled to 29 px: 10 px high while the VOL box (afcc/afcd bit1) is shown, else 2 px; not drawn while the SQL box is shown, or with S-METER SYMBOL 3 unless the VOL box is shown (band data chosen by 0xe337: (afc5&3)==1, sent by MAIN fffa9e91 when band B is main, takes band B)
 sub	ffe7abf7	func	disp_s25_draw_mod_icon		C	Modulation tag from 0xAFCA bits0-2: 1 = FM (ffe3d1ec), 2 = AM (ffe3d1f8)
-sub	ffe7ac81	func	disp_s25_draw_level_columns		I	Bottom panel: 1..5 level columns (count 0xB0A1, levels 0xB0A6.., peaks 0xB0AB.., selection 0xB0A2/0xB0A3) via ffe7aefc
-sub	ffe7aefc	func	disp_draw_level_column		I	One column of the bottom level panel: filled bar, dithered frame up to peak, index label from table 0x5A518/0x5A52C
+sub	ffe7ac81	func	disp_s25_draw_level_columns		C	PMG channel levels: b0a1 (1..5) centred columns with level b0a6.., peak b0ab.. (MAIN fffa79fc: g_scope_rssi / g_scope_peak of the PMG channels), selected column b0a2; b0a4 picks the base line height. Calls disp_draw_level_column
+sub	ffe7aefc	func	disp_draw_level_column		C	One level column (index 1-5, x, level, peak; two stack bytes: selected column b0a2, marker column b0a3): bar clamped to 10, dithered frame up to the peak, 32 px wide when selected, else 20. While b0af[index] == 1 the column number is drawn: inverted when selected, glyph set 0x5a530 for the marker column (MAIN sends 0, so unused)
 sub	ffe7b168	func	disp_s25_dirty_tag_icon		C	Redraw predicate for ffe79d5d (0xAFCC bits5-6 tag); masks 0xB184/0xB185, 0xAD2C
 sub	ffe7b25a	func	disp_s25_dirty_sqlvol_label		C	Redraw predicate for ffe79e18 (SQL/VOL label)
 sub	ffe7b314	func	disp_s25_dirty_freq		C	Redraw predicate for ffe79ea0 (big frequency digits); masks 0xB1DA/0xB1E6, 0xB180..0xB183
@@ -32,26 +32,26 @@ sub	ffe7bc0f	func	disp_s25_dirty_mod_icon		C	Redraw predicate for disp_s25_draw_
 sub	ffe7bc5b	func	disp_s25_dirty_level_columns		C	Redraw predicate for disp_s25_draw_level_columns (masks 0xB259..0xB26C)
 # ---- screen F1/0x24 (ffe7bd1e): frequency screen with status-icon row and 5-line text panel; band chosen by 0xE338 ----
 sub	ffe7bd1e	func	disp_s24_draw_screen		C	Screen F1/0x24 renderer (called from ffe720a4 when 0xB09E==0xF1, 0xB09F==0x24): clears on full redraw, sets 0xE338 from 0xAFC5&3, calls 27 element drawers
-sub	ffe7bdc9	func	disp_s24_draw_icon_afc4b6		I	Top-row status icon at 0xAA,0 (bitmap ffe3912c, 'A' glyph) shown when 0xAFC4 bit6 set
-sub	ffe7be1b	func	disp_s24_draw_icon_sd		I	Top-row SD-ready icon at 0xB1,0 (g_glyph_icon_sd ffe39090) when 0xAFC5 bit6 set
-sub	ffe7be6d	func	disp_s24_draw_bt_icon		I	Top-row icon at 0x49,0 (5x7 bitmap ffe3900c, looks like the Bluetooth rune) when 0xAFC5 bit5 set
+sub	ffe7bdc9	func	disp_s24_draw_icon_lock		C	Key-lock icon: padlock glyph ffe3912c at (0xAA,0) while afc4 bit6 is set; MAIN fffa9f00 sets it from key_state 0x3983C bit7
+sub	ffe7be1b	func	disp_s24_draw_icon_sd		C	SD-ready icon: SD glyph ffe39090 at (0xB1,0) while afc5 bit6 is set; MAIN fffa9ea7-ec9 sets it for g_link_state >= 3 and blinks it in states 3, 4 and 7
+sub	ffe7be6d	func	disp_s24_draw_bt_icon		C	Bluetooth icon: rune glyph ffe3900c at (0x49,0) while afc5 bit5 is set; MAIN fffa9ecc sets it from 0x3984B bit1 (Bluetooth on)
 sub	ffe7bebf	func	disp_s24_draw_tag_icon		C	Same 0xAFCC bits5-6 tag as ffe79d5d (bitmaps ffe3d258/d21c/d234/d228) at 0,0x2B
 sub	ffe7bf7a	func	disp_s24_draw_sqlvol_label		C	SQL / VOL label (0xAFCC bit0 / bit1; bitmaps ffe3d24c/ffe3d240) at 0,0x2B
-sub	ffe7c002	func	disp_s24_draw_icon_afc5b3		I	Top-row icon at 0x41,0 (bitmap ffe39048, 'V' glyph) when 0xAFC5 bit3 set
-sub	ffe7c054	func	disp_s24_draw_icon_afc4b5		I	Top-row icon at 0x57,0 (bitmap ffe3d318) when 0xAFC4 bit5 set
-sub	ffe7c0a6	func	disp_s24_draw_icon_afc4b4		I	Top-row icon at 0xA2,0 (bitmap ffe39030) when 0xAFC4 bit4 set
-sub	ffe7c0f8	func	disp_s24_draw_icon_afc4b3		I	Top-row icon at 0x4F,0 (bitmap ffe39054) when 0xAFC4 bit3 set
+sub	ffe7c002	func	disp_s24_draw_icon_vox		C	VOX icon: boxed V glyph ffe39048 at (0x41,0) while afc5 bit3 is set; MAIN disp_build_status_icons fffa9ee0 sets it when vox_level 0x39808 != 0
+sub	ffe7c054	func	disp_s24_draw_icon_submute		C	SUBBAND MUTE icon: boxed M glyph ffe3d318 at (0x57,0) while afc4 bit5 is set; MAIN fffa9f0f-f47 sets it from 0x3983B bits0-1 (SUBBAND MUTE, menu_sub_band_change fffb24d2) while 0x3984B|0x3984D bit3 is clear, and blinks it during TX or while status_flags_d bit4 is set
+sub	ffe7c0a6	func	disp_s24_draw_icon_apo		C	APO icon: power-symbol glyph ffe39030 at (0xA2,0) while afc4 bit4 is set; MAIN fffa9f4a sets it when apo_setting 0x397F6 != 0 and blinks it once g_apo_timer > 0xB3
+sub	ffe7c0f8	func	disp_s24_draw_icon_auto_dialer		C	AUTO DIALER icon: telephone glyph ffe39054 at (0x4F,0) while afc4 bit3 is set; MAIN disp_build_status_icons fffa9e83 sets it from 0x3984B bit2, the bit menu_auto_dialer_change fffb22be toggles
 sub	ffe7c14a	func	disp_s24_draw_shift_icon		C	Repeater shift icon at 0x23,0 from 0xAFCA bits5-6 (0x20 '-', 0x40 '+', 0x60 '+/-')
 sub	ffe7c1ef	func	disp_s24_draw_sqltype_icon		C	SQL-type icon (21x7, ffe3879c..) at 0x2B,0 from 0xAFDD/0xAFDF values 1..10
 sub	ffe7c316	func	disp_s24_draw_freq		C	Frequency: big digits (6 digits from 0xB022/0xB02E, tables 0x5A56C/0x5A544) + sub-kHz suffix, or compact small-font form when name mode (0xAFC8 bit2)
 sub	ffe7c69d	func	disp_s24_draw_name		C	8-char memory name (0xAFE2/0xB002) large when name mode, small otherwise
-sub	ffe7c7b9	func	disp_s24_draw_freq_alt		I	Frequency as 8-char font string (0xB022/0xB02E), large or small depending on 0xAFC8 bit2
-sub	ffe7c8be	func	disp_s24_draw_icon_afdb_b4		I	Icon at 0x56,0x0C (bitmap ffe3906c) when 0xAFDB/0xAFDC bit4 set
-sub	ffe7c930	func	disp_s24_draw_icon_afdb_b5		I	Icon at 0x56,0x15 (bitmap ffe39024, 'X') when 0xAFDB/0xAFDC bit5 set
-sub	ffe7c9a2	func	disp_s24_draw_ch_number		I	3-char string from 0xAFD5/0xAFD8 at 1,9 (font 0); likely memory-channel number
+sub	ffe7c7b9	func	disp_s24_draw_freq_alt		C	String-form frequency: 8 raw glyphs from b022/b02e drawn instead of the digits, only while afc8/afc9 bit0 is set (tested in ffe7d4fe); MAIN V01.03 always clears that bit (disp_freq_digits fffab4ea), so it never runs there; large, or small when afc8/afc9 bit2 is set (band data chosen by 0xe338: (afc5&3)==1, sent by MAIN fffa9e91 when band B is main, takes band B)
+sub	ffe7c8be	func	disp_s24_draw_icon_bell		C	BELL RINGER icon: bell glyph ffe3906c at (0x56,0x0c) while afdb/afdc bit4 is set; MAIN disp_tone_icon_a/b fffab004/fffab11d sets it when settings +0x0E/+0x1E != 0 and the squelch word & 0xE000 (band data chosen by 0xe338: (afc5&3)==1, sent by MAIN fffa9e91 when band B is main, takes band B)
+sub	ffe7c930	func	disp_s24_draw_icon_x		C	Scan-skip mark: X glyph ffe39024 at (0x56,0x15) while afdb/afdc bit5 is set; MAIN sets it from the channel record's CHAN_SCAN_SKIP (fffaa6fc) or the WX skip bitmap (disp_build_frame_a fffa9fb7) (band data chosen by 0xe338: (afc5&3)==1, sent by MAIN fffa9e91 when band B is main, takes band B)
+sub	ffe7c9a2	func	disp_s24_draw_ch_number		C	Channel-number field: 3 glyphs from afd5/afd8 at (1,9); MAIN disp_put_band_char0-2 fffabc9b.. writes the memory channel number, or other channel ids such as PMS, TUN, Pn, a WX channel (band data chosen by 0xe338: (afc5&3)==1, sent by MAIN fffa9e91 when band B is main, takes band B)
 sub	ffe7ca0c	func	disp_s24_draw_smeter		C	10-segment S-meter at 0x20,0x2B from 0xAFD1/0xAFD2 (thresholds ROM ffe3948c)
-sub	ffe7cc36	func	disp_s24_draw_sql_bar		I	Squelch-level bar (0xAFCF/0xAFD0, width table ffe1d52d)
-sub	ffe7cccd	func	disp_s24_draw_vol_bar		I	Volume bar 0..127 scaled to 29 px (0xAFD3/0xAFD4)
+sub	ffe7cc36	func	disp_s24_draw_sql_bar		C	Squelch level bar at (0x20,0x2b) from afcf/afd0 (0..32 = MAIN sql_level*2, fffa9fb7) through width table ffe1d52c, max 29 px; only while afcc/afcd bit0 (SQL box) is set, tested in ffe7d78d (band data chosen by 0xe338: (afc5&3)==1, sent by MAIN fffa9e91 when band B is main, takes band B)
+sub	ffe7cccd	func	disp_s24_draw_vol_bar		C	Volume bar at (0x20,0x2b) from afd3/afd4 (0..127 = MAIN vol << 2, fffa7170) scaled to 29 px: 10 px high while the VOL box (afcc/afcd bit1) is shown, else 2 px; not drawn while the SQL box is shown, or with S-METER SYMBOL 3 unless the VOL box is shown (band data chosen by 0xe338: (afc5&3)==1, sent by MAIN fffa9e91 when band B is main, takes band B)
 sub	ffe7cdaf	func	disp_s24_draw_mod_icon		C	Modulation tag at 0x3E,0x2B from 0xAFCA bits0-2 (1 FM, 2 AM)
 sub	ffe7ce39	func	disp_s24_draw_status_banner		C	Status banner at 0,0 by 0xB03A: 1 M-ADJ ffe3d330, 2 A-ADJ ffe3d33c, 3 FCTRY ffe3d348, 4 X-RPT ffe3d324
 sub	ffe7cece	func	disp_s24_draw_text_line1		C	11-char text line at 99,9 from 0xB0A8 (frame B)
@@ -59,22 +59,22 @@ sub	ffe7cf0c	func	disp_s24_draw_text_line2		C	11-char text line at 99,0x12 from 
 sub	ffe7cf4a	func	disp_s24_draw_text_line3		C	11-char text line at 99,0x1B from 0xB0BE
 sub	ffe7cf88	func	disp_s24_draw_text_line4		C	11-char text line at 99,0x24 from 0xB0C9
 sub	ffe7cfc6	func	disp_s24_draw_text_line5		C	11-char text line at 99,0x2D from 0xB0D4
-sub	ffe7d004	func	disp_s24_dirty_icon_afc4b6		C	Redraw predicate for disp_s24_draw_icon_afc4b6 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d004	func	disp_s24_dirty_icon_lock		C	Redraw predicate for disp_s24_draw_icon_lock (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
 sub	ffe7d02c	func	disp_s24_dirty_icon_sd		C	Redraw predicate for disp_s24_draw_icon_sd (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
 sub	ffe7d054	func	disp_s24_dirty_bt_icon		C	Redraw predicate for disp_s24_draw_bt_icon (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
 sub	ffe7d07c	func	disp_s24_dirty_tag_icon		C	Redraw predicate for disp_s24_draw_tag_icon (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
 sub	ffe7d16e	func	disp_s24_dirty_sqlvol_label		C	Redraw predicate for disp_s24_draw_sqlvol_label (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
-sub	ffe7d228	func	disp_s24_dirty_icon_afc5b3		C	Redraw predicate for disp_s24_draw_icon_afc5b3 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
-sub	ffe7d250	func	disp_s24_dirty_icon_afc4b5		C	Redraw predicate for disp_s24_draw_icon_afc4b5 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
-sub	ffe7d278	func	disp_s24_dirty_icon_afc4b4		C	Redraw predicate for disp_s24_draw_icon_afc4b4 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
-sub	ffe7d2a0	func	disp_s24_dirty_icon_afc4b3		C	Redraw predicate for disp_s24_draw_icon_afc4b3 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d228	func	disp_s24_dirty_icon_vox		C	Redraw predicate for disp_s24_draw_icon_vox (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d250	func	disp_s24_dirty_icon_submute		C	Redraw predicate for disp_s24_draw_icon_submute (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d278	func	disp_s24_dirty_icon_apo		C	Redraw predicate for disp_s24_draw_icon_apo (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d2a0	func	disp_s24_dirty_icon_auto_dialer		C	Redraw predicate for disp_s24_draw_icon_auto_dialer (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
 sub	ffe7d2c8	func	disp_s24_dirty_shift_icon		C	Redraw predicate for disp_s24_draw_shift_icon (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
 sub	ffe7d316	func	disp_s24_dirty_sqltype_icon		C	Redraw predicate for disp_s24_draw_sqltype_icon (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
 sub	ffe7d35c	func	disp_s24_dirty_freq		C	Redraw predicate for disp_s24_draw_freq (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
 sub	ffe7d42f	func	disp_s24_dirty_name		C	Redraw predicate for disp_s24_draw_name (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
 sub	ffe7d4fe	func	disp_s24_dirty_freq_alt		C	Redraw predicate for disp_s24_draw_freq_alt (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
-sub	ffe7d5b7	func	disp_s24_dirty_icon_afdb_b4		C	Redraw predicate for disp_s24_draw_icon_afdb_b4 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
-sub	ffe7d5fb	func	disp_s24_dirty_icon_afdb_b5		C	Redraw predicate for disp_s24_draw_icon_afdb_b5 (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d5b7	func	disp_s24_dirty_icon_bell		C	Redraw predicate for disp_s24_draw_icon_bell (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
+sub	ffe7d5fb	func	disp_s24_dirty_icon_x		C	Redraw predicate for disp_s24_draw_icon_x (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
 sub	ffe7d63f	func	disp_s24_dirty_ch_number		C	Redraw predicate for disp_s24_draw_ch_number (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
 sub	ffe7d6bd	func	disp_s24_dirty_smeter		C	Redraw predicate for disp_s24_draw_smeter (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
 sub	ffe7d78d	func	disp_s24_dirty_sql_bar		C	Redraw predicate for disp_s24_draw_sql_bar (change mask 0xB17A.. / 0xB256.. or full-redraw 0xAD2C)
@@ -149,10 +149,10 @@ sub	ffe80c42	func	disp_sdinfo_dirty_line	bool disp_sdinfo_dirty_line(uchar idx)	
 sub	ffe80c89	func	disp_fmt_mb	void disp_fmt_mb(uint value, uchar *out)	C	Formats value (capped 999999) as 7 LCD-font chars ddd,ddd (0x49 separator at [3]); leading zeros -> blank (100)
 sub	ffe80d22	func	disp_sdinfo_refresh_capacity		C	Calls sd_get_capacity_mb; stores status in 0xE6CE, free 0x5A208, total 0x5A20C, used 0x5A210 (0 on error -1)
 # ---- screen F1/0x22 (ffe80d84): frequency / memory-channel direct entry ----
-sub	ffe80d84	func	disp_s22_draw_screen		I	Screen F1/0x22 renderer: header line (ffe80dc1) + ffe8101d
+sub	ffe80d84	func	disp_s22_draw_screen		C	Direct-entry screen F1/0x22 (dispatch ffe720a4; MAIN fffa9491 sends 0x22 while direct entry is active): redraws all when b0aa changes, then the entry header ffe80dc1 and the keypad disp_scr22_draw_keypad ffe8101d
 sub	ffe80dc1	func	disp_s22_draw_entry_header		C	Framed header: "FREQUENCY" (ffe8fe8c, 0xB0AA==0) or "MEMORY CH" (ffe8fe96, ==1) + 10-char entry 0xB0CC with K drawn as a decimal dot; plain text when 0xB0A0!=1
 # ---- globals ----
-sub	e337	global	g_disp_band_sel	byte	C	Screen 0x25 band selector = (0xAFC5&3)==1; picks A/B field sets || also: g_fkey_band_sel (sub_rS3.tsv): disp_screen_fkey_draw band select: 1 when (afc5&3)==1
+sub	e337	global	g_disp_band_sel	byte	C	Screen 0x25 band selector = (0xAFC5&3)==1; picks A/B field sets || also: g_fkey_band_sel (sub_rS3.tsv): disp_s25_draw_screen band select: 1 when (afc5&3)==1
 sub	e338	global	g_disp_s24_band_sel	byte	C	Screen 0x24 band selector = (0xAFC5&3)==1
 sub	e6ce	global	g_sdinfo_status	word	C	Return of sd_get_capacity_mb (0xFFFF = no card/error); SD info lines hidden when !=0
 sub	5a208	global	g_sdinfo_free_mb	dword	C	SD free MB for SD info screen
